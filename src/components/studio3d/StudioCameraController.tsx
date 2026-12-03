@@ -1,73 +1,53 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type MutableRefObject, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { STUDIO_CAMERA_PRESETS, type StudioViewId } from "@/lib/studio-camera";
+import {
+  evaluateStudioCamera,
+  STUDIO_CAMERA_PRESETS,
+  type StudioTimelineState,
+} from "@/lib/studio-camera";
 
-const BOOT_KEY = "bry_studio_booted";
-
-function shouldPlayBootIntro(): boolean {
-  if (typeof window === "undefined") return false;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const alreadyBooted = sessionStorage.getItem(BOOT_KEY) === "1";
-  const hasHash = window.location.hash.startsWith("#act-");
-  return !reduced && !alreadyBooted && !hasHash;
-}
-
-export function StudioCameraController({ activeView }: { activeView: StudioViewId }) {
+export function StudioCameraController({
+  timelineRef,
+  bootState,
+}: {
+  timelineRef: MutableRefObject<StudioTimelineState>;
+  bootState: "holding" | "dollying" | "done";
+}) {
   const getThree = useThree((s) => s.get);
 
   const currentLookAt = useRef(new THREE.Vector3(...STUDIO_CAMERA_PRESETS.studio.target));
   const desiredPos = useRef(new THREE.Vector3(...STUDIO_CAMERA_PRESETS.studio.position));
   const desiredTarget = useRef(new THREE.Vector3(...STUDIO_CAMERA_PRESETS.studio.target));
   const pointerOffset = useRef({ x: 0, y: 0 });
-  const bootingRef = useRef(false);
+  const initializedRef = useRef(false);
 
-  // Initialize first-visit zoom-out from monitor screen -> full desk view
+  // Snap initial mount camera position depending on whether first-load starts inside the screen
   useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
     const cam = getThree().camera;
-    if (activeView !== "studio") {
-      sessionStorage.setItem(BOOT_KEY, "1");
-      return;
-    }
+    const initialPreset =
+      bootState !== "done"
+        ? STUDIO_CAMERA_PRESETS.bootStart
+        : evaluateStudioCamera(timelineRef.current);
 
-    if (!shouldPlayBootIntro()) {
-      cam.position.set(...STUDIO_CAMERA_PRESETS.studio.position);
-      currentLookAt.current.set(...STUDIO_CAMERA_PRESETS.studio.target);
-      cam.lookAt(currentLookAt.current);
-      return;
-    }
-
-    bootingRef.current = true;
-    cam.position.set(...STUDIO_CAMERA_PRESETS.bootStart.position);
-    currentLookAt.current.set(...STUDIO_CAMERA_PRESETS.bootStart.target);
+    cam.position.set(...initialPreset.position);
+    currentLookAt.current.set(...initialPreset.target);
     cam.lookAt(currentLookAt.current);
+    if (cam instanceof THREE.PerspectiveCamera) {
+      cam.fov = initialPreset.fov;
+      cam.updateProjectionMatrix();
+    }
+  }, [bootState, getThree, timelineRef]);
 
-    const endBoot = () => {
-      bootingRef.current = false;
-      sessionStorage.setItem(BOOT_KEY, "1");
-    };
-
-    const timer = window.setTimeout(endBoot, 220);
-    window.addEventListener("pointerdown", endBoot, { once: true });
-    window.addEventListener("keydown", endBoot, { once: true });
-
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("pointerdown", endBoot);
-      window.removeEventListener("keydown", endBoot);
-    };
-    // Only on initial mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Gentle mouse parallax inside the studio establishing view
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
-      pointerOffset.current = { x: nx * 0.036, y: -ny * 0.018 };
+      pointerOffset.current = { x: nx * 0.024, y: -ny * 0.014 };
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     return () => window.removeEventListener("pointermove", onPointerMove);
@@ -75,25 +55,40 @@ export function StudioCameraController({ activeView }: { activeView: StudioViewI
 
   useFrame((state, delta) => {
     const cam = state.camera;
-    const preset = STUDIO_CAMERA_PRESETS[activeView];
-    const allowParallax = activeView === "studio" && !bootingRef.current;
+    const tl = timelineRef.current;
+
+    const targetPreset =
+      bootState === "holding"
+        ? STUDIO_CAMERA_PRESETS.bootStart
+        : evaluateStudioCamera(tl);
+
+    const allowParallax =
+      bootState === "done" && tl.segment === "studio";
 
     desiredPos.current.set(
-      preset.position[0] + (allowParallax ? pointerOffset.current.x : 0),
-      preset.position[1] + (allowParallax ? pointerOffset.current.y : 0),
-      preset.position[2]
+      targetPreset.position[0] + (allowParallax ? pointerOffset.current.x : 0),
+      targetPreset.position[1] + (allowParallax ? pointerOffset.current.y : 0),
+      targetPreset.position[2]
     );
-    desiredTarget.current.set(...preset.target);
+    desiredTarget.current.set(...targetPreset.target);
 
-    const dampLambda = bootingRef.current ? 3.0 : activeView === "work" ? 6.5 : 4.4;
+    const dampLambda =
+      bootState === "holding"
+        ? 20
+        : bootState === "dollying"
+          ? 3.8
+          : 9.5;
     const alpha = 1 - Math.exp(-dampLambda * Math.min(delta, 0.05));
 
     cam.position.lerp(desiredPos.current, alpha);
     currentLookAt.current.lerp(desiredTarget.current, alpha);
     cam.lookAt(currentLookAt.current);
 
-    if (cam instanceof THREE.PerspectiveCamera && preset.fov && Math.abs(cam.fov - preset.fov) > 0.05) {
-      cam.fov = THREE.MathUtils.lerp(cam.fov, preset.fov, alpha);
+    if (
+      cam instanceof THREE.PerspectiveCamera &&
+      Math.abs(cam.fov - targetPreset.fov) > 0.04
+    ) {
+      cam.fov = THREE.MathUtils.lerp(cam.fov, targetPreset.fov, alpha);
       cam.updateProjectionMatrix();
     }
   });

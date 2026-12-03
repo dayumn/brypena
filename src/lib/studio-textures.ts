@@ -195,9 +195,9 @@ export function createPlasterPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
   }
 
   return {
-    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 2, repeatY: 1.5 }),
-    bumpMap: configureTexture(bumpCanvas, { repeatX: 2, repeatY: 1.5 }),
-    roughnessMap: configureTexture(roughCanvas, { repeatX: 2, repeatY: 1.5 }),
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 1, repeatY: 1 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 1, repeatY: 1 }),
   };
 }
 

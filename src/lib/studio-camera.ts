@@ -6,10 +6,26 @@ export type StudioViewId =
   | "desk-right"
   | "story";
 
+export type TimelineSegmentId =
+  | "studio"
+  | "zoom-in"
+  | "work"
+  | "zoom-out-wall"
+  | "wall"
+  | "desk-left"
+  | "desk-right"
+  | "story";
+
 export interface CameraPreset {
   position: [number, number, number];
   target: [number, number, number];
-  fov?: number;
+  fov: number;
+}
+
+export interface StudioTimelineState {
+  segment: TimelineSegmentId;
+  progress: number;
+  activeView: StudioViewId;
 }
 
 /**
@@ -28,47 +44,100 @@ export const DESK_BOUNDS = {
 
 export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart", CameraPreset> = {
   bootStart: {
-    position: [0.0, 0.33, 0.24],
+    position: [0.0, 0.33, 0.285],
     target: [0.0, 0.33, -0.26],
     fov: 38,
   },
   studio: {
-    position: [0.0, 0.48, 1.72],
-    target: [0.0, 0.38, -0.1],
-    fov: 40,
+    position: [0.0, 0.41, 1.14],
+    target: [0.0, 0.31, -0.2],
+    fov: 38,
   },
   work: {
-    position: [0.0, 0.33, 0.3],
+    position: [0.0, 0.33, 0.285],
     target: [0.0, 0.33, -0.26],
     fov: 38,
   },
   wall: {
-    position: [0.14, 0.88, 0.96],
-    target: [0.14, 0.86, -0.46],
+    position: [0.12, 0.86, 0.9],
+    target: [0.12, 0.84, -0.46],
     fov: 38,
   },
   "desk-left": {
-    position: [-0.6, 0.54, 0.52],
-    target: [-0.62, 0.02, 0.05],
+    position: [-0.56, 0.48, 0.48],
+    target: [-0.58, 0.02, 0.04],
     fov: 36,
   },
   "desk-right": {
-    position: [0.64, 0.5, 0.58],
-    target: [0.64, 0.05, 0.0],
+    position: [0.6, 0.46, 0.52],
+    target: [0.6, 0.05, 0.0],
     fov: 36,
   },
   story: {
-    position: [0.0, 0.36, 0.78],
+    position: [0.0, 0.35, 0.72],
     target: [0.0, 0.33, -0.26],
     fov: 38,
   },
 };
 
-export const STUDIO_VIEW_SEQUENCE: StudioViewId[] = [
-  "studio",
-  "work",
-  "wall",
-  "desk-left",
-  "desk-right",
-  "story",
-];
+function smoothstep01(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+function lerpNum(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpVec3(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+): [number, number, number] {
+  return [lerpNum(a[0], b[0], t), lerpNum(a[1], b[1], t), lerpNum(a[2], b[2], t)];
+}
+
+function interpolatePresets(a: CameraPreset, b: CameraPreset, rawT: number): CameraPreset {
+  const t = smoothstep01(rawT);
+  return {
+    position: lerpVec3(a.position, b.position, t),
+    target: lerpVec3(a.target, b.target, t),
+    fov: lerpNum(a.fov, b.fov, t),
+  };
+}
+
+/**
+ * Evaluates the exact 3D camera [position, target, fov] for any point along
+ * the continuous Studio -> Monitor -> Work -> Wall -> Desk -> Story timeline.
+ */
+export function evaluateStudioCamera(timeline: StudioTimelineState): CameraPreset {
+  const { segment, progress } = timeline;
+  const p = Math.max(0, Math.min(1, progress));
+
+  switch (segment) {
+    case "studio":
+      return STUDIO_CAMERA_PRESETS.studio;
+    case "zoom-in":
+      return interpolatePresets(STUDIO_CAMERA_PRESETS.studio, STUDIO_CAMERA_PRESETS.work, p);
+    case "work":
+      return STUDIO_CAMERA_PRESETS.work;
+    case "zoom-out-wall":
+      return interpolatePresets(STUDIO_CAMERA_PRESETS.work, STUDIO_CAMERA_PRESETS.wall, p);
+    case "wall":
+      return STUDIO_CAMERA_PRESETS.wall;
+    case "desk-left":
+      return interpolatePresets(STUDIO_CAMERA_PRESETS.wall, STUDIO_CAMERA_PRESETS["desk-left"], p);
+    case "desk-right":
+      return interpolatePresets(
+        STUDIO_CAMERA_PRESETS["desk-left"],
+        STUDIO_CAMERA_PRESETS["desk-right"],
+        p
+      );
+    case "story":
+      return interpolatePresets(
+        STUDIO_CAMERA_PRESETS["desk-right"],
+        STUDIO_CAMERA_PRESETS.story,
+        p
+      );
+  }
+}

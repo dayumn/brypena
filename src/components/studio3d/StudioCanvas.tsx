@@ -1,11 +1,11 @@
 "use client";
 
-import { Component, type ReactNode, useEffect, useState } from "react";
+import { Component, type MutableRefObject, type ReactNode, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
-import type { StudioViewId } from "@/lib/studio-camera";
+import type { StudioTimelineState, StudioViewId } from "@/lib/studio-camera";
 import { StudioLighting } from "./StudioLighting";
 import { StudioRoomGeometry } from "./StudioRoomGeometry";
 import { StudioMonitor3D } from "./StudioMonitor3D";
@@ -28,24 +28,27 @@ class CanvasErrorBoundary extends Component<
 }
 
 export function StudioCanvas({
+  timelineRef,
   activeView,
-  workPortalOpen,
+  bootState,
   onEnterWork,
   onSelectView,
   fallback,
 }: {
+  timelineRef: MutableRefObject<StudioTimelineState>;
   activeView: StudioViewId;
-  workPortalOpen: boolean;
+  bootState: "holding" | "dollying" | "done";
   onEnterWork: () => void;
   onSelectView: (view: StudioViewId) => void;
   fallback: ReactNode;
 }) {
   const { theme, toggleTheme } = useStudioTheme();
-  const [dpr, setDpr] = useState(1.5);
+  const [dpr, setDpr] = useState(1.75);
   const [contextLost, setContextLost] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const canvas = document.querySelector("canvas");
+    const canvas = containerRef.current?.querySelector("canvas");
     if (!canvas) return;
     const onLost = (e: Event) => {
       e.preventDefault();
@@ -59,11 +62,11 @@ export function StudioCanvas({
 
   return (
     <CanvasErrorBoundary fallback={fallback}>
-      <div className="fixed inset-0 z-0 h-dvh w-screen">
+      <div ref={containerRef} className="fixed inset-0 z-0 h-dvh w-screen">
         <Canvas
           shadows
           dpr={dpr}
-          camera={{ position: [0, 0.48, 1.72], fov: 40, near: 0.05, far: 25 }}
+          camera={{ position: [0, 0.41, 1.14], fov: 38, near: 0.05, far: 25 }}
           gl={{
             antialias: true,
             powerPreference: "high-performance",
@@ -72,17 +75,16 @@ export function StudioCanvas({
           }}
         >
           <PerformanceMonitor
-            onDecline={() => setDpr(1)}
+            onDecline={() => setDpr(1.1)}
             onIncline={() => setDpr(1.75)}
           />
-          <StudioCameraController activeView={activeView} />
+          <StudioCameraController timelineRef={timelineRef} bootState={bootState} />
           <StudioLighting theme={theme} />
           <StudioRoomGeometry theme={theme} />
           <DeskPeripherals3D theme={theme} />
           <StudioMonitor3D
             theme={theme}
             activeView={activeView}
-            workPortalOpen={workPortalOpen}
             onEnterWork={onEnterWork}
             onSelectView={onSelectView}
           />

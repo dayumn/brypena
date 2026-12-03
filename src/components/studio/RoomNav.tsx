@@ -39,7 +39,7 @@ export function RoomNav({
   return (
     <nav
       aria-label="Studio room navigation"
-      className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2 py-1.5 shadow-[var(--shadow-resting)] backdrop-blur-md"
+      className="pointer-events-auto fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2 py-1.5 shadow-[var(--shadow-resting)] backdrop-blur-md"
     >
       <ul className="flex items-center gap-1">
         {stops.map((stop) => {

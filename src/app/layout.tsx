@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono, Playwrite_DE_Grund } from "next/font/google";
 import { StudioThemeProvider } from "@/components/studio/StudioThemeProvider";
 import { AudioProvider } from "@/components/studio/AudioProvider";
+import { CursorProvider } from "@/components/studio/StudioCursor";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="antialiased selection:bg-[var(--accent-soft)]">
         <StudioThemeProvider>
-          <AudioProvider>{children}</AudioProvider>
+          <AudioProvider>
+            <CursorProvider>{children}</CursorProvider>
+          </AudioProvider>
         </StudioThemeProvider>
       </body>
     </html>
