@@ -1,16 +1,31 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { publicResume } from "@/data/resume";
 import { useStudioTheme } from "./StudioThemeProvider";
 
 export function MonitorFinale({ onBackToTop }: { onBackToTop: () => void }) {
   const [copied, setCopied] = useState(false);
+  const copyTimeoutRef = useRef<number | null>(null);
   const { theme, toggleTheme } = useStudioTheme();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const copyEmail = async () => {
     await navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    if (copyTimeoutRef.current !== null) {
+      window.clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = window.setTimeout(() => {
+      copyTimeoutRef.current = null;
+      setCopied(false);
+    }, 1800);
   };
 
   return (
@@ -32,7 +47,7 @@ export function MonitorFinale({ onBackToTop }: { onBackToTop: () => void }) {
           <button
             type="button"
             onClick={copyEmail}
-            className="rounded-full bg-[var(--accent-brand)] px-4 py-2 text-[var(--surface-photo-matte)] transition hover:opacity-90"
+            className="rounded-full bg-[#9E5225] px-4 py-2 text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
           >
             {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
           </button>

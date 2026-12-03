@@ -21,7 +21,7 @@ test.describe("Studio Desk Portfolio E2E QA", () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
 
     await expect(page.getByRole("heading", { name: /Engineer, Designer & AI/i })).toBeVisible();
     await expect(page.getByTestId("boot-overlay")).toHaveCount(0);

@@ -1,15 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const port = process.env.PLAYWRIGHT_PORT || "3000";
+const baseURL = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL,
     trace: "on-first-retry",
   },
   webServer: {
-    command: "npm run start -- --port 3000",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: true,
+    command: `npm run start -- --port ${port}`,
+    url: baseURL,
+    reuseExistingServer: !process.env.PLAYWRIGHT_PORT && !process.env.CI,
     timeout: 120000,
   },
   projects: [

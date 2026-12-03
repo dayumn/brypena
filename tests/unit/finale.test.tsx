@@ -1,11 +1,21 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MonitorFinale } from "@/components/studio/MonitorFinale";
 import { StudioThemeProvider } from "@/components/studio/StudioThemeProvider";
 
 describe("MonitorFinale", () => {
+  const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
   beforeEach(() => {
     document.documentElement.setAttribute("data-theme", "daylight");
+  });
+
+  afterEach(() => {
+    if (originalClipboardDescriptor) {
+      Object.defineProperty(navigator, "clipboard", originalClipboardDescriptor);
+    } else {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   it("renders the closing line, Resume PDF download link, and theme toggle", () => {
