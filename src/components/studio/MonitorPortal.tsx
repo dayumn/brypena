@@ -25,22 +25,36 @@ export function MonitorPortal({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const mm = gsap.matchMedia();
     mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
-      if (!workPortalRef.current || !sheenRef.current) return;
-      gsap.fromTo(
-        workPortalRef.current,
-        { clipPath: "inset(4% 6% 4% 6% round 14px)" },
-        {
-          clipPath: "inset(0% 0% 0% 0% round 0px)",
-          ease: "power2.out",
-          force3D: false,
-          scrollTrigger: {
-            trigger: "#act-work",
-            start: "top 90%",
-            end: "top 20%",
-            scrub: 0.8,
-          },
+      const portal = workPortalRef.current;
+      if (!portal || !sheenRef.current) return;
+
+      // Interpolate clip-path via a plain proxy object so GSAP never injects a
+      // CSS transform matrix onto the work portal container.
+      const proxy = { progress: 0 };
+      const applyClip = () => {
+        const inv = 1 - proxy.progress;
+        if (inv <= 0.001) {
+          portal.style.clipPath = "inset(0% 0% 0% 0% round 0px)";
+          return;
         }
-      );
+        const tb = (4 * inv).toFixed(3);
+        const lr = (6 * inv).toFixed(3);
+        const r = (14 * inv).toFixed(2);
+        portal.style.clipPath = `inset(${tb}% ${lr}% ${tb}% ${lr}% round ${r}px)`;
+      };
+      applyClip();
+
+      gsap.to(proxy, {
+        progress: 1,
+        ease: "power2.out",
+        onUpdate: applyClip,
+        scrollTrigger: {
+          trigger: "#act-work",
+          start: "top 90%",
+          end: "top 20%",
+          scrub: 0.8,
+        },
+      });
 
       gsap.to(sheenRef.current, {
         opacity: 0,
@@ -52,6 +66,10 @@ export function MonitorPortal({ children }: { children: React.ReactNode }) {
           scrub: true,
         },
       });
+
+      return () => {
+        portal.style.clipPath = "";
+      };
     });
 
     return () => mm.revert();

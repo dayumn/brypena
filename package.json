@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "generate:resume": "node scripts/generate-resume-pdf.mjs",
+    "optimize:media": "node scripts/optimize-media.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

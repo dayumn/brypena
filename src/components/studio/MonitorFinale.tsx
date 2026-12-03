@@ -1,0 +1,70 @@
+"use client";
+import { useState } from "react";
+import { publicResume } from "@/data/resume";
+import { useStudioTheme } from "./StudioThemeProvider";
+
+export function MonitorFinale({ onBackToTop }: { onBackToTop: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const { theme, toggleTheme } = useStudioTheme();
+
+  const copyEmail = async () => {
+    await navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <section
+      id="act-story"
+      className="material-wall relative flex min-h-[85vh] items-center justify-center border-t border-[var(--border-hairline)] px-6 py-24"
+    >
+      <div className="relative w-full max-w-3xl rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] p-10 text-center shadow-[var(--shadow-lifted)] sm:p-14">
+        <p className="font-mono-archival text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+          Act 04 · Back to the Monitor
+        </p>
+        <h2
+          className="mt-5 font-light tracking-[-0.03em] text-[var(--ink-primary)]"
+          style={{ fontSize: "var(--type-display)", lineHeight: 1.08 }}
+        >
+          Let&apos;s build a story, together
+        </h2>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs font-medium">
+          <button
+            type="button"
+            onClick={copyEmail}
+            className="rounded-full bg-[var(--accent-brand)] px-4 py-2 text-[var(--surface-photo-matte)] transition hover:opacity-90"
+          >
+            {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
+          </button>
+          <a
+            href={publicResume.pdfPath}
+            download
+            className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
+          >
+            Resume PDF
+          </a>
+          {publicResume.links.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+        <div className="mt-8 flex justify-center gap-4 font-mono-archival text-[11px] text-[var(--ink-muted)]">
+          <button type="button" onClick={toggleTheme} className="hover:text-[var(--ink-primary)]">
+            Switch to {theme === "daylight" ? "Darkroom" : "Daylight"} (L)
+          </button>
+          <span>·</span>
+          <button type="button" onClick={onBackToTop} className="hover:text-[var(--ink-primary)]">
+            Back to Studio ↑
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

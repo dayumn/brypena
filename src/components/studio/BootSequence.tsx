@@ -8,7 +8,8 @@ function getShouldBoot(): boolean {
   if (typeof window === "undefined") return false;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const alreadyBooted = sessionStorage.getItem(BOOT_KEY) === "1";
-  return !reduced && !alreadyBooted;
+  const hasSectionHash = window.location.hash.startsWith("#act-");
+  return !reduced && !alreadyBooted && !hasSectionHash;
 }
 
 export function BootSequence({ onComplete }: { onComplete?: () => void }) {
