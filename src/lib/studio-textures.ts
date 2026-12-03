@@ -1,0 +1,307 @@
+import * as THREE from "three";
+
+export interface PBRTextureSet {
+  map?: THREE.CanvasTexture;
+  bumpMap?: THREE.CanvasTexture;
+  roughnessMap?: THREE.CanvasTexture;
+}
+
+function mulberry32(seed: number) {
+  return function () {
+    let t = (seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("2D canvas context unavailable");
+  return [canvas, ctx];
+}
+
+function configureTexture(
+  canvas: HTMLCanvasElement,
+  {
+    colorSpace = THREE.NoColorSpace,
+    repeatX = 1,
+    repeatY = 1,
+    anisotropy = 8,
+  }: { colorSpace?: THREE.ColorSpace; repeatX?: number; repeatY?: number; anisotropy?: number } = {}
+): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = colorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = anisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates warm architectural oak (daylight) or walnut (darkroom) PBR maps.
+ */
+export function createWoodPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
+  const size = 1024;
+  const rng = mulberry32(mode === "daylight" ? 4109 : 8821);
+
+  const [albedoCanvas, albedoCtx] = makeCanvas(size, size);
+  const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
+  const [roughCanvas, roughCtx] = makeCanvas(size, size);
+
+  const baseColor = mode === "daylight" ? [196, 160, 120] : [82, 58, 42];
+  const grainDark = mode === "daylight" ? [154, 114, 76] : [52, 36, 25];
+  const plankCount = 5;
+  const plankH = size / plankCount;
+
+  albedoCtx.fillStyle = `rgb(${baseColor[0]}, ${baseColor[1]}, ${baseColor[2]})`;
+  albedoCtx.fillRect(0, 0, size, size);
+  bumpCtx.fillStyle = "rgb(140, 140, 140)";
+  bumpCtx.fillRect(0, 0, size, size);
+  roughCtx.fillStyle = "rgb(165, 165, 165)";
+  roughCtx.fillRect(0, 0, size, size);
+
+  for (let p = 0; p < plankCount; p++) {
+    const y0 = p * plankH;
+    const toneShift = (rng() - 0.5) * 14;
+    const r = Math.min(255, Math.max(0, Math.round(baseColor[0] + toneShift)));
+    const g = Math.min(255, Math.max(0, Math.round(baseColor[1] + toneShift * 0.8)));
+    const b = Math.min(255, Math.max(0, Math.round(baseColor[2] + toneShift * 0.6)));
+    albedoCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+    albedoCtx.fillRect(0, y0, size, plankH);
+
+    // Cathedral grain fibers
+    for (let i = 0; i < 160; i++) {
+      const fy = y0 + rng() * plankH;
+      const amp = 2 + rng() * 6;
+      const freq = 0.005 + rng() * 0.012;
+      const phase = rng() * Math.PI * 2;
+      const alpha = 0.06 + rng() * 0.14;
+
+      albedoCtx.strokeStyle = `rgba(${grainDark[0]}, ${grainDark[1]}, ${grainDark[2]}, ${alpha})`;
+      albedoCtx.lineWidth = 0.8 + rng() * 1.8;
+      albedoCtx.beginPath();
+
+      bumpCtx.strokeStyle = `rgba(90, 90, 90, ${alpha * 1.1})`;
+      bumpCtx.lineWidth = albedoCtx.lineWidth;
+      bumpCtx.beginPath();
+
+      roughCtx.strokeStyle = `rgba(210, 210, 210, ${alpha * 0.9})`;
+      roughCtx.lineWidth = albedoCtx.lineWidth;
+      roughCtx.beginPath();
+
+      for (let x = 0; x <= size; x += 16) {
+        const dy = Math.sin(x * freq + phase) * amp;
+        if (x === 0) {
+          albedoCtx.moveTo(x, fy + dy);
+          bumpCtx.moveTo(x, fy + dy);
+          roughCtx.moveTo(x, fy + dy);
+        } else {
+          albedoCtx.lineTo(x, fy + dy);
+          bumpCtx.lineTo(x, fy + dy);
+          roughCtx.lineTo(x, fy + dy);
+        }
+      }
+      albedoCtx.stroke();
+      bumpCtx.stroke();
+      roughCtx.stroke();
+    }
+
+    // Fine wood pores
+    for (let k = 0; k < 420; k++) {
+      const px = rng() * size;
+      const py = y0 + rng() * plankH;
+      const len = 6 + rng() * 24;
+      albedoCtx.fillStyle = `rgba(${grainDark[0] - 15}, ${grainDark[1] - 12}, ${grainDark[2] - 10}, 0.12)`;
+      albedoCtx.fillRect(px, py, len, 1);
+      bumpCtx.fillStyle = "rgba(70, 70, 70, 0.25)";
+      bumpCtx.fillRect(px, py, len, 1);
+    }
+
+    // Subtle plank seam
+    albedoCtx.fillStyle = "rgba(32, 22, 14, 0.18)";
+    albedoCtx.fillRect(0, y0, size, 1.5);
+    bumpCtx.fillStyle = "rgb(45, 45, 45)";
+    bumpCtx.fillRect(0, y0, size, 2);
+  }
+
+  return {
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 1, repeatY: 1 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 1, repeatY: 1 }),
+  };
+}
+
+/**
+ * Generates matte limewash plaster PBR maps for the studio walls.
+ */
+export function createPlasterPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
+  const size = 1024;
+  const rng = mulberry32(mode === "daylight" ? 1903 : 7411);
+
+  const [albedoCanvas, albedoCtx] = makeCanvas(size, size);
+  const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
+  const [roughCanvas, roughCtx] = makeCanvas(size, size);
+
+  albedoCtx.fillStyle = mode === "daylight" ? "#EFEAE0" : "#1C1A18";
+  albedoCtx.fillRect(0, 0, size, size);
+  bumpCtx.fillStyle = "rgb(128, 128, 128)";
+  bumpCtx.fillRect(0, 0, size, size);
+  roughCtx.fillStyle = "rgb(232, 232, 232)";
+  roughCtx.fillRect(0, 0, size, size);
+
+  // Soft limewash mineral clouds
+  for (let i = 0; i < 140; i++) {
+    const cx = rng() * size;
+    const cy = rng() * size;
+    const r = 60 + rng() * 190;
+    const grad = albedoCtx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    const bright = rng() > 0.5;
+    const c =
+      mode === "daylight"
+        ? bright
+          ? "rgba(250, 246, 238, 0.09)"
+          : "rgba(218, 209, 194, 0.08)"
+        : bright
+          ? "rgba(44, 39, 35, 0.14)"
+          : "rgba(18, 16, 14, 0.14)";
+    grad.addColorStop(0, c);
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    albedoCtx.fillStyle = grad;
+    albedoCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    const bGrad = bumpCtx.createRadialGradient(cx, cy, 4, cx, cy, r * 0.7);
+    bGrad.addColorStop(0, bright ? "rgba(155,155,155,0.08)" : "rgba(100,100,100,0.08)");
+    bGrad.addColorStop(1, "rgba(0,0,0,0)");
+    bumpCtx.fillStyle = bGrad;
+    bumpCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  // Fine mineral speckling
+  for (let i = 0; i < 6000; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const w = 1 + rng() * 1.5;
+    albedoCtx.fillStyle =
+      mode === "daylight" ? "rgba(140, 128, 114, 0.06)" : "rgba(255, 240, 220, 0.025)";
+    albedoCtx.fillRect(x, y, w, w);
+    bumpCtx.fillStyle = rng() > 0.5 ? "rgba(175,175,175,0.22)" : "rgba(85,85,85,0.22)";
+    bumpCtx.fillRect(x, y, w, w);
+  }
+
+  return {
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 2, repeatY: 1.5 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 2, repeatY: 1.5 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 2, repeatY: 1.5 }),
+  };
+}
+
+/**
+ * Generates heathered wool felt desk mat PBR maps.
+ */
+export function createFeltPBR(): PBRTextureSet {
+  const size = 512;
+  const rng = mulberry32(3192);
+  const [albedoCanvas, albedoCtx] = makeCanvas(size, size);
+  const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
+
+  albedoCtx.fillStyle = "#3A3733";
+  albedoCtx.fillRect(0, 0, size, size);
+  bumpCtx.fillStyle = "rgb(128, 128, 128)";
+  bumpCtx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 8000; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const angle = rng() * Math.PI;
+    const len = 2 + rng() * 4;
+    const shade = 44 + Math.floor(rng() * 34);
+    albedoCtx.strokeStyle = `rgba(${shade + 4}, ${shade}, ${shade - 3}, 0.35)`;
+    albedoCtx.lineWidth = 0.8;
+    albedoCtx.beginPath();
+    albedoCtx.moveTo(x, y);
+    albedoCtx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    albedoCtx.stroke();
+
+    const b = 95 + Math.floor(rng() * 65);
+    bumpCtx.strokeStyle = `rgba(${b}, ${b}, ${b}, 0.4)`;
+    bumpCtx.lineWidth = 0.9;
+    bumpCtx.beginPath();
+    bumpCtx.moveTo(x, y);
+    bumpCtx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    bumpCtx.stroke();
+  }
+
+  return {
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 3, repeatY: 2 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 3, repeatY: 2 }),
+  };
+}
+
+/**
+ * Generates micro-brushed anodized aluminum bump & roughness maps.
+ */
+export function createBrushedAluminumPBR(): PBRTextureSet {
+  const size = 512;
+  const rng = mulberry32(6041);
+  const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
+  const [roughCanvas, roughCtx] = makeCanvas(size, size);
+
+  bumpCtx.fillStyle = "rgb(128, 128, 128)";
+  bumpCtx.fillRect(0, 0, size, size);
+  roughCtx.fillStyle = "rgb(90, 90, 90)";
+  roughCtx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y++) {
+    const v = 112 + Math.floor(rng() * 32);
+    bumpCtx.fillStyle = `rgb(${v}, ${v}, ${v})`;
+    bumpCtx.fillRect(0, y, size, 1);
+
+    const r = 74 + Math.floor(rng() * 36);
+    roughCtx.fillStyle = `rgb(${r}, ${r}, ${r})`;
+    roughCtx.fillRect(0, y, size, 1);
+  }
+
+  return {
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 2, repeatY: 2 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 2, repeatY: 2 }),
+  };
+}
+
+/**
+ * Generates ultra-low-contrast architectural embossed lettering on the rear wall.
+ */
+export function createWallEmbossedTexture(mode: "daylight" | "darkroom"): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(1600, 320);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = '800 148px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+
+  // Subtle shadow edge below
+  ctx.fillStyle = mode === "daylight" ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 214, 153, 0.08)";
+  ctx.fillText("BRYANT PEÑA", canvas.width / 2, canvas.height / 2 + 2);
+
+  // Tonal carved fill
+  ctx.fillStyle = mode === "daylight" ? "rgba(23, 22, 20, 0.14)" : "rgba(242, 236, 226, 0.11)";
+  ctx.fillText("BRYANT PEÑA", canvas.width / 2, canvas.height / 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function disposeTextureSet(set: PBRTextureSet | null | undefined) {
+  if (!set) return;
+  set.map?.dispose();
+  set.bumpMap?.dispose();
+  set.roughnessMap?.dispose();
+}

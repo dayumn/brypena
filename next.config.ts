@@ -12,6 +12,7 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["three", "@react-three/drei"],
   turbopack: {
     rules: {
       "*.css": {

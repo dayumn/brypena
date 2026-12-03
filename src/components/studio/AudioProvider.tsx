@@ -34,16 +34,56 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       if (muted) return;
       const ctx = ensureWebAudio();
       if (!ctx) return;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
       const now = ctx.currentTime;
-      osc.type = kind === "paper" ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(kind === "lamp" ? 520 : kind === "cassette" ? 210 : 340, now);
-      gain.gain.setValueAtTime(0.035, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.065);
+
+      const triggerNoiseBurst = (
+        offset: number,
+        durationSec: number,
+        filterType: BiquadFilterType,
+        frequency: number,
+        q: number,
+        peakGain: number
+      ) => {
+        const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let prev = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          const white = Math.random() * 2 - 1;
+          prev = (prev + 0.04 * white) / 1.04;
+          const env = Math.sin((i / sampleCount) * Math.PI);
+          data[i] = (white * 0.65 + prev * 1.4) * env;
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(frequency, now + offset);
+        filter.Q.setValueAtTime(q, now + offset);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(peakGain, now + offset + Math.min(0.004, durationSec * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + durationSec);
+
+        source.connect(filter).connect(gain).connect(ctx.destination);
+        source.start(now + offset);
+        source.stop(now + offset + durationSec + 0.005);
+      };
+
+      if (kind === "lamp") {
+        // Two-stage brass pull-chain switch click
+        triggerNoiseBurst(0, 0.018, "bandpass", 2600, 1.8, 0.055);
+        triggerNoiseBurst(0.022, 0.02, "bandpass", 920, 1.2, 0.04);
+      } else if (kind === "paper") {
+        // Soft cotton-paper brush
+        triggerNoiseBurst(0, 0.055, "bandpass", 1400, 0.9, 0.03);
+      } else {
+        // Tactile cassette plastic latch click
+        triggerNoiseBurst(0, 0.028, "bandpass", 420, 1.4, 0.05);
+        triggerNoiseBurst(0.012, 0.014, "highpass", 1800, 0.7, 0.022);
+      }
     },
     [ensureWebAudio, muted]
   );
