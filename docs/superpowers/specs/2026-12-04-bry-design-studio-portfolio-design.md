@@ -11,7 +11,7 @@
 
 ### 1.1 Identity & Core Moat
 - **Subject:** Justin Dayne Bryant Lunar Peña ("bry") — B.S. Computer Science undergraduate at the University of the Philippines Los Baños (Expected July 2027), DOST-SEI S&T Undergraduate Scholar, Consistent President's & Dean's Honor Lister.
-- **Positioning Anchor:** Deliberately bridges **Engineering, Design, AI, Empirical HCI, and Poetic Craft**—unified by noticing closely what others walk past and turning it into humane, working software. *(Final hero positioning phrase pending Bry's choice among the curated non-jargon directions.)*
+- **Hero Positioning (Locked):** **Engineer, Designer & AI** — minimalist positioning statement inside the monitor (e.g., *"Engineer, Designer & AI — building software that notices what others walk past."*). Intentionally omits any "Poet" label or badge in the hero so poetry, books, and recordings land as an organic personal discovery on the messy side of the desk.
 - **The Tension to Capture:** High-agency technical builder meets soulful, empathetic artist. Neither a sterile corporate developer template nor an abstract art piece that hides engineering depth.
 - **Locked Closing Line:** **`"Let's build a story, together"`** — bridging poetic point of view (`story`), real browser engineering (`build`), multiplayer collaboration (`together`), and community-founding warmth (`Let's`).
 
@@ -281,14 +281,13 @@ src/
   - Local unpublished books in `/Users/bry/Downloads/`: `ANTH 150 - Food Anthology.zip` (8 PNG spreads), `ANTH 150 - Food Log (2).zip` (8 PNG spreads), `Pena_RAWS_SAS1.pdf` (8 pages)
   - Handwritten signature: `/Users/bry/Developer/Personal/Portfolio/Pena_Handwritten.jpeg`
   - Paper grain reference: `/Users/bry/Developer/Personal/Portfolio/site/public/textures/paper-grain.png`
-  - Recommended Resume PDF candidate: `/Users/bry/Documents/Career/Resumes/applications/2026-11_Figma_ProductDesign/Pena_Resume_Figma_ProductDesign.pdf` (1-page, most well-rounded across Design Systems, HCI Research, Responsible AI, Frontend/Code, Founder, and Leadership; zero GWA)
+  - Public Resume PDF (Locked — Employer-Redacted): Generated directly from the portfolio's own zero-serif `/resume` print view via Playwright Chromium `page.pdf()` into `public/bryant-pena-resume.pdf` (stripping the confidential employer name completely, zero GWA, zero excluded projects, preserving the well-rounded structure across Kubo, JustifUI, tarâ!, Binhi, UXLB, YSES, Design Systems, HCI Research, Responsible AI, and Frontend/Code).
 
 ### 6.2 Must-Have From Bry Before Final Launch *(Build Uses Clean Typed Slots First)*
-1. **Positioning & Resume Privacy Check:** Confirm which non-jargon positioning direction replaces the retired hero label, and confirm whether the high-level employer line in `Pena_Resume_Figma_ProductDesign.pdf` is approved for the public PDF download or should be redacted in a public copy.
-2. **PubHTML5 Titles, Covers & Public Verification:** Book titles, 1–2 line notes, and cover images for `yinjr/pden` and `yinjr/ldoe`, plus browser confirmation that both are set to Public with toolbar clutter trimmed.
-3. **Unpublished Book Edits (`ANTH 150` & `SAS 1`):** Agnostic versions once personal dedications and academic framing are removed.
-4. **Poetry Curation & Optional Handwriting Scans:** Confirm which poems from `content/writing/poems-archive.md` appear on the Desk (keeping deeply vulnerable private pieces out unless explicitly approved) plus any newly found drafts or handwritten scans.
-5. **Personal Wall Starter Set + Portrait:** 1 portrait photo of Bry plus 3–5 personal life photos (UXLB founding/workshops, family/friends, cats, cooking, Los Baños scenery).
+1. **PubHTML5 Titles, Covers & Public Verification:** Book titles, 1–2 line notes, and cover images for `yinjr/pden` and `yinjr/ldoe`, plus browser confirmation that both are set to Public with toolbar clutter trimmed.
+2. **Unpublished Book Edits (`ANTH 150` & `SAS 1`):** Agnostic versions once personal dedications and academic framing are removed.
+3. **Poetry Curation & Optional Handwriting Scans:** Confirm which poems from `content/writing/poems-archive.md` appear on the Desk (keeping deeply vulnerable private pieces out unless explicitly approved) plus any newly found drafts or handwritten scans.
+4. **Personal Wall Starter Set + Portrait:** 1 portrait photo of Bry plus 3–5 personal life photos (UXLB founding/workshops, family/friends, cats, cooking, Los Baños scenery).
 
 ### 6.3 Drop-In Anytime Later *(Non-Blocking)*
 - **Cassette Song Covers:** `.mp3` or `.m4a` clips (`128–192 kbps`) + track titles, original artists, and 1-line notes.
