@@ -1,0 +1,104 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { flagshipProjects } from "@/data/projects";
+import { FlagshipGrid } from "@/components/work/FlagshipGrid";
+import { CraftIndex } from "@/components/work/CraftIndex";
+import { CaseStudySpine } from "@/components/work/CaseStudySpine";
+import { KuboTelemetryScrub } from "@/components/work/miniatures/KuboTelemetryScrub";
+import { TaraConstraintSwitcher } from "@/components/work/miniatures/TaraConstraintSwitcher";
+import { BinhiIterationStrip } from "@/components/work/miniatures/BinhiIterationStrip";
+import { JustifUiCitationContrast } from "@/components/work/miniatures/JustifUiCitationContrast";
+import { AgapCkdBoundaryToggle } from "@/components/work/miniatures/AgapCkdBoundaryToggle";
+
+describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
+  it("renders all 5 Flagship projects with honest lifecycle badges", () => {
+    render(<FlagshipGrid />);
+    expect(screen.getByText("Kubo Community")).toBeInTheDocument();
+    expect(screen.getByText("tarâ!")).toBeInTheDocument();
+    expect(screen.getByText("Binhi")).toBeInTheDocument();
+    expect(screen.getByText("JustifUI")).toBeInTheDocument();
+    expect(screen.getByText("AGAP-CKD")).toBeInTheDocument();
+
+    expect(screen.getByText("LIVE · DEPLOYED")).toBeInTheDocument();
+    expect(screen.getAllByText("UX CASE STUDY · VALIDATED")).toHaveLength(2);
+    expect(screen.getByText("RESEARCH PoC · IN PROGRESS")).toBeInTheDocument();
+    expect(screen.getByText("SYSTEMS CONCEPT · PJDSC 2026")).toBeInTheDocument();
+
+    const links = screen.getAllByRole("link", { name: /Open Case Study/i });
+    expect(links).toHaveLength(5);
+    expect(links[0]).toHaveAttribute("href", "/work/kubo");
+    expect(links[4]).toHaveAttribute("href", "/work/agap-ckd");
+  });
+
+  it("expands Craft Index rows on click without hiding Tuklas or QE 360", () => {
+    render(<CraftIndex />);
+    const qeBtn = screen.getByRole("button", { name: /QE 360/i });
+    expect(qeBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(qeBtn);
+    expect(qeBtn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(/uncovering 5\+ critical bugs/i)).toBeInTheDocument();
+    expect(screen.getByText("Tuklas")).toBeInTheDocument();
+
+    fireEvent.click(qeBtn);
+    expect(qeBtn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/uncovering 5\+ critical bugs/i)).not.toBeInTheDocument();
+  });
+
+  it("renders interactive JustifUI citation contrast miniature and Back to Studio link inside CaseStudySpine", () => {
+    const justifui = flagshipProjects.find((p) => p.slug === "justifui")!;
+    const kubo = flagshipProjects[0];
+    render(<CaseStudySpine project={justifui} nextProject={kubo} />);
+
+    const backLinks = screen.getAllByRole("link", { name: /Back to Studio/i });
+    expect(backLinks[0]).toHaveAttribute("href", "/#act-work");
+    expect(screen.getByRole("link", { name: /Next: Kubo Community/i })).toHaveAttribute(
+      "href",
+      "/work/kubo"
+    );
+
+    const toggle = screen.getByRole("button", { name: /DOM-Grounded/i });
+    fireEvent.click(toggle);
+    expect(screen.getByText(/button#cart-remove-btn/i)).toBeInTheDocument();
+  });
+
+  it("toggles interactive states across all 5 case-study miniatures", () => {
+    const { unmount: unmountKubo } = render(<KuboTelemetryScrub />);
+    expect(screen.getByText(/LCP 4\.07s/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Telemetry Fix/i }));
+    expect(screen.getByText(/1,943\+ users/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Lab Assumption/i }));
+    expect(screen.getByText(/75\.5 SUS/i)).toBeInTheDocument();
+    unmountKubo();
+
+    const { unmount: unmountTara } = render(<TaraConstraintSwitcher />);
+    expect(screen.getByText(/120\.64s vs 257\.89s/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Luto \(Dorm Pot\)/i }));
+    expect(screen.getByText(/p < \.001 cognitive load drop/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Labas \(Step Out\)/i }));
+    expect(screen.getByText(/carinderias under ₱65/i)).toBeInTheDocument();
+    unmountTara();
+
+    const { unmount: unmountBinhi } = render(<BinhiIterationStrip />);
+    expect(screen.getByText(/Dense text labels stalled/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Compare: Early Card Draft/i }));
+    expect(screen.getByText(/100% quiz accuracy/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Compare: Lolo Bayani Loop/i }));
+    expect(screen.getByText(/Dense text labels stalled/i)).toBeInTheDocument();
+    unmountBinhi();
+
+    const { unmount: unmountJustif } = render(<JustifUiCitationContrast />);
+    expect(screen.getByText(/Unverifiable guess/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /DOM-Grounded Proof/i }));
+    expect(screen.getByText(/WCAG 2\.2 SC 2\.5\.8/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Generic Screenshot AI/i }));
+    expect(screen.getByText(/Unverifiable guess/i)).toBeInTheDocument();
+    unmountJustif();
+
+    render(<AgapCkdBoundaryToggle />);
+    expect(screen.getByText(/never silently overwrite/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Saved Worklist/i }));
+    expect(screen.getByText(/Approved field-screening rounds stay locked/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Editable Plan/i }));
+    expect(screen.getByText(/Draft municipal awareness-gap simulations/i)).toBeInTheDocument();
+  });
+});
