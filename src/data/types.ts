@@ -15,6 +15,8 @@ export interface FlagshipProject {
   slug: "kubo" | "tara" | "binhi" | "justifui" | "agap-ckd";
   title: string;
   subtitle: string;
+  tagline: string;
+  displayDate: string;
   status: ProjectStatus;
   role: string;
   owned: string;

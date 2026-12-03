@@ -162,12 +162,12 @@ function paintMonitorScreen(
     return;
   }
 
-  // STUDIO DEFAULT VIEW (Crisp 2048px Retina Layout Matching In-Desktop Hero 1:1)
+  // STUDIO DEFAULT VIEW (Crisp 2048px Value Statement Matching Inside-Screen Portfolio)
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.font = `500 32px ${monoFont}`;
   ctx.fillStyle = inkMuted;
-  ctx.fillText("LOS BAÑOS · BS COMPUTER SCIENCE '27", 148, 174);
+  ctx.fillText("LOS BAÑOS · PH", 148, 174);
 
   ctx.textAlign = "right";
   ctx.fillStyle = inkSecondary;
@@ -178,16 +178,13 @@ function paintMonitorScreen(
   ctx.arc(SCREEN_W - 148 - nameWidth - 30, 172, 9, 0, Math.PI * 2);
   ctx.fill();
 
-  // Headline (weight 400 for clean high-legibility crispness)
   ctx.textAlign = "left";
   ctx.fillStyle = inkPrimary;
-  ctx.font = `400 144px ${sansFont}`;
-  ctx.fillText("Engineer, Designer & AI", 148, 496);
-
-  ctx.fillStyle = inkSecondary;
-  ctx.font = `400 46px ${sansFont}`;
-  ctx.fillText("Software, interfaces, and human-centered AI built from", 148, 658);
-  ctx.fillText("real constraints.", 148, 724);
+  ctx.font = `400 112px ${sansFont}`;
+  ctx.fillText("Good design solves problems.", 148, 420);
+  ctx.fillText("Great design moves hearts.", 148, 548);
+  ctx.fillStyle = accentFill;
+  ctx.fillText("I do both.", 148, 676);
 
   ctx.strokeStyle = hairline;
   ctx.lineWidth = 2;
@@ -203,10 +200,10 @@ function paintMonitorScreen(
   ctx.fill();
   ctx.globalAlpha = 1;
   ctx.textAlign = "center";
-  ctx.font = `600 38px ${sansFont}`;
+  ctx.font = `600 35px ${sansFont}`;
   ctx.fillStyle = accentText;
   ctx.fillText(
-    "Open Work ↓",
+    "Enter Screen →",
     openWorkBox.x + openWorkBox.w / 2,
     openWorkBox.y + openWorkBox.h / 2 + 2
   );

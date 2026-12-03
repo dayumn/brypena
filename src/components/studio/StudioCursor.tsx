@@ -42,7 +42,7 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
     () => false
   );
 
-  const pillRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef({ x: -200, y: -200 });
   const currentRef = useRef({ x: -200, y: -200 });
   const hasPointerRef = useRef(false);
@@ -57,28 +57,41 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
   const setCursorLabel = useCallback(
     (next: string | null) => {
       threeLabelRef.current = next;
+      if (next === null) domLabelRef.current = null;
       syncLabel();
     },
     [syncLabel]
   );
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!finePointer) {
+      document.documentElement.classList.remove("has-custom-cursor");
+      return;
+    }
+    document.documentElement.classList.add("has-custom-cursor");
+    return () => {
+      document.documentElement.classList.remove("has-custom-cursor");
+    };
+  }, [finePointer]);
+
+  useEffect(() => {
+    if (!finePointer || typeof window === "undefined") return;
     const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const tick = () => {
-      const el = pillRef.current;
+      const el = cursorRef.current;
       if (el && hasPointerRef.current) {
-        const ease = mqReduced.matches ? 1 : 0.24;
+        const ease = mqReduced.matches ? 1 : 0.42;
         currentRef.current.x += (targetRef.current.x - currentRef.current.x) * ease;
         currentRef.current.y += (targetRef.current.y - currentRef.current.y) * ease;
-        el.style.transform = `translate3d(${(currentRef.current.x + 16).toFixed(1)}px, ${(
-          currentRef.current.y + 18
-        ).toFixed(1)}px, 0)`;
+        el.style.transform = `translate3d(${currentRef.current.x.toFixed(1)}px, ${currentRef.current.y.toFixed(
+          1
+        )}px, 0) translate(-50%, -50%)`;
+        el.style.opacity = "1";
       }
       if (
-        Math.abs(targetRef.current.x - currentRef.current.x) > 0.2 ||
-        Math.abs(targetRef.current.y - currentRef.current.y) > 0.2
+        Math.abs(targetRef.current.x - currentRef.current.x) > 0.15 ||
+        Math.abs(targetRef.current.y - currentRef.current.y) > 0.15
       ) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
@@ -113,9 +126,11 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
     };
 
     const onPointerLeaveWindow = () => {
+      hasPointerRef.current = false;
       domLabelRef.current = null;
       threeLabelRef.current = null;
       setLabel(null);
+      if (cursorRef.current) cursorRef.current.style.opacity = "0";
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -126,24 +141,26 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("mouseleave", onPointerLeaveWindow);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [syncLabel]);
+  }, [finePointer, syncLabel]);
 
   return (
     <StudioCursorContext.Provider value={{ setCursorLabel }}>
       {children}
       {finePointer && (
         <div
-          ref={pillRef}
+          ref={cursorRef}
+          data-testid="studio-cursor"
           aria-hidden="true"
-          className={`pointer-events-none fixed left-0 top-0 z-50 transition-opacity duration-150 ${
-            label ? "opacity-100" : "opacity-0"
-          }`}
+          className="pointer-events-none fixed left-0 top-0 z-[100] opacity-0"
           style={{ willChange: "transform" }}
         >
-          <div className="relative inline-flex items-center rounded-full bg-[#E9B949] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.09em] text-[#171614] shadow-[0_8px_22px_rgba(17,16,15,0.22)]">
-            <span>{label}</span>
-            <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full bg-[#D95338] ring-2 ring-[#FAF8F4]/70" />
-          </div>
+          {label ? (
+            <div className="flex items-center rounded-full bg-[#171614] px-3.5 py-1.5 font-mono-archival text-[10px] font-medium uppercase tracking-[0.11em] text-[#FAF8F4] shadow-[0_6px_20px_rgba(0,0,0,0.22)] transition-all duration-150 [[data-theme='darkroom']_&]:bg-[#F2ECE2] [[data-theme='darkroom']_&]:text-[#171614]">
+              {label}
+            </div>
+          ) : (
+            <div className="h-2.5 w-2.5 rounded-full bg-[#171614] shadow-[0_0_0_1.5px_rgba(250,248,244,0.65)] transition-all duration-150 [[data-theme='darkroom']_&]:bg-[#F2ECE2] [[data-theme='darkroom']_&]:shadow-[0_0_0_1.5px_rgba(17,16,15,0.65)]" />
+          )}
         </div>
       )}
     </StudioCursorContext.Provider>

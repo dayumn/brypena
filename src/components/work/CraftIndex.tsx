@@ -7,7 +7,7 @@ export function CraftIndex() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto mt-16 max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-4 flex items-baseline justify-between">
         <p className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
           Engineering &amp; Craft Index

@@ -1,11 +1,11 @@
 "use client";
 
-import { Component, type MutableRefObject, type ReactNode, useEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
-import type { StudioTimelineState, StudioViewId } from "@/lib/studio-camera";
+import type { StudioViewId } from "@/lib/studio-camera";
 import { StudioLighting } from "./StudioLighting";
 import { StudioRoomGeometry } from "./StudioRoomGeometry";
 import { StudioMonitor3D } from "./StudioMonitor3D";
@@ -28,17 +28,17 @@ class CanvasErrorBoundary extends Component<
 }
 
 export function StudioCanvas({
-  timelineRef,
   activeView,
-  bootState,
-  onEnterWork,
+  enteringScreen,
+  startFromScreen,
+  onEnterScreen,
   onSelectView,
   fallback,
 }: {
-  timelineRef: MutableRefObject<StudioTimelineState>;
   activeView: StudioViewId;
-  bootState: "holding" | "dollying" | "done";
-  onEnterWork: () => void;
+  enteringScreen: boolean;
+  startFromScreen: boolean;
+  onEnterScreen: () => void;
   onSelectView: (view: StudioViewId) => void;
   fallback: ReactNode;
 }) {
@@ -66,7 +66,7 @@ export function StudioCanvas({
         <Canvas
           shadows
           dpr={dpr}
-          camera={{ position: [0, 0.41, 1.14], fov: 38, near: 0.05, far: 25 }}
+          camera={{ position: [0, 0.33, 0.285], fov: 38, near: 0.05, far: 25 }}
           gl={{
             antialias: true,
             powerPreference: "high-performance",
@@ -78,14 +78,18 @@ export function StudioCanvas({
             onDecline={() => setDpr(1.1)}
             onIncline={() => setDpr(1.75)}
           />
-          <StudioCameraController timelineRef={timelineRef} bootState={bootState} />
+          <StudioCameraController
+            activeView={activeView}
+            enteringScreen={enteringScreen}
+            startFromScreen={startFromScreen}
+          />
           <StudioLighting theme={theme} />
           <StudioRoomGeometry theme={theme} />
           <DeskPeripherals3D theme={theme} />
           <StudioMonitor3D
             theme={theme}
             activeView={activeView}
-            onEnterWork={onEnterWork}
+            onEnterWork={onEnterScreen}
             onSelectView={onSelectView}
           />
           <HangingLamp3D theme={theme} onToggleTheme={toggleTheme} />
