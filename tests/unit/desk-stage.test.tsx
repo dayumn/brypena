@@ -57,6 +57,55 @@ describe("Act 3 Two-Sided Desk: Resume, Concrete Poetry, Lazy PubHTML5 & Cassett
     spy.mockRestore();
   });
 
+  it("tracks document-relative coordinates across non-zero scrollY without calling getBoundingClientRect on pointermove", () => {
+    vi.useFakeTimers();
+    const originalScrollY = window.scrollY;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        x: 100,
+        y: 2500,
+        left: 100,
+        top: 2500,
+        width: 200,
+        height: 24,
+        right: 300,
+        bottom: 2524,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+    try {
+      render(
+        <AudioProvider>
+          <DeskStage />
+        </AudioProvider>
+      );
+
+      rectSpy.mockClear();
+      Object.defineProperty(window, "scrollY", {
+        value: 2400,
+        configurable: true,
+        writable: true,
+      });
+
+      const sheet = screen.getByTestId("concrete-poem-sheet");
+      fireEvent.pointerMove(sheet, { clientX: 160, clientY: 112 });
+      vi.advanceTimersByTime(32);
+
+      expect(rectSpy).not.toHaveBeenCalled();
+      const firstPhrase = sheet.querySelector<HTMLElement>("[data-phrase]");
+      expect(firstPhrase?.style.transform).toMatch(/translate3d\((?!0\.00px, 0\.00px)/);
+    } finally {
+      Object.defineProperty(window, "scrollY", {
+        value: originalScrollY,
+        configurable: true,
+        writable: true,
+      });
+      rectSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("switches concrete poem folios and toggles cassette deck playback", () => {
     render(
       <AudioProvider>

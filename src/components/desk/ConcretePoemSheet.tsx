@@ -32,11 +32,12 @@ export function ConcretePoemSheet() {
     const measureAll = () => {
       const nodes = Array.from(sheet.querySelectorAll<HTMLElement>("[data-phrase]"));
       metricsRef.current = nodes.map((el) => {
+        el.style.transform = "";
         const r = el.getBoundingClientRect();
         return {
           el,
-          cx: r.left + r.width / 2,
-          cy: r.top + r.height / 2,
+          cx: r.left + window.scrollX + r.width / 2,
+          cy: r.top + window.scrollY + r.height / 2,
           dx: 0,
           dy: 0,
           vx: 0,
@@ -103,7 +104,11 @@ export function ConcretePoemSheet() {
       ref={sheetRef}
       data-testid="concrete-poem-sheet"
       onPointerMove={(e) => {
-        pointerRef.current = { x: e.clientX, y: e.clientY, active: true };
+        pointerRef.current = {
+          x: e.clientX + window.scrollX,
+          y: e.clientY + window.scrollY,
+          active: true,
+        };
         scheduleStep();
       }}
       onPointerLeave={() => {
