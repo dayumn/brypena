@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono, Playwrite_DE_Grund } from "next/font/google";
+import { StudioThemeProvider } from "@/components/studio/StudioThemeProvider";
+import { AudioProvider } from "@/components/studio/AudioProvider";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -35,7 +37,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${jakarta.variable} ${plexMono.variable} ${playwrite.variable}`}
     >
       <body className="antialiased selection:bg-[var(--accent-soft)]">
-        {children}
+        <StudioThemeProvider>
+          <AudioProvider>{children}</AudioProvider>
+        </StudioThemeProvider>
       </body>
     </html>
   );
