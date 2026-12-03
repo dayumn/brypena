@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioThemeProvider, useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { StudioLamp } from "@/components/studio/StudioLamp";
@@ -14,22 +14,40 @@ function ThemeProbe() {
 function AudioProbe() {
   const { isPlaying, activeTrackId, toggleTrack } = useStudioAudio();
   return (
-    <button
-      type="button"
-      onClick={() =>
-        toggleTrack({
-          id: "t1",
-          side: "A",
-          title: "Test",
-          originalArtist: "Bry",
-          note: "",
-          audioSrc: null,
-          durationLabel: "01:00",
-        })
-      }
-    >
-      {isPlaying ? `playing:${activeTrackId}` : "idle"}
-    </button>
+    <div>
+      <button
+        type="button"
+        onClick={() =>
+          toggleTrack({
+            id: "t1",
+            side: "A",
+            title: "Test",
+            originalArtist: "Bry",
+            note: "",
+            audioSrc: null,
+            durationLabel: "01:00",
+          })
+        }
+      >
+        {isPlaying ? `playing:${activeTrackId}` : "idle"}
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          toggleTrack({
+            id: "t-src",
+            side: "A",
+            title: "With Audio",
+            originalArtist: "Bry",
+            note: "",
+            audioSrc: "/audio/sample.mp3",
+            durationLabel: "01:30",
+          })
+        }
+      >
+        play-with-src
+      </button>
+    </div>
   );
 }
 
@@ -82,12 +100,71 @@ describe("Studio Core: Lamp, BootSequence, AudioProvider, RoomNav", () => {
         <AudioProbe />
       </AudioProvider>
     );
-    const btn = screen.getByRole("button");
+    const btn = screen.getByRole("button", { name: "idle" });
     expect(btn).toHaveTextContent("idle");
     fireEvent.click(btn);
     expect(btn).toHaveTextContent("playing:t1");
     fireEvent.click(btn);
     expect(btn).toHaveTextContent("idle");
+  });
+
+  it("pauses active HTMLAudioElement when switching from a track with audioSrc to one with audioSrc null", () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const pauseMock = vi.fn();
+    const audioInstances: { src: string; muted: boolean; play: typeof playMock; pause: typeof pauseMock }[] = [];
+    const OriginalAudio = globalThis.Audio;
+
+    class MockAudio {
+      src = "";
+      muted = false;
+      play = playMock;
+      pause = pauseMock;
+      constructor() {
+        audioInstances.push(this);
+      }
+    }
+    vi.stubGlobal("Audio", MockAudio);
+
+    try {
+      render(
+        <AudioProvider>
+          <AudioProbe />
+        </AudioProvider>
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "play-with-src" }));
+      expect(playMock).toHaveBeenCalledTimes(1);
+      expect(audioInstances[0]?.src).toBe("/audio/sample.mp3");
+
+      fireEvent.click(screen.getByRole("button", { name: "playing:t-src" }));
+      expect(pauseMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: "playing:t1" })).toBeInTheDocument();
+    } finally {
+      vi.stubGlobal("Audio", OriginalAudio);
+    }
+  });
+
+  it("does not reset BootSequence timer when parent re-renders with a new inline onComplete", () => {
+    vi.useFakeTimers();
+    try {
+      const firstCb = vi.fn();
+      const secondCb = vi.fn();
+      const { rerender } = render(<BootSequence onComplete={firstCb} />);
+
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      rerender(<BootSequence onComplete={secondCb} />);
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+
+      expect(firstCb).not.toHaveBeenCalled();
+      expect(secondCb).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("boot-overlay")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("routes RoomNav clicks to the requested studio act", () => {

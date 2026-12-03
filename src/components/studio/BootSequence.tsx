@@ -15,21 +15,26 @@ export function BootSequence({ onComplete }: { onComplete?: () => void }) {
   const shouldBoot = useSyncExternalStore(emptySubscribe, getShouldBoot, () => false);
   const [dismissed, setDismissed] = useState(false);
   const completedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const completeOnce = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
     sessionStorage.setItem(BOOT_KEY, "1");
     setDismissed(true);
-    onComplete?.();
-  }, [onComplete]);
+    onCompleteRef.current?.();
+  }, []);
 
   useEffect(() => {
     if (!shouldBoot) {
       if (!completedRef.current) {
         completedRef.current = true;
         sessionStorage.setItem(BOOT_KEY, "1");
-        onComplete?.();
+        onCompleteRef.current?.();
       }
       return;
     }
@@ -40,7 +45,7 @@ export function BootSequence({ onComplete }: { onComplete?: () => void }) {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", completeOnce);
     };
-  }, [shouldBoot, completeOnce, onComplete]);
+  }, [shouldBoot, completeOnce]);
 
   if (!shouldBoot || dismissed) return null;
 

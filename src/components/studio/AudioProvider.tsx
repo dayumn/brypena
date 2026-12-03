@@ -66,14 +66,17 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       }
       setActiveTrackId(track.id);
       setIsPlaying(true);
-      if (typeof window !== "undefined" && track.audioSrc) {
-        if (!audioElRef.current) audioElRef.current = new Audio();
-        if (audioElRef.current.src !== new URL(track.audioSrc, window.location.origin).href) {
-          audioElRef.current.src = track.audioSrc;
-        }
-        audioElRef.current.muted = muted;
-        void audioElRef.current.play().catch(() => undefined);
+      if (typeof window === "undefined") return;
+      if (!track.audioSrc) {
+        audioElRef.current?.pause();
+        return;
       }
+      if (!audioElRef.current) audioElRef.current = new Audio();
+      if (audioElRef.current.src !== new URL(track.audioSrc, window.location.origin).href) {
+        audioElRef.current.src = track.audioSrc;
+      }
+      audioElRef.current.muted = muted;
+      void audioElRef.current.play().catch(() => undefined);
     },
     [activeTrackId, isPlaying, muted, playFoley]
   );
