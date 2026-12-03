@@ -11,7 +11,7 @@
 
 ### 1.1 Identity & Core Moat
 - **Subject:** Justin Dayne Bryant Lunar Peña ("bry") — B.S. Computer Science undergraduate at the University of the Philippines Los Baños (Expected July 2027), DOST-SEI S&T Undergraduate Scholar, Consistent President's & Dean's Honor Lister.
-- **Positioning — The Orchestrator:** Deliberately weaves together **Engineering, Design, and AI** into cohesive systems, grounded in an unmistakable human moat: community founding, empirical empathy, poetry, and music.
+- **Positioning Anchor:** Deliberately bridges **Engineering, Design, AI, Empirical HCI, and Poetic Craft**—unified by noticing closely what others walk past and turning it into humane, working software. *(Final hero positioning phrase pending Bry's choice among the curated non-jargon directions.)*
 - **The Tension to Capture:** High-agency technical builder meets soulful, empathetic artist. Neither a sterile corporate developer template nor an abstract art piece that hides engineering depth.
 - **Locked Closing Line:** **`"Let's build a story, together"`** — bridging poetic point of view (`story`), real browser engineering (`build`), multiplayer collaboration (`together`), and community-founding warmth (`Let's`).
 
@@ -90,17 +90,17 @@ The portfolio is staged as a **2.5D Layered Physical Studio Desk** using stagger
      - A metallic corner paperclip holds an accessible **`Download PDF`** action.
    - **Act 3B — Messy Soulful Side (Horizontal Pan Right):**
      - **Draft Poetry Sheets:** Loose rough-tooth cream archival paper featuring **breathing scroll stanzas + 60fps cursor-sensitive concrete poetry** (rendered in `Playwrite DE Grund` fineliner tuning alongside optional real handwritten ink SVGs).
-     - **Published Books / Anthologies (PubHTML5):** Tactile linen-bound physical book covers/spines resting on the desk (`0 KB` of third-party PubHTML5 scripts loaded upfront). Clicking a book opens a custom studio reading-lamp modal that lazy-mounts:
+     - **Published Books / Anthologies (PubHTML5 & Unpublished Desk Books):** Tactile linen-bound physical book covers/spines resting on the desk (`0 KB` of third-party PubHTML5 scripts loaded upfront). Includes Bry's two published PubHTML5 titles (`https://pubhtml5.com/yinjr/pden/` → embed `https://online.pubhtml5.com/yinjr/pden/`; `https://pubhtml5.com/yinjr/ldoe/` → embed `https://online.pubhtml5.com/yinjr/ldoe/`) plus local unpublished book candidates (`ANTH 150 - Food Anthology.zip` [8 PNG spreads], `ANTH 150 - Food Log (2).zip` [8 PNG spreads], `Pena_RAWS_SAS1.pdf` [8 pages]) pending agnostic edits to remove personal dedications and academic framing. Clicking a PubHTML5 book opens a custom studio reading-lamp modal that lazy-mounts:
        ```html
        <iframe
-         src="https://online.pubhtml5.com/<account-id>/<book-id>/"
+         src="https://online.pubhtml5.com/yinjr/<book-id>/"
          allow="fullscreen"
          allowFullScreen
          scrolling="no"
          referrerPolicy="no-referrer-when-downgrade"
        />
        ```
-       and unmounts completely on close (`Esc` or backdrop click). Modal header includes an `"Open on PubHTML5 ↗"` escape link; mobile (`< 640px`) expands to `95dvh × 100dvw` with `overscroll-behavior: contain` and a prominent `"Read Fullscreen ↗"` action. Deployment CSP allows `frame-src https://online.pubhtml5.com`.
+       and unmounts completely on close (`Esc` or backdrop click). Modal header includes an `"Open on PubHTML5 ↗"` escape link; mobile (`< 640px`) expands to `95dvh × 100dvw` with `overscroll-behavior: contain` and a prominent `"Read Fullscreen ↗"` action. Deployment CSP allows `frame-src https://online.pubhtml5.com`. *(Note: automated `curl` against both PubHTML5 URLs hit Cloudflare protection, so Bry will supply titles/covers and verify public iframe embed status in-browser.)*
      - **Smoked-Acrylic Cassette Tapes (Song Covers & Recordings):** Click-to-play Web Audio API deck integrated with a persistent root-layout audio provider so music continues playing cleanly even if a visitor opens a `/work/[slug]` route. Spinning tape reels animate during playback; strictly click-to-play (zero autoplay).
      - **Ambient Desk Artifacts (Outside Scroll Flow):** Handwritten signature (`Pena_Handwritten.jpeg`), folded note scraps, and subtle personal props.
 4. **Act 4 — Back to the Monitor (Finale):**
@@ -214,7 +214,7 @@ To guarantee 60fps, procedural SVG `feTurbulence` textures are pre-encoded as ca
 - **Camera Rig & Scroll Choreography:** **GSAP (`ScrollTrigger`, `SplitText`, `Draggable`, `Inertia`) + Lenis (`lenis/react`)** synchronized via `gsap.ticker` with `lagSmoothing(0)`.
 - **UI & Shared-Element Springs:** **Motion (`motion/react`)** for `layoutId` transitions, modal springs, and interactive miniature controls.
 - **Optical Shaders:** **`@paper-design/shaders-react`** (`GodRays` for lamp cone / subtle screen sheen, paused offscreen via Intersection Observer). *(Unicorn Studio and Spline are excluded to avoid SaaS template glare and heavy 3D mesh payloads.)*
-- **Living Studio Props:** Crisp SVG/GSAP defaults for hanging lamp cord and cassette reels, with clean component slots ready for optional **Rive (`@rive-app/react-canvas`)** `.riv` state-machine props.
+- **Living Studio Props (Rive CLI + RML & SVG/GSAP):** Primary workflow uses **Rive CLI + RML (Rive Markup Language)** (`rive` CLI prompt/script-to-`.riv` generation, live local preview, and `rive push`/`pull` sync) alongside `@rive-app/react-canvas` to author interactive state-machine props directly from the terminal (hanging lamp cord sway/filament, spinning cassette reels, ambient plant sway), backed by crisp SVG/GSAP defaults.
 - **External Craft Asset & Foley Sources:** Real scanned textures from **Texturelabs** (paper, masking tape, film frames), **ambientCG** & **Poly Haven** (matte wood, linen, plaster), procedural micro-noise via **fffuel**, and click-only tactile foley via **Freesound (CC0)** / **Mixkit** / **soundcn** played through a persistent **Web Audio API** provider.
 
 ### 5.2 Modular Directory Boundaries
@@ -261,7 +261,11 @@ src/
 
 ## 6. Human-Only Asset Supply Checklist
 
-### 6.1 Already Available in Workspace (Ready After Optimization)
+### 6.1 Already Available & Staged in Workspace (Ready After Optimization)
+- **Newly Staged Visuals (`content/incoming/`):**
+  - `JustifUI`: `justifui-overlay.png`, `justifui-workspace.png`
+  - `AGAP-CKD`: `agap-ckd-mobile-check.png`, `agap-ckd-laguna-map.png`
+  - Concrete Poetry Style Reference: `concrete-poetry-reference.png`
 - **Flagship Work Media (`/Users/bry/Developer/Personal/Portfolio/media/`):**
   - `Kubo`: `kubo-admin-dorm-details.png`, `kubo-admin-dorm-listing.png`, `kubo-room-type-selection.png`
   - `tarâ!`: `tara-app-1.png` through `tara-app-4.png`
@@ -271,21 +275,23 @@ src/
 - **Wall Community Photos (`/Users/bry/Developer/Personal/Portfolio/media/`):**
   - `YSES` & `Los Baños Outreach` (11 photos across PFJF, HackFest, HR, Programs, children's workshops)
   - `UX+ Conference 2025` (3 photos: badge + 2 event photos)
-- **Desk Foundations:**
+- **Desk Foundations, Writing & Books:**
+  - Poems archive (10 poems saved verbatim from Google Docs tab `t.0`): `content/writing/poems-archive.md`
+  - PubHTML5 embed endpoints logged: `https://online.pubhtml5.com/yinjr/pden/` and `https://online.pubhtml5.com/yinjr/ldoe/`
+  - Local unpublished books in `/Users/bry/Downloads/`: `ANTH 150 - Food Anthology.zip` (8 PNG spreads), `ANTH 150 - Food Log (2).zip` (8 PNG spreads), `Pena_RAWS_SAS1.pdf` (8 pages)
   - Handwritten signature: `/Users/bry/Developer/Personal/Portfolio/Pena_Handwritten.jpeg`
   - Paper grain reference: `/Users/bry/Developer/Personal/Portfolio/site/public/textures/paper-grain.png`
-  - Compiled Resume PDFs: `/Users/bry/Documents/Career/Resumes/dist/` and `/Users/bry/Developer/Personal/Portfolio/PeñaJDB_Resume.pdf`
+  - Recommended Resume PDF candidate: `/Users/bry/Documents/Career/Resumes/applications/2026-11_Figma_ProductDesign/Pena_Resume_Figma_ProductDesign.pdf` (1-page, most well-rounded across Design Systems, HCI Research, Responsible AI, Frontend/Code, Founder, and Leadership; zero GWA)
 
 ### 6.2 Must-Have From Bry Before Final Launch *(Build Uses Clean Typed Slots First)*
-1. **`JustifUI` Visuals & Public Links:** 2–4 UI screenshots / Figma exports + repository or Figma URL.
-2. **`AGAP-CKD` Visuals & Public Links:** 2–4 UI screenshots / prototype frames (and optional system diagram) + repository/Figma URL.
-3. **PubHTML5 Anthology Links & Covers:** Public `https://online.pubhtml5.com/<account-id>/<book-id>/` URLs, titles, 1–2 line notes, and cover images (with extra PubHTML5 toolbar clutter trimmed in PubHTML5 settings).
-4. **Original Concrete Poetry:** Exact wording and line breaks for 2–3 original poems (for `Playwrite DE Grund` rendering) plus optional clean white-paper or iPad handwritten ink scans for hero concrete poems.
+1. **Positioning & Resume Privacy Check:** Confirm which non-jargon positioning direction replaces the retired hero label, and confirm whether the high-level employer line in `Pena_Resume_Figma_ProductDesign.pdf` is approved for the public PDF download or should be redacted in a public copy.
+2. **PubHTML5 Titles, Covers & Public Verification:** Book titles, 1–2 line notes, and cover images for `yinjr/pden` and `yinjr/ldoe`, plus browser confirmation that both are set to Public with toolbar clutter trimmed.
+3. **Unpublished Book Edits (`ANTH 150` & `SAS 1`):** Agnostic versions once personal dedications and academic framing are removed.
+4. **Poetry Curation & Optional Handwriting Scans:** Confirm which poems from `content/writing/poems-archive.md` appear on the Desk (keeping deeply vulnerable private pieces out unless explicitly approved) plus any newly found drafts or handwritten scans.
 5. **Personal Wall Starter Set + Portrait:** 1 portrait photo of Bry plus 3–5 personal life photos (UXLB founding/workshops, family/friends, cats, cooking, Los Baños scenery).
-6. **Final Resume PDF Selection:** Confirm which exact PDF from `Resumes/dist/` attaches to the Printed Resume paperclip.
 
 ### 6.3 Drop-In Anytime Later *(Non-Blocking)*
 - **Cassette Song Covers:** `.mp3` or `.m4a` clips (`128–192 kbps`) + track titles, original artists, and 1-line notes.
-- **Optional Craft Screenshots:** `QE 360` and `LOLCODE Interpreter` terminal/GUI captures.
+- **Optional Craft Screenshots:** `QE 360` and `LOLCODE Interpreter` terminal/GUI captures, plus extra `JustifUI` or `AGAP-CKD` screens if desired.
 - **Additional Wall Photos & Scanned Notebook Drafts:** Extra UXLB/Los Baños prints or photographed notebook margins.
-- **Optional Rive Props:** Custom `.riv` files for lamp cord sway or cassette VU meters if desired beyond SVG/GSAP defaults.
+- **Rive CLI Props:** Generated `.riv` state-machine files built via Rive CLI + RML to replace SVG/GSAP defaults.
