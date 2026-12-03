@@ -1,0 +1,67 @@
+import type { ConcretePoem } from "./types";
+
+export const deskPoems: ConcretePoem[] = [
+  {
+    id: "shore",
+    folio: "FOLIO 01 / DRAFT",
+    title: "in the stillness of the shore",
+    layout: "stanza",
+    lines: [
+      { text: "in the stillness of the shore" },
+      { text: "lies a reflection i cannot look away from," },
+      { text: "i confused stillness with peace" },
+      { text: "until you became the biggest ripple." },
+      { text: "has been in front of me all along.", italic: true },
+    ],
+    note: "From poem archive · stillness vs. presence",
+  },
+  {
+    id: "mother-concrete",
+    folio: "FOLIO 02 / CONCRETE",
+    title: "i hold her",
+    layout: "concrete-drift",
+    lines: [
+      { text: "i hold her", indentCh: 0 },
+      { text: "ever", indentCh: 11 },
+      { text: "so tightly,", indentCh: 18 },
+      { text: "hoping,", indentCh: 0 },
+      { text: "waiting,", indentCh: 14 },
+      { text: "dying", indentCh: 24 },
+      { text: "to hear a pulse.", indentCh: 6 },
+      { text: "oh mother, why can’t i feel", indentCh: 28 },
+      { text: "your hand holding me, too?", indentCh: 16 },
+      { text: "aren’t", indentCh: 0 },
+      { text: "they", indentCh: 0 },
+      { text: "warm", indentCh: 0 },
+      { text: "enough", indentCh: 0 },
+      { text: "for you?", indentCh: 0 },
+    ],
+    note: "Spatial concrete poem · whitespace enacts distance and return",
+  },
+  {
+    id: "sidewalk-flower",
+    folio: "FOLIO 03 / DRAFT",
+    title: "sidewalk",
+    layout: "stanza",
+    lines: [
+      { text: "for he must have loved too much" },
+      { text: "to become a flower the world no longer sees." },
+      { text: "but i do," },
+      { text: "and this flower is the most beautiful thing i have ever seen." },
+    ],
+    note: "From poem archive · noticing closely",
+  },
+  {
+    id: "tropophobia",
+    folio: "FOLIO 04 / DRAFT",
+    title: "tropophobia",
+    layout: "stanza",
+    lines: [
+      { text: "the raindrops are slowly losing their tempo," },
+      { text: "and the world is beginning to feel alive again." },
+      { text: "i learned to grow with the turbulence" },
+      { text: "that it is the only thing my heart has ever known." },
+    ],
+    note: "— tropophobia",
+  },
+];
