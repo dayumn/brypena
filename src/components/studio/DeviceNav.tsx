@@ -5,7 +5,6 @@ import type { StudioTheme } from "./StudioThemeProvider";
 export function DeviceNav({
   visible,
   theme,
-  onScrollTop,
   onScrollToSection,
   onEnterBeyond,
   onOpenPalette,
@@ -13,7 +12,6 @@ export function DeviceNav({
 }: {
   visible: boolean;
   theme: StudioTheme;
-  onScrollTop: () => void;
   onScrollToSection: (sectionId: string) => void;
   onEnterBeyond: () => void;
   onOpenPalette: () => void;
@@ -21,56 +19,50 @@ export function DeviceNav({
 }) {
   const interactiveClass = visible ? "pointer-events-auto" : "pointer-events-none";
   const tabIndex = visible ? undefined : -1;
+  const isDark = theme === "darkroom";
 
   return (
     <div aria-hidden={!visible}>
-      {/* Main floating chrome row */}
       <header
-        className={`fixed top-5 left-0 right-0 z-40 flex items-center justify-between px-5 sm:px-7 pointer-events-none transition-[opacity,transform] duration-200 ${
-          visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-3"
+        className={`pointer-events-none fixed inset-x-0 top-5 z-40 flex items-center justify-center px-5 transition-[opacity,transform] duration-200 sm:px-7 ${
+          visible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
         }`}
       >
-        {/* Left: Framed [B][P] split monogram badge + Esc Studio signifier */}
-        <div className={`${interactiveClass} flex items-center gap-2`}>
-          <button
-            type="button"
-            onClick={onScrollTop}
-            tabIndex={tabIndex}
-            data-cursor="TOP"
-            aria-label="Scroll to top"
-            className="inline-flex items-center overflow-hidden rounded-lg border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] font-mono-archival text-xs font-semibold text-[var(--ink-primary)] backdrop-blur-md shadow-[var(--shadow-contact)] transition hover:border-[var(--accent-brand)]"
-          >
-            <span className="px-2 py-1.5 sm:px-2.5">B</span>
-            <span className="border-l border-[var(--border-paper-edge)] px-2 py-1.5 text-[var(--accent-ink)] sm:px-2.5">
-              P
-            </span>
-          </button>
-
+        {/* Left: Frameless Typographic Esc Studio Signifier (zero pill box / distinct from center nav) */}
+        <div className={`${interactiveClass} absolute left-6 top-1/2 -translate-y-1/2`}>
           <button
             type="button"
             onClick={onEnterBeyond}
             tabIndex={tabIndex}
             data-testid="nav-esc-studio"
             aria-label="Press Esc to go back to the studio"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2.5 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-contact)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+            className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)]"
           >
-            <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+            <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/35 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)] transition-colors group-hover:border-[var(--ink-primary)] group-hover:text-[var(--ink-primary)]">
               Esc
             </kbd>
-            <span>Studio</span>
+            <span className="hidden sm:inline">Studio</span>
           </button>
         </div>
 
-        {/* Center: Floating device dock */}
+        {/* Center: Distinct High-Contrast Architectural Capsule Navbar */}
         <nav
           aria-label="Primary navigation"
-          className={`${interactiveClass} flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-1.5 shadow-[var(--shadow-resting)] backdrop-blur-md`}
+          className={`${interactiveClass} flex items-center gap-0.5 rounded-full px-2 py-1.5 backdrop-blur-md transition-colors ${
+            isDark
+              ? "bg-[#EFEAE1]/92 text-[#171614]/75 ring-1 ring-white/15 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.5)]"
+              : "bg-[#171614]/92 text-[#F2ECE2]/75 ring-1 ring-black/10 shadow-[0_12px_30px_-10px_rgba(23,22,20,0.34)]"
+          }`}
         >
           <button
             type="button"
             onClick={() => onScrollToSection("about-stage")}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-[13px] ${
+              isDark
+                ? "hover:bg-black/8 hover:text-[#171614]"
+                : "hover:bg-white/10 hover:text-[#F2ECE2]"
+            }`}
           >
             About
           </button>
@@ -78,7 +70,11 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("work-showcase")}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-[13px] ${
+              isDark
+                ? "hover:bg-black/8 hover:text-[#171614]"
+                : "hover:bg-white/10 hover:text-[#F2ECE2]"
+            }`}
           >
             Work
           </button>
@@ -86,47 +82,58 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("contact-stage")}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
+            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-[13px] ${
+              isDark
+                ? "hover:bg-black/8 hover:text-[#171614]"
+                : "hover:bg-white/10 hover:text-[#F2ECE2]"
+            }`}
           >
             Contact
           </button>
+          <span
+            aria-hidden="true"
+            className={`mx-1 h-3.5 w-px ${isDark ? "bg-black/15" : "bg-white/15"}`}
+          />
           <button
             type="button"
             onClick={onOpenPalette}
             tabIndex={tabIndex}
             aria-label="Open command palette"
-            className="ml-1.5 border-l border-[var(--border-hairline)] py-1.5 pl-3 pr-2.5 font-mono-archival text-xs text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
+            className={`cursor-pointer rounded-full px-2.5 py-1.5 font-mono-archival text-xs transition ${
+              isDark
+                ? "text-[#171614]/65 hover:bg-black/8 hover:text-[#171614]"
+                : "text-[#F2ECE2]/65 hover:bg-white/10 hover:text-[#F2ECE2]"
+            }`}
           >
             ⌘K
           </button>
         </nav>
 
-        {/* Right: Segmented sun/moon lamp toggle */}
-        <div className={interactiveClass}>
+        {/* Right: Seamless Frameless Morphing Theme Toggle (no segmented pill container) */}
+        <div className={`${interactiveClass} absolute right-6 top-1/2 -translate-y-1/2`}>
           <button
             type="button"
             onClick={onToggleLamp}
             tabIndex={tabIndex}
             data-cursor="LIGHT"
-            aria-label={`Toggle studio lighting (${theme === "daylight" ? "switch to darkroom" : "switch to daylight"})`}
-            aria-pressed={theme === "darkroom"}
-            className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-1.5 backdrop-blur-md shadow-[var(--shadow-contact)] transition hover:border-[var(--accent-brand)]"
+            aria-label={`Toggle studio lighting (${isDark ? "switch to daylight" : "switch to darkroom"})`}
+            aria-pressed={isDark}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--ink-primary)]/[0.07] hover:text-[var(--ink-primary)]"
           >
-            <span
-              aria-hidden="true"
-              className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
-                theme === "daylight"
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "text-[var(--ink-muted)]"
-              }`}
-            >
+            <span className="relative h-[18px] w-[18px]" aria-hidden="true">
+              {/* Sun */}
               <svg
-                width="14"
-                height="14"
+                className={`absolute inset-0 transition-all duration-300 ease-out ${
+                  isDark
+                    ? "scale-50 -rotate-90 opacity-0"
+                    : "scale-100 rotate-0 opacity-100"
+                }`}
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.9"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
@@ -140,22 +147,19 @@ export function DeviceNav({
                 <path d="m6.34 17.66-1.41 1.41" />
                 <path d="m19.07 4.93-1.41 1.41" />
               </svg>
-            </span>
-            <span
-              aria-hidden="true"
-              className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
-                theme === "darkroom"
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "text-[var(--ink-muted)]"
-              }`}
-            >
+              {/* Moon */}
               <svg
-                width="14"
-                height="14"
+                className={`absolute inset-0 transition-all duration-300 ease-out ${
+                  isDark
+                    ? "scale-100 rotate-0 opacity-100"
+                    : "scale-50 rotate-90 opacity-0"
+                }`}
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.9"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >

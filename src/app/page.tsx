@@ -77,9 +77,9 @@ export default function HomePage() {
   const [mode, setMode] = useState<"flow" | "beyond">("flow");
   const [beyondView, setBeyondView] = useState<StudioViewId>("studio");
   const [enteringScreen, setEnteringScreen] = useState(false);
-  const [insideDevice, setInsideDevice] = useState(false);
+  const [insideDevice, setInsideDevice] = useState(true);
   const [aboutRevealed, setAboutRevealed] = useState(false);
-  const [canvasPaused, setCanvasPaused] = useState(false);
+  const [canvasPaused, setCanvasPaused] = useState(true);
   const [inExitStage, setInExitStage] = useState(false);
   const [activeStoryBeat, setActiveStoryBeat] = useState<StudioStoryBeatId | null>(null);
   const [poemIndex, setPoemIndex] = useState(0);
@@ -88,16 +88,13 @@ export default function HomePage() {
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const zoomRunwayRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
-  const studioEscCueRef = useRef<HTMLDivElement>(null);
   const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
   const insideContainerRef = useRef<HTMLDivElement>(null);
-  const retroBridgeRef = useRef<HTMLDivElement>(null);
   const exitRunwayRef = useRef<HTMLDivElement>(null);
   const exitVeilRef = useRef<HTMLDivElement>(null);
   const storyOverlayRef = useRef<HTMLDivElement>(null);
-  const zoomProgressRef = useRef(0);
+  const zoomProgressRef = useRef(1);
   const exitProgressRef = useRef(0);
   const pendingStoryEpRef = useRef<number | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
@@ -138,12 +135,10 @@ export default function HomePage() {
       return;
     }
 
-    const runway = zoomRunwayRef.current;
     const insideEl = insideContainerRef.current;
-    const bridgeEl = retroBridgeRef.current;
     const exitRunway = exitRunwayRef.current;
     const exitVeil = exitVeilRef.current;
-    if (!runway || !insideEl) return;
+    if (!insideEl) return;
 
     const exitRect = exitRunway?.getBoundingClientRect();
     const exitTotal = exitRect ? Math.max(1, exitRect.height) : 1;
@@ -154,14 +149,6 @@ export default function HomePage() {
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = "0";
         scrollCueRef.current.style.visibility = "hidden";
-      }
-      if (studioEscCueRef.current) {
-        studioEscCueRef.current.style.opacity = "0";
-        studioEscCueRef.current.style.visibility = "hidden";
-      }
-      if (bridgeEl) {
-        bridgeEl.style.opacity = "0";
-        bridgeEl.style.visibility = "hidden";
       }
 
       // Phase A: literal rising bottom sheet (0..0.12), fullscreen hold (0.12..0.18), dissolve into 3D room (0.18..0.24)
@@ -182,7 +169,7 @@ export default function HomePage() {
         exitVeil.style.visibility = veilOpacity > 0.01 ? "visible" : "hidden";
       }
 
-      // Phase B: once rising sheet covers screen (>= 0.13), swap to 3D Studio & scrub continuous story tour
+      // Phase B: once rising sheet covers screen (>= 0.085), swap to 3D Studio & scrub continuous story tour
       const exitSwapped = exitRaw >= 0.085;
       if (exitSwapped) {
         insideEl.style.opacity = "0";
@@ -231,42 +218,22 @@ export default function HomePage() {
       exitVeil.style.opacity = "0";
       exitVeil.style.visibility = "hidden";
     }
+
     exitProgressRef.current = 0;
+    zoomProgressRef.current = 1;
     setInExitStage((prev) => (prev ? false : prev));
+    setInsideDevice((prev) => (prev ? prev : true));
+    setCanvasPaused((prev) => (prev ? prev : true));
 
-    const rect = runway.getBoundingClientRect();
-    // Keep y = 0 zoomed out at full 3D Studio Desk, then smoothly zoom into the monitor
-    const total = Math.max(1, rect.height);
-    const raw = clamp01(-rect.top / total);
-    const zp = clamp01((raw - 0.06) / 0.88);
-    zoomProgressRef.current = zp;
+    insideEl.style.opacity = "1";
+    insideEl.style.visibility = "visible";
+    insideEl.style.pointerEvents = "auto";
 
-    const docked = rect.bottom <= 2;
-    const cueOpacity = docked ? 0 : clamp01(1 - raw / 0.14);
+    const cueOpacity = clamp01(1 - window.scrollY / 160);
     if (scrollCueRef.current) {
       scrollCueRef.current.style.opacity = cueOpacity.toFixed(3);
       scrollCueRef.current.style.visibility = cueOpacity > 0.01 ? "visible" : "hidden";
     }
-    if (studioEscCueRef.current) {
-      studioEscCueRef.current.style.opacity = cueOpacity.toFixed(3);
-      studioEscCueRef.current.style.visibility = cueOpacity > 0.01 ? "visible" : "hidden";
-    }
-    const bridgeOpacity = docked ? 0 : zp >= 0.85 ? clamp01((zp - 0.85) / 0.14) : 0;
-
-    if (bridgeEl) {
-      bridgeEl.style.opacity = bridgeOpacity.toFixed(3);
-      bridgeEl.style.visibility = bridgeOpacity > 0.01 ? "visible" : "hidden";
-    }
-
-    insideEl.style.opacity = docked ? "1" : "0";
-    insideEl.style.visibility = docked ? "visible" : "hidden";
-    insideEl.style.pointerEvents = docked ? "auto" : "none";
-
-    const isIn = docked || zp >= 0.92;
-    setInsideDevice((prev) => (prev === isIn ? prev : isIn));
-
-    const shouldPauseCanvas = rect.bottom <= -40;
-    setCanvasPaused((prev) => (prev === shouldPauseCanvas ? prev : shouldPauseCanvas));
   }, [use3D]);
 
   // Wire smooth Lenis scroll in flow mode
@@ -485,13 +452,12 @@ export default function HomePage() {
         if (beyondView !== "studio") setBeyondView("studio");
         else returnToFlowScreen();
       } else if (mode === "flow" && !anyModalOpen) {
-        if (inExitStage || insideDevice) enterBeyond("studio");
-        else scrollToSection("about-stage");
+        enterBeyond("studio");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [anyModalOpen, beyondView, enterBeyond, inExitStage, insideDevice, inspectTarget, mode, returnToFlowScreen, scrollToSection]);
+  }, [anyModalOpen, beyondView, enterBeyond, inspectTarget, mode, returnToFlowScreen]);
 
   const handleToggleLamp = useCallback(() => {
     playFoley("lamp");
@@ -565,15 +531,15 @@ export default function HomePage() {
           }
         />
 
-        <div className="fixed left-5 top-5 z-40 flex items-center gap-2">
+        <div className="fixed left-6 top-6 z-40 flex items-center gap-4">
           {beyondView !== "studio" ? (
             <>
               <button
                 type="button"
                 onClick={() => setBeyondView("studio")}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+                className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] drop-shadow-sm transition-colors hover:text-[var(--ink-primary)]"
               >
-                <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/40 bg-[var(--bg-wall)]/45 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
                   Esc
                 </kbd>
                 <span>Studio</span>
@@ -582,7 +548,7 @@ export default function HomePage() {
                 type="button"
                 onClick={returnToFlowScreen}
                 data-testid="beyond-esc-screen"
-                className="cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+                className="cursor-pointer font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-muted)] underline-offset-4 transition-colors hover:text-[var(--ink-primary)] hover:underline"
               >
                 Inside Screen
               </button>
@@ -592,9 +558,9 @@ export default function HomePage() {
               type="button"
               onClick={returnToFlowScreen}
               data-testid="beyond-esc-screen"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+              className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] drop-shadow-sm transition-colors hover:text-[var(--ink-primary)]"
             >
-              <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/40 bg-[var(--bg-wall)]/45 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
                 Esc
               </kbd>
               <span>Inside Screen</span>
@@ -617,7 +583,7 @@ export default function HomePage() {
     );
   }
 
-  // MODE: FLOW (Zoomed-Out 3D Wow Opening -> Zoom Into Screen -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Sign-Off)
+  // MODE: FLOW (CRT Opening Hero -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Surprise Pull-Out Into 3D Studio Story)
   return (
     <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-wall)] text-[var(--ink-primary)]">
       {use3D && (
@@ -630,7 +596,7 @@ export default function HomePage() {
           zoomProgressRef={zoomProgressRef}
           exitProgressRef={exitProgressRef}
           enteringScreen={enteringScreen}
-          startFromScreen={false}
+          startFromScreen={true}
           paused={canvasPaused}
           onEnterScreen={() => {
             if (inExitStage) reenterMonitorLoop();
@@ -642,11 +608,10 @@ export default function HomePage() {
         />
       )}
 
-      {/* Inside-Device Floating Header & Cmd+K Palette (Hidden during Black Hero & Studio Exit) */}
+      {/* Inside-Device Floating Header & Cmd+K Palette (Hidden during CRT Hero & Studio Exit) */}
       <DeviceNav
         visible={(!use3D || (insideDevice && aboutRevealed)) && !inExitStage}
         theme={theme}
-        onScrollTop={() => scrollToY(0, 1.1)}
         onScrollToSection={scrollToSection}
         onEnterBeyond={() => enterBeyond("studio")}
         onOpenPalette={() => setPaletteOpen(true)}
@@ -662,39 +627,46 @@ export default function HomePage() {
         onOpenCaseStudy={setOpenCaseStudySlug}
       />
 
-      {/* Transparent 3D Entry Runway + Initial Scroll Signifier at y = 0 */}
-      {use3D && (
+      {/* Opening CRT Hero Cues (Esc -> Studio + Scroll Signifier, both visible before Pixel Dissolve) */}
+      {use3D && !aboutRevealed && !inExitStage && !anyModalOpen && (
         <>
-          <div
-            ref={zoomRunwayRef}
-            aria-hidden="true"
-            className="pointer-events-none relative z-10 h-[145vh] w-full"
-          />
-          <div
-            ref={studioEscCueRef}
-            className="pointer-events-none fixed left-5 top-5 z-[18]"
-            style={{ opacity: 1, visibility: "visible" }}
+          <button
+            type="button"
+            onClick={() => enterBeyond("studio")}
+            data-testid="hero-esc-studio"
+            aria-label="Press Esc to step out into the studio"
+            className={`group fixed left-6 top-6 z-[35] inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] transition-colors ${
+              theme === "darkroom"
+                ? "text-[#171614]/60 hover:text-[#171614]"
+                : "text-[#F2ECE2]/60 hover:text-[#F2ECE2]"
+            }`}
           >
-            <button
-              type="button"
-              onClick={() => scrollToSection("about-stage")}
-              data-testid="studio-esc-screen"
-              aria-label="Press Esc to enter inside the screen"
-              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+            <kbd
+              className={`inline-flex h-6 items-center rounded-[5px] border px-1.5 font-mono-archival text-[10px] font-medium transition-colors ${
+                theme === "darkroom"
+                  ? "border-[#171614]/25 text-[#171614]/80 group-hover:border-[#171614]"
+                  : "border-[#F2ECE2]/25 text-[#F2ECE2]/80 group-hover:border-[#F2ECE2]"
+              }`}
             >
-              <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
-                Esc
-              </kbd>
-              <span>Inside Screen</span>
-            </button>
-          </div>
+              Esc
+            </kbd>
+            <span>Studio</span>
+          </button>
+
           <div
             ref={scrollCueRef}
             data-testid="initial-scroll-cue"
-            className="pointer-events-none fixed bottom-7 left-1/2 z-[14] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-1.5 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md"
+            className={`pointer-events-none fixed bottom-7 left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] ${
+              theme === "darkroom" ? "text-[#171614]/65" : "text-[#F2ECE2]/65"
+            }`}
             style={{ opacity: 1, visibility: "visible" }}
           >
-            <span className="scroll-cue-bob inline-block text-[var(--accent-ink)]" aria-hidden="true">
+            <span
+              className={`scroll-cue-bob inline-block ${
+                theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
+              }`}
+              aria-hidden="true"
+            >
               ↓
             </span>
             <span>Scroll to enter</span>
@@ -702,68 +674,10 @@ export default function HomePage() {
         </>
       )}
 
-      {/* Seamless Full-Screen Terminal Veil Bridging Final 15% of Monitor Zoom-In */}
-      {use3D && (
-        <div
-          ref={retroBridgeRef}
-          aria-hidden="true"
-          className={`pointer-events-none fixed inset-0 z-[15] ${
-            theme === "darkroom" ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"
-          }`}
-          style={{
-            opacity: 0,
-            visibility: "hidden",
-            backgroundImage:
-              theme === "darkroom"
-                ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
-                : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
-          }}
-        >
-          <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
-            <div className="text-center">
-              <p
-                className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
-                  theme === "darkroom" ? "text-[#171614]" : "text-[#F2ECE2]"
-                }`}
-                style={{
-                  fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
-                  lineHeight: 1.24,
-                  textShadow:
-                    theme === "darkroom"
-                      ? "0 0 24px rgba(255, 255, 255, 0.45)"
-                      : "0 0 18px rgba(242, 236, 226, 0.14)",
-                }}
-              >
-                <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
-                <span className="block">GREAT DESIGN MOVES HEARTS.</span>
-                <span
-                  className={`mt-1 block ${
-                    theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
-                  }`}
-                  style={{
-                    textShadow:
-                      theme === "darkroom"
-                        ? "0 0 20px rgba(158, 82, 37, 0.22)"
-                        : "0 0 22px rgba(229, 156, 104, 0.35)",
-                  }}
-                >
-                  I DO BOTH.
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Inside-the-Screen Content Container (Unified studio-grid-bg canvas, hidden until 3D camera docks) */}
+      {/* Inside-the-Screen Content Container (Starts directly on CRT Hero -> Pixel Dissolve -> Portfolio) */}
       <div
         ref={insideContainerRef}
         className="studio-grid-bg relative z-20 bg-[var(--bg-wall)]"
-        style={
-          use3D
-            ? { opacity: 0, visibility: "hidden", pointerEvents: "none" }
-            : undefined
-        }
       >
         {/* 1. Black Retro Screen -> Blocky Pixel-Wave Dissolve Directly Into About Me */}
         <div ref={pixelRevealWrapperRef} id="about-stage">
@@ -852,16 +766,16 @@ export default function HomePage() {
               ))}
             </div>
 
-            <div className="mt-10 pt-4">
+            <div className="mt-12 pt-4">
               <button
                 type="button"
                 onClick={() => enterBeyond("studio")}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 font-mono-archival text-xs uppercase tracking-[0.1em] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                className="group inline-flex cursor-pointer items-center gap-2.5 font-mono-archival text-xs uppercase tracking-[0.12em] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
               >
-                <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold">
+                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/35 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] transition-colors group-hover:border-[var(--accent-brand)] group-hover:text-[var(--accent-ink)]">
                   Esc
                 </kbd>
-                <span>Back to Studio</span>
+                <span>Step Outside to Studio</span>
               </button>
             </div>
           </div>
@@ -938,9 +852,9 @@ export default function HomePage() {
               onClick={() => enterBeyond("studio")}
               data-testid="story-esc-studio"
               aria-label="Press Esc to go back to the studio"
-              className="pointer-events-auto fixed left-5 top-5 z-[36] inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-[#171614]/82 px-3 py-1.5 font-mono-archival text-[11px] text-[#F2ECE2] shadow-lg backdrop-blur-md transition hover:border-[#D98852]"
+              className="pointer-events-auto fixed left-6 top-6 z-[36] group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[#F2ECE2]/75 transition-colors hover:text-white"
             >
-              <kbd className="rounded border border-white/25 bg-black/35 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-white/25 bg-black/35 px-1.5 font-mono-archival text-[10px] font-medium text-white backdrop-blur-sm transition-colors group-hover:border-white/70">
                 Esc
               </kbd>
               <span>Studio</span>
