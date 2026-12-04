@@ -157,10 +157,37 @@ export function AboutStage({
   return (
     <section
       aria-label="About Bryant Peña"
-      className="studio-grid-bg relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[var(--bg-wall)] px-6 pb-20 pt-28 sm:px-12"
+      className="studio-grid-bg relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[var(--bg-wall)] px-6 pb-16 pt-24 sm:px-10"
     >
-      {/* Center Tactile Postcard */}
-      <div className="relative z-20 w-full max-w-2xl -rotate-[0.8deg]">
+      <div className="relative z-10 flex w-full max-w-[1160px] flex-col items-center justify-center gap-6 lg:flex-row lg:items-center lg:gap-0">
+        {/* Left Raised & Tilted Time & Git Activity Card */}
+        <aside
+          aria-label="Local time and studio location"
+          className="relative z-10 order-2 hidden w-56 shrink-0 -rotate-[5.5deg] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] py-4 pl-4 pr-5 font-mono-archival text-[10px] shadow-[var(--shadow-resting)] backdrop-blur-md md:block lg:order-1 lg:-mr-2 lg:-translate-y-12"
+        >
+          <div className="flex items-center justify-between text-[var(--ink-primary)]">
+            <span>{localTime}</span>
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-brand)] opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-brand)]" />
+            </span>
+          </div>
+
+          <p className="mt-1 text-[var(--ink-secondary)]">Los Baños, PH</p>
+
+          <div
+            aria-hidden="true"
+            className="mt-3 grid gap-1 border-t border-[var(--border-hairline)] pt-2.5"
+            style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}
+          >
+            {TELEMETRY_MATRIX.map((shade, idx) => (
+              <span key={idx} className={`h-2 w-full rounded-[2px] ${shade}`} />
+            ))}
+          </div>
+        </aside>
+
+        {/* Center Tactile Postcard */}
+        <div className="relative z-20 order-1 w-full max-w-xl shrink-0 -rotate-[0.8deg] lg:order-2">
         {/* Metallic SVG Paperclip hooked over top-left edge */}
         <svg
           viewBox="0 0 36 72"
@@ -185,17 +212,29 @@ export function AboutStage({
 
         <article className="relative rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] p-6 shadow-[var(--shadow-lifted)] backdrop-blur-md sm:p-8">
           <div className="grid items-center gap-6 sm:grid-cols-[0.88fr_1.12fr]">
-            {/* Left: Perforated Postage Stamp Frame */}
+            {/* Left: Perforated Postage Stamp Frame with Real Studio Portrait */}
             <div className="relative mx-auto w-full max-w-[260px] sm:max-w-none">
               <div className="relative rounded-sm border-2 border-dashed border-[var(--border-paper-edge)] bg-[var(--surface-photo-matte)] p-2.5 shadow-[var(--shadow-contact)]">
-                <div className="relative overflow-hidden rounded-[2px] bg-[#1A1816] px-5 py-7 text-[#F2ECE2]">
-                  <div>
-                    <h1 className="text-lg font-semibold tracking-[-0.02em] text-[#F2ECE2]">
+                <div className="relative h-[268px] w-full overflow-hidden rounded-[2px] bg-[#1A1816] text-[#F2ECE2]">
+                  <Image
+                    src="/images/bry-portrait.jpg"
+                    alt="Portrait of Bryant Peña seated under warm studio lamp light"
+                    fill
+                    sizes="(max-width: 640px) 260px, 240px"
+                    unoptimized
+                    loading="eager"
+                    className="object-cover object-[56%_32%]"
+                  />
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#12100E]/95 via-[#12100E]/45 to-transparent"
+                  />
+
+                  <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 px-3.5 pb-3 pt-6">
+                    <h1 className="text-base font-semibold tracking-[-0.02em] text-[#F2ECE2]">
                       Bryant Peña
                     </h1>
-                  </div>
-
-                  <div className="mt-6 border-t border-white/10 pt-5">
                     <Image
                       src="/images/signature-pena.webp"
                       alt="Handwritten signature of Bryant Peña"
@@ -203,7 +242,7 @@ export function AboutStage({
                       height={364}
                       unoptimized
                       loading="eager"
-                      className="h-11 w-auto invert opacity-90"
+                      className="h-7 w-auto shrink-0 invert opacity-90"
                     />
                   </div>
                 </div>
@@ -242,11 +281,7 @@ export function AboutStage({
                   Software, interfaces, and human-centered AI — built in Los Baños.
                 </p>
 
-                <div className="flex shrink-0 items-center gap-1.5 opacity-55">
-                  <div className="flex h-11 w-11 -rotate-6 flex-col items-center justify-center rounded-full border border-dashed border-[var(--ink-muted)] font-mono-archival text-[7px] uppercase leading-tight tracking-[0.08em] text-[var(--ink-secondary)]">
-                    <span>LIPA</span>
-                    <span>PH</span>
-                  </div>
+                <div className="flex shrink-0 items-center opacity-55">
                   <div className="flex h-12 w-12 rotate-6 flex-col items-center justify-center rounded-full border border-[var(--ink-muted)]/60 font-mono-archival text-[6.5px] uppercase leading-tight tracking-[0.06em] text-[var(--ink-secondary)]">
                     <span>LOS BAÑOS</span>
                     <span>PH</span>
@@ -282,7 +317,6 @@ export function AboutStage({
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label={`Copy email ${publicResume.email}`}
-                  data-cursor="COPY EMAIL"
                   className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/65 px-3 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
                 >
                   {copied ? (
@@ -302,7 +336,6 @@ export function AboutStage({
                   href={publicResume.pdfPath}
                   download
                   aria-label="Download Resume PDF"
-                  data-cursor="DOWNLOAD PDF"
                   className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/65 px-3 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
                 >
                   <FileDown className="h-3.5 w-3.5" />
@@ -311,12 +344,11 @@ export function AboutStage({
               </div>
 
               {/* Bottom row inside postcard */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
+              <div className="flex flex-wrap items-center justify-start gap-3 border-t border-[var(--border-hairline)] pt-4">
                 <button
                   type="button"
                   onClick={handleToggleBio}
                   aria-expanded={bioOpen}
-                  data-cursor="READ BIO"
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition ${
                     bioOpen
                       ? "bg-[var(--accent-brand)] text-[#FAF8F4]"
@@ -328,10 +360,6 @@ export function AboutStage({
                     {bioOpen ? "−" : "+"}
                   </span>
                 </button>
-
-                <span className="font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-                  LIPA → LOS BAÑOS
-                </span>
               </div>
             </div>
           </div>
@@ -359,7 +387,6 @@ export function AboutStage({
                     type="button"
                     tabIndex={bioOpen ? 0 : -1}
                     onClick={onScrollToWork}
-                    data-cursor="SELECTED WORK"
                     className="inline-flex items-center gap-1.5 text-[var(--accent-ink)] transition hover:opacity-80"
                   >
                     <span>Explore Selected Work</span>
@@ -370,7 +397,6 @@ export function AboutStage({
                     type="button"
                     tabIndex={bioOpen ? 0 : -1}
                     onClick={onEnterBeyond}
-                    data-cursor="STEP OUTSIDE"
                     className="inline-flex items-center gap-1.5 text-[var(--ink-primary)] transition hover:text-[var(--accent-ink)]"
                   >
                     <span>Step Outside — Life Beyond the Screen</span>
@@ -381,80 +407,54 @@ export function AboutStage({
             </div>
           </div>
         </article>
-      </div>
-
-      {/* Bottom-Left Floating Time & Location Card */}
-      <aside
-        aria-label="Local time and studio location"
-        className="absolute bottom-8 left-8 z-10 hidden w-60 -rotate-[1.8deg] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-4 font-mono-archival text-[10px] shadow-[var(--shadow-resting)] backdrop-blur-md md:block"
-      >
-        <div className="flex items-center justify-between text-[var(--ink-primary)]">
-          <span>{localTime}</span>
-          <span className="relative flex h-2 w-2" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-brand)] opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-brand)]" />
-          </span>
         </div>
 
-        <p className="mt-1 text-[var(--ink-secondary)]">Los Baños, PH</p>
-
-        <div
-          aria-hidden="true"
-          className="mt-3 grid gap-1 border-t border-[var(--border-hairline)] pt-2.5"
-          style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}
+        {/* Right Raised & Tilted Studio Deck Card */}
+        <aside
+          aria-label="Studio sound deck"
+          className="relative z-10 order-3 hidden w-60 shrink-0 rotate-[5.2deg] rounded-xl border border-[var(--border-hairline)] bg-[#191715] py-4 pl-5 pr-4 text-[#F2ECE2] shadow-[var(--shadow-lifted)] md:block lg:order-3 lg:-ml-2 lg:-translate-y-10"
         >
-          {TELEMETRY_MATRIX.map((shade, idx) => (
-            <span key={idx} className={`h-2 w-full rounded-[2px] ${shade}`} />
-          ))}
-        </div>
-      </aside>
-
-      {/* Bottom-Right Floating Studio Deck Card */}
-      <aside
-        aria-label="Studio sound deck"
-        className="absolute bottom-8 right-8 z-10 hidden w-64 rotate-[1.8deg] rounded-xl border border-[var(--border-hairline)] bg-[#191715] p-4 text-[#F2ECE2] shadow-[var(--shadow-lifted)] md:block"
-      >
-        <div className="flex items-center gap-3.5">
-          <button
-            type="button"
-            onClick={handleToggleDeck}
-            aria-pressed={deckActive}
-            aria-label="Toggle studio deck platter"
-            data-cursor={deckActive ? "PAUSE DECK" : "SPIN DECK"}
-            className="group relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0E0D0C] shadow-inner transition hover:border-[#D98852]/70"
-          >
-            <div
-              className={`relative flex h-12 w-12 items-center justify-center rounded-full border border-white/10 ${
-                deckActive ? "animate-[spin_6s_linear_infinite]" : ""
-              }`}
-              style={{
-                background:
-                  "repeating-radial-gradient(circle at center, #1E1C1A 0px, #1E1C1A 2px, #11100F 3px, #11100F 5px)",
-              }}
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={handleToggleDeck}
+              aria-pressed={deckActive}
+              aria-label="Toggle studio deck platter"
+              data-cursor={deckActive ? "PAUSE DECK" : "SPIN DECK"}
+              className="group relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0E0D0C] shadow-inner transition hover:border-[#D98852]/70"
             >
-              <span className="h-4 w-4 rounded-full border border-[#D98852]/50 bg-[#C26D3A]" />
-              <span className="absolute h-1.5 w-1.5 rounded-full bg-[#11100F]" />
-              <span className="absolute right-1.5 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-[#F2ECE2]/60" />
+              <div
+                className={`relative flex h-12 w-12 items-center justify-center rounded-full border border-white/10 ${
+                  deckActive ? "animate-[spin_6s_linear_infinite]" : ""
+                }`}
+                style={{
+                  background:
+                    "repeating-radial-gradient(circle at center, #1E1C1A 0px, #1E1C1A 2px, #11100F 3px, #11100F 5px)",
+                }}
+              >
+                <span className="h-4 w-4 rounded-full border border-[#D98852]/50 bg-[#C26D3A]" />
+                <span className="absolute h-1.5 w-1.5 rounded-full bg-[#11100F]" />
+                <span className="absolute right-1.5 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-[#F2ECE2]/60" />
+              </div>
+            </button>
+
+            <div className="min-w-0 flex-1 font-mono-archival text-[10px] leading-relaxed">
+              <p className="truncate text-[#F2ECE2]">Studio Tape</p>
+              <p className="truncate text-[#ABA397]">{deckActive ? "Playing" : "Paused"}</p>
             </div>
-          </button>
-
-          <div className="min-w-0 flex-1 font-mono-archival text-[10px] leading-relaxed">
-            <p className="truncate text-[#F2ECE2]">Studio Tape</p>
-            <p className="truncate text-[#ABA397]">{deckActive ? "Playing" : "Paused"}</p>
           </div>
-        </div>
 
-        <div className="mt-3 border-t border-white/10 pt-2.5">
-          <button
-            type="button"
-            onClick={onEnterBeyond}
-            data-cursor="STEP OUTSIDE"
-            className="inline-flex w-full items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[#F2ECE2]/85 transition hover:text-[#E59C68]"
-          >
-            <span>Life Beyond the Screen ↗</span>
-          </button>
-        </div>
-      </aside>
+          <div className="mt-3 border-t border-white/10 pt-2.5">
+            <button
+              type="button"
+              onClick={onEnterBeyond}
+              className="inline-flex w-full items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[#F2ECE2]/85 transition hover:text-[#E59C68]"
+            >
+              <span>Life Beyond the Screen ↗</span>
+            </button>
+          </div>
+        </aside>
+      </div>
     </section>
   );
 }

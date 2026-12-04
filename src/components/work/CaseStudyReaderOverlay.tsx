@@ -170,7 +170,6 @@ export function CaseStudyReaderOverlay({
           <div className="flex items-center gap-2">
             <Link
               href={`/work/${project.slug}`}
-              data-cursor="FULL PAGE"
               className="hidden rounded-full border border-[var(--border-hairline)] px-2.5 py-1 font-mono-archival text-[10px] text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] sm:inline-block"
             >
               Open Full Page ↗
@@ -178,7 +177,6 @@ export function CaseStudyReaderOverlay({
             <button
               type="button"
               onClick={triggerClose}
-              data-cursor="CLOSE"
               className="rounded-full border border-[var(--border-hairline)] px-2.5 py-1 font-mono-archival text-[10px] uppercase text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
             >
               Esc
@@ -216,7 +214,6 @@ export function CaseStudyReaderOverlay({
                 <button
                   type="button"
                   onClick={triggerClose}
-                  data-cursor="CLOSE READER"
                   className="text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
                 >
                   ← Return to Selected Work
@@ -224,7 +221,6 @@ export function CaseStudyReaderOverlay({
                 <button
                   type="button"
                   onClick={() => onSelectSlug(nextProject.slug)}
-                  data-cursor="NEXT"
                   className="text-[var(--accent-ink)] underline underline-offset-4 transition hover:opacity-80"
                 >
                   Next: {nextProject.title} →

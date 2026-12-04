@@ -55,17 +55,19 @@ function OrbitalCenterColumn({
   onOpenCaseStudy,
   disablePrev = false,
   disableNext = false,
+  showControls = false,
 }: {
   active: FlagshipProject;
   activeIdx: number;
   direction: 1 | -1;
   count: number;
-  onPrev: () => void;
-  onNext: () => void;
-  onSelect: (index: number) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onSelect?: (index: number) => void;
   onOpenCaseStudy: (slug: FlagshipProject["slug"]) => void;
   disablePrev?: boolean;
   disableNext?: boolean;
+  showControls?: boolean;
 }) {
   return (
     <div className="pointer-events-auto relative z-30 flex max-w-[335px] flex-col items-center px-2 text-center">
@@ -103,50 +105,51 @@ function OrbitalCenterColumn({
       <button
         type="button"
         onClick={() => onOpenCaseStudy(active.slug)}
-        data-cursor="READ CASE STUDY"
         className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
       >
         Read Case Study →
       </button>
 
-      <div className="mt-7 flex items-center gap-2.5">
-        <button
-          type="button"
-          onClick={onPrev}
-          disabled={disablePrev}
-          data-cursor="PREV"
-          aria-label="Previous project"
-          className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
-        >
-          ←
-        </button>
-        <div className="flex items-center gap-1.5 px-1">
-          {flagshipProjects.map((p, idx) => (
-            <button
-              key={p.slug}
-              type="button"
-              aria-label={`Select ${p.title}`}
-              aria-pressed={idx === activeIdx}
-              onClick={() => onSelect(idx)}
-              className={`h-1.5 rounded-full transition-all ${
-                idx === activeIdx
-                  ? "w-6 bg-[var(--accent-brand)]"
-                  : "w-1.5 bg-[var(--ink-muted)]/35 hover:bg-[var(--ink-muted)]"
-              }`}
-            />
-          ))}
+      {showControls && onPrev && onNext && onSelect && (
+        <div className="mt-7 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onPrev}
+            disabled={disablePrev}
+            data-cursor="PREV"
+            aria-label="Previous project"
+            className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
+          >
+            ←
+          </button>
+          <div className="flex items-center gap-1.5 px-1">
+            {flagshipProjects.map((p, idx) => (
+              <button
+                key={p.slug}
+                type="button"
+                aria-label={`Select ${p.title}`}
+                aria-pressed={idx === activeIdx}
+                onClick={() => onSelect(idx)}
+                className={`h-1.5 rounded-full transition-all ${
+                  idx === activeIdx
+                    ? "w-6 bg-[var(--accent-brand)]"
+                    : "w-1.5 bg-[var(--ink-muted)]/35 hover:bg-[var(--ink-muted)]"
+                }`}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={disableNext}
+            data-cursor="NEXT"
+            aria-label="Next project"
+            className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
+          >
+            →
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={disableNext}
-          data-cursor="NEXT"
-          aria-label="Next project"
-          className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
-        >
-          →
-        </button>
-      </div>
+      )}
     </div>
   );
 }
@@ -175,6 +178,9 @@ export function OrbitalWorkShowcase({
   const velocityRef = useRef(0);
   const lastRoundedRef = useRef(0);
   const rafIdRef = useRef<number | null>(null);
+  const snapTimerRef = useRef<number | null>(null);
+  const snapLockTimerRef = useRef<number | null>(null);
+  const isSnappingRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
 
   const handleOpenCaseStudy = useCallback(
@@ -213,18 +219,28 @@ export function OrbitalWorkShowcase({
   useEffect(() => {
     if (!isDesktopOrbit) return;
 
-    const computeTargetFloat = (): number => {
+    const computeRunwayState = () => {
       const runway = runwayRef.current;
-      if (!runway) return 0;
+      if (!runway) {
+        return { rawProgress: 0, targetFloat: 0, runwayDocTop: 0, scrollable: 0 };
+      }
       const rect = runway.getBoundingClientRect();
       const scrollable = rect.height - window.innerHeight;
-      if (scrollable <= 0) return 0;
-      const clampedProgress = Math.min(1, Math.max(0, -rect.top / scrollable));
-      return clampedProgress * Math.max(0, count - 1);
+      if (scrollable <= 0) {
+        return { rawProgress: 0, targetFloat: 0, runwayDocTop: 0, scrollable: 0 };
+      }
+      const rawProgress = Math.min(1, Math.max(0, -rect.top / scrollable));
+      const targetFloat = rawProgress * Math.max(0, count - 1);
+      return {
+        rawProgress,
+        targetFloat,
+        runwayDocTop: window.scrollY + rect.top,
+        scrollable,
+      };
     };
 
     const tick = () => {
-      const targetFloat = computeTargetFloat();
+      const { targetFloat } = computeRunwayState();
       const diff = targetFloat - smoothFloatRef.current;
 
       if (Math.abs(diff) < 0.0005 && Math.abs(velocityRef.current) < 0.001) {
@@ -241,7 +257,7 @@ export function OrbitalWorkShowcase({
       }
 
       const prevFloat = smoothFloatRef.current;
-      smoothFloatRef.current += diff * 0.16;
+      smoothFloatRef.current += diff * 0.22;
       const instVel = (smoothFloatRef.current - prevFloat) * 18;
       velocityRef.current = velocityRef.current * 0.72 + instVel * 0.28;
 
@@ -255,28 +271,85 @@ export function OrbitalWorkShowcase({
       rafIdRef.current = requestAnimationFrame(tick);
     };
 
-    const scheduleTick = () => {
+    const cancelSnap = () => {
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+        snapTimerRef.current = null;
+      }
+      if (snapLockTimerRef.current !== null) {
+        window.clearTimeout(snapLockTimerRef.current);
+        snapLockTimerRef.current = null;
+      }
+      isSnappingRef.current = false;
+    };
+
+    const scheduleSnap = () => {
+      if (isSnappingRef.current) return;
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+      }
+      snapTimerRef.current = window.setTimeout(() => {
+        snapTimerRef.current = null;
+        const { rawProgress, targetFloat, runwayDocTop, scrollable } = computeRunwayState();
+        if (rawProgress <= 0.025 || rawProgress >= 0.975 || scrollable <= 0) return;
+        const nearestIdx = Math.round(targetFloat);
+        if (Math.abs(targetFloat - nearestIdx) <= 0.02) return;
+
+        const ratio = count > 1 ? nearestIdx / (count - 1) : 0;
+        const snapTop = runwayDocTop + ratio * scrollable;
+        isSnappingRef.current = true;
+        if (snapLockTimerRef.current !== null) {
+          window.clearTimeout(snapLockTimerRef.current);
+        }
+        snapLockTimerRef.current = window.setTimeout(() => {
+          isSnappingRef.current = false;
+          snapLockTimerRef.current = null;
+        }, 520);
+
+        if (onScrollToY) {
+          onScrollToY(snapTop, 0.42);
+        } else {
+          window.scrollTo({ top: snapTop, behavior: "smooth" });
+        }
+      }, 145);
+    };
+
+    const scheduleTick = (withSnap = true) => {
       if (rafIdRef.current === null) {
         rafIdRef.current = requestAnimationFrame(tick);
       }
+      if (withSnap) {
+        scheduleSnap();
+      }
     };
 
-    const initialTarget = computeTargetFloat();
-    smoothFloatRef.current = initialTarget;
-    scheduleTick();
+    const onScroll = () => scheduleTick(true);
+    const onResize = () => scheduleTick(false);
+    const onUserInterrupt = () => cancelSnap();
 
-    window.addEventListener("scroll", scheduleTick, { passive: true });
-    window.addEventListener("resize", scheduleTick, { passive: true });
+    const { targetFloat: initialTarget } = computeRunwayState();
+    smoothFloatRef.current = initialTarget;
+    scheduleTick(false);
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("wheel", onUserInterrupt, { passive: true });
+    window.addEventListener("touchstart", onUserInterrupt, { passive: true });
+    window.addEventListener("pointerdown", onUserInterrupt, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", scheduleTick);
-      window.removeEventListener("resize", scheduleTick);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("wheel", onUserInterrupt);
+      window.removeEventListener("touchstart", onUserInterrupt);
+      window.removeEventListener("pointerdown", onUserInterrupt);
+      cancelSnap();
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
     };
-  }, [count, isDesktopOrbit]);
+  }, [count, isDesktopOrbit, onScrollToY]);
 
   const stepFallback = (dir: -1 | 1) => {
     setDirection(dir);
@@ -318,12 +391,7 @@ export function OrbitalWorkShowcase({
               activeIdx={activeIdx}
               direction={direction}
               count={count}
-              onPrev={() => scrollToProject(activeIdx - 1)}
-              onNext={() => scrollToProject(activeIdx + 1)}
-              onSelect={scrollToProject}
               onOpenCaseStudy={handleOpenCaseStudy}
-              disablePrev={activeIdx === 0}
-              disableNext={activeIdx === count - 1}
             />
           </div>
 
@@ -406,6 +474,7 @@ export function OrbitalWorkShowcase({
             onNext={() => stepFallback(1)}
             onSelect={setActiveIdx}
             onOpenCaseStudy={handleOpenCaseStudy}
+            showControls
           />
 
           <div className="flex w-full max-w-md flex-row items-center gap-4 sm:gap-5">

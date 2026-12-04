@@ -22,7 +22,6 @@ export function CraftIndex() {
               <button
                 type="button"
                 aria-expanded={isOpen}
-                data-cursor={isOpen ? "COLLAPSE" : "INSPECT"}
                 onClick={() => setOpenId(isOpen ? null : item.id)}
                 className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-left transition-opacity hover:opacity-80"
               >
@@ -54,7 +53,6 @@ export function CraftIndex() {
                       href={item.link.href}
                       target="_blank"
                       rel="noreferrer"
-                      data-cursor="OPEN LIVE"
                       className="w-fit text-xs font-medium text-[var(--accent-ink)] underline underline-offset-4"
                     >
                       {item.link.label}

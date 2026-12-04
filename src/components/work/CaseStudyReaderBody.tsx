@@ -61,7 +61,6 @@ export function CaseStudyReaderBody({ project }: { project: FlagshipProject }) {
                 href={ext.href}
                 target="_blank"
                 rel="noreferrer"
-                data-cursor="OPEN LINK"
                 className="text-xs font-medium text-[var(--accent-ink)] underline underline-offset-4"
               >
                 {ext.label} ↗

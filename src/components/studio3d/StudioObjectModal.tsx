@@ -80,7 +80,6 @@ export function StudioObjectModal({
           <button
             type="button"
             onClick={onClose}
-            data-cursor="CLOSE"
             className="rounded-full border border-[var(--border-hairline)] px-3 py-1 font-mono-archival text-[11px] text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
           >
             Close (Esc)

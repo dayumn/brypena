@@ -57,7 +57,6 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("about-stage")}
             tabIndex={tabIndex}
-            data-cursor="ABOUT"
             className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
           >
             About
@@ -66,7 +65,6 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("work-showcase")}
             tabIndex={tabIndex}
-            data-cursor="WORK"
             className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
           >
             Work
@@ -75,7 +73,6 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("craft-lab")}
             tabIndex={tabIndex}
-            data-cursor="CRAFT"
             className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
           >
             Craft
@@ -83,7 +80,6 @@ export function DeviceNav({
           <Link
             href="/resume"
             tabIndex={tabIndex}
-            data-cursor="RESUME"
             className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
           >
             Resume
@@ -92,7 +88,6 @@ export function DeviceNav({
             type="button"
             onClick={onEnterBeyond}
             tabIndex={tabIndex}
-            data-cursor="STEP OUTSIDE"
             className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--accent-ink)] transition hover:bg-[var(--accent-soft)] sm:px-2.5 sm:text-xs"
           >
             Beyond ↗
@@ -101,7 +96,6 @@ export function DeviceNav({
             type="button"
             onClick={onOpenPalette}
             tabIndex={tabIndex}
-            data-cursor="COMMANDS"
             aria-label="Open command palette"
             className="ml-1 border-l border-[var(--border-hairline)] py-1 pl-2.5 pr-2 font-mono-archival text-[11px] text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
           >

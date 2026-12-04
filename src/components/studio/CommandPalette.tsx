@@ -254,7 +254,6 @@ function CommandPaletteDialog({
           <button
             type="button"
             onClick={onClose}
-            data-cursor="CLOSE"
             className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono-archival text-[10px] uppercase text-[var(--ink-muted)] transition hover:text-[var(--ink-primary)]"
           >
             esc
@@ -289,7 +288,6 @@ function CommandPaletteDialog({
                         type="button"
                         role="option"
                         aria-selected={isActive}
-                        data-cursor="SELECT"
                         onMouseEnter={() => setActiveIndex(flatIndex)}
                         onClick={item.run}
                         className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs transition ${

@@ -2,7 +2,6 @@
 
 import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
@@ -195,6 +194,60 @@ function drawContainFrameCanvas(
   }
 }
 
+function stripExteriorWhiteBorder(img: HTMLImageElement): HTMLCanvasElement {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const tmp = document.createElement("canvas");
+  tmp.width = w;
+  tmp.height = h;
+  const tctx = tmp.getContext("2d");
+  if (!tctx) return tmp;
+
+  tctx.drawImage(img, 0, 0);
+  const imgData = tctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const visited = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  let head = 0;
+  let tail = 0;
+
+  const isOuterWhite = (idx: number) => {
+    const p = idx * 4;
+    return d[p + 3] > 10 && d[p] > 238 && d[p + 1] > 238 && d[p + 2] > 238;
+  };
+
+  const enqueue = (x: number, y: number) => {
+    if (x < 0 || x >= w || y < 0 || y >= h) return;
+    const idx = y * w + x;
+    if (visited[idx] || !isOuterWhite(idx)) return;
+    visited[idx] = 1;
+    queue[tail++] = idx;
+  };
+
+  for (let x = 0; x < w; x++) {
+    enqueue(x, 0);
+    enqueue(x, h - 1);
+  }
+  for (let y = 1; y < h - 1; y++) {
+    enqueue(0, y);
+    enqueue(w - 1, y);
+  }
+
+  while (head < tail) {
+    const idx = queue[head++];
+    d[idx * 4 + 3] = 0;
+    const x = idx % w;
+    const y = (idx - x) / w;
+    enqueue(x + 1, y);
+    enqueue(x - 1, y);
+    enqueue(x, y + 1);
+    enqueue(x, y - 1);
+  }
+
+  tctx.putImageData(imgData, 0, 0);
+  return tmp;
+}
+
 function drawEmblemTileCanvas(
   canvas: HTMLCanvasElement,
   project: FlagshipProject,
@@ -204,28 +257,33 @@ function drawEmblemTileCanvas(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const bgBySlug: Record<FlagshipProject["slug"], string> = {
-    kubo: "#8F2B07",
-    tara: "#1B1714",
-    binhi: "#19231B",
-    justifui: "#7BD3FA",
-    "agap-ckd": "#201715",
-  };
-  ctx.fillStyle = bgBySlug[project.slug];
-  ctx.fillRect(0, 0, s, s);
+  ctx.clearRect(0, 0, s, s);
 
-  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
-    const pad = project.slug === "kubo" ? 18 : 48;
+  if (logoImg && imgHasPixels(logoImg)) {
+    const pad = project.slug === "justifui" ? 18 : 26;
     const avail = s - pad * 2;
+    const source: CanvasImageSource =
+      project.slug === "justifui" ? stripExteriorWhiteBorder(logoImg) : logoImg;
     const scale = Math.min(avail / logoImg.naturalWidth, avail / logoImg.naturalHeight);
     const dw = logoImg.naturalWidth * scale;
     const dh = logoImg.naturalHeight * scale;
-    ctx.drawImage(logoImg, (s - dw) / 2, (s - dh) / 2, dw, dh);
+    const dx = (s - dw) / 2;
+    const dy = (s - dh) / 2;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = project.slug !== "binhi";
+    if (project.slug === "kubo") {
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, Math.min(dw, dh) * 0.22);
+      ctx.clip();
+    }
+    ctx.drawImage(source, dx, dy, dw, dh);
+    ctx.restore();
   } else if (project.slug === "agap-ckd") {
-    // Crisp hexagonal pulse mark for AGAP-CKD
+    // Crisp standalone hexagonal pulse emblem (transparent outside hexagon)
     const cx = s / 2;
     const cy = s / 2;
-    const r = s * 0.28;
+    const r = s * 0.36;
     ctx.beginPath();
     for (let k = 0; k < 6; k++) {
       const ang = (k / 6) * Math.PI * 2 - Math.PI / 2;
@@ -235,34 +293,30 @@ function drawEmblemTileCanvas(
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.fillStyle = "rgba(226, 132, 110, 0.16)";
+    ctx.fillStyle = "rgba(32, 23, 21, 0.88)";
     ctx.fill();
     ctx.strokeStyle = "#E2846E";
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 16;
+    ctx.lineJoin = "round";
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(cx - r * 0.55, cy);
+    ctx.moveTo(cx - r * 0.56, cy);
     ctx.lineTo(cx - r * 0.22, cy);
     ctx.lineTo(cx - r * 0.08, cy - r * 0.36);
     ctx.lineTo(cx + r * 0.14, cy + r * 0.36);
     ctx.lineTo(cx + r * 0.28, cy);
-    ctx.lineTo(cx + r * 0.55, cy);
+    ctx.lineTo(cx + r * 0.56, cy);
     ctx.strokeStyle = "#F2ECE2";
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 16;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.stroke();
   }
+}
 
-  // Iridescent specular inner bevel border matching 3D die aesthetic
-  const grad = ctx.createLinearGradient(0, 0, s, s);
-  grad.addColorStop(0, "rgba(255, 255, 255, 0.32)");
-  grad.addColorStop(0.5, "rgba(229, 156, 104, 0.22)");
-  grad.addColorStop(1, "rgba(255, 255, 255, 0.18)");
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, s - 6, s - 6);
+function imgHasPixels(img: HTMLImageElement) {
+  return img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
 }
 
 function LeftOrbitalScreenMesh({
@@ -452,7 +506,7 @@ function RightOrbitalEmblemMesh({
   const groupRef = useRef<THREE.Group>(null);
   const hoveredRef = useRef(false);
   const hoverPosRef = useRef({ x: 0, y: 0 });
-  const frontMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const frontMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
@@ -540,14 +594,16 @@ function RightOrbitalEmblemMesh({
         else onFocusIndex(index);
       }}
     >
-      {/* Glossy Dark Beveled Die Chassis */}
-      <RoundedBox args={[0.78, 0.78, 0.075]} radius={0.13} smoothness={4}>
-        <meshStandardMaterial color="#181614" roughness={0.28} metalness={0.55} />
-      </RoundedBox>
-      {/* Real Logo Faceplate */}
-      <mesh position={[0, 0, 0.039]}>
-        <planeGeometry args={[0.66, 0.66]} />
-        <meshStandardMaterial ref={frontMatRef} roughness={0.34} metalness={0.14} />
+      {/* Standalone Natural-Shape Project Emblem */}
+      <mesh position={[0, 0, 0]}>
+        <planeGeometry args={[0.78, 0.78]} />
+        <meshBasicMaterial
+          ref={frontMatRef}
+          transparent
+          alphaTest={0.02}
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
       </mesh>
     </group>
   );

@@ -68,7 +68,6 @@ export default function HomePage() {
   const [insideDevice, setInsideDevice] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(false);
   const [inExitStage, setInExitStage] = useState(false);
-  const [showExitRoomNav, setShowExitRoomNav] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
@@ -81,6 +80,7 @@ export default function HomePage() {
   const exitRunwayRef = useRef<HTMLDivElement>(null);
   const exitVeilRef = useRef<HTMLDivElement>(null);
   const zoomProgressRef = useRef(0);
+  const exitProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
@@ -115,7 +115,7 @@ export default function HomePage() {
       setInsideDevice(true);
       setCanvasPaused(true);
       setInExitStage(false);
-      setShowExitRoomNav(false);
+      exitProgressRef.current = 0;
       return;
     }
 
@@ -129,7 +129,7 @@ export default function HomePage() {
     const exitRect = exitRunway?.getBoundingClientRect();
     const exitTotal = exitRect ? Math.max(1, exitRect.height) : 1;
     const exitRaw = exitRect ? clamp01((window.innerHeight - exitRect.top) / exitTotal) : 0;
-    const inExit = exitRaw > 0.02;
+    const inExit = exitRaw > 0.004;
 
     if (inExit) {
       if (bridgeEl) {
@@ -137,21 +137,26 @@ export default function HomePage() {
         bridgeEl.style.visibility = "hidden";
       }
 
-      // Phase A: sticky dark overlay rises over footer -> holds -> fades out into 3D room
+      // Phase A: literal rising bottom sheet (0..0.18), fullscreen hold (0.18..0.26), dissolve into 3D room (0.26..0.36)
+      const riseT = clamp01(exitRaw / 0.18);
+      const easedRise = riseT * riseT * (3 - 2 * riseT);
+      const translateY = (1 - easedRise) * 100;
+      const topRadiusPx = Math.round((1 - easedRise) * 28);
       const veilOpacity =
         exitRaw < 0.26
-          ? clamp01((exitRaw - 0.04) / 0.22)
-          : exitRaw <= 0.4
-            ? 1
-            : 1 - clamp01((exitRaw - 0.4) / 0.18);
+          ? clamp01(exitRaw / 0.03)
+          : 1 - clamp01((exitRaw - 0.26) / 0.1);
 
       if (exitVeil) {
+        exitVeil.style.transform = `translate3d(0, ${translateY.toFixed(2)}%, 0)`;
+        exitVeil.style.borderTopLeftRadius = `${topRadiusPx}px`;
+        exitVeil.style.borderTopRightRadius = `${topRadiusPx}px`;
         exitVeil.style.opacity = veilOpacity.toFixed(3);
         exitVeil.style.visibility = veilOpacity > 0.01 ? "visible" : "hidden";
       }
 
-      // Phase B: once dark veil fully covers screen (>= 0.26), swap cleanly to 3D Studio & zoom back out
-      const exitSwapped = exitRaw >= 0.26;
+      // Phase B: once rising sheet covers screen (>= 0.19), swap to 3D Studio & scrub continuous room tour
+      const exitSwapped = exitRaw >= 0.19;
       if (exitSwapped) {
         insideEl.style.opacity = "0";
         insideEl.style.visibility = "hidden";
@@ -162,23 +167,24 @@ export default function HomePage() {
         insideEl.style.pointerEvents = "auto";
       }
 
-      const zoomOutT = clamp01((exitRaw - 0.36) / 0.56);
-      zoomProgressRef.current = 1 - zoomOutT;
+      zoomProgressRef.current = 1;
+      exitProgressRef.current = clamp01((exitRaw - 0.26) / 0.74);
 
       setInsideDevice((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
       setCanvasPaused((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
       setInExitStage((prev) => (prev === exitSwapped ? prev : exitSwapped));
-      const roomReady = exitRaw >= 0.82;
-      setShowExitRoomNav((prev) => (prev === roomReady ? prev : roomReady));
       return;
     }
 
     if (exitVeil) {
+      exitVeil.style.transform = "translate3d(0, 100%, 0)";
+      exitVeil.style.borderTopLeftRadius = "28px";
+      exitVeil.style.borderTopRightRadius = "28px";
       exitVeil.style.opacity = "0";
       exitVeil.style.visibility = "hidden";
     }
+    exitProgressRef.current = 0;
     setInExitStage((prev) => (prev ? false : prev));
-    setShowExitRoomNav((prev) => (prev ? false : prev));
 
     const rect = runway.getBoundingClientRect();
     // Keep y = 0 zoomed out at full 3D Studio Desk, then smoothly zoom into the monitor
@@ -405,7 +411,6 @@ export default function HomePage() {
           <button
             type="button"
             onClick={returnToFlowScreen}
-            data-cursor="ENTER MONITOR"
             className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-1.5 font-mono-archival text-[11px] text-[var(--ink-primary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)]"
           >
             ← Back Into Screen (Esc)
@@ -435,6 +440,7 @@ export default function HomePage() {
           mode="flow"
           activeView={inExitStage ? "story" : "studio"}
           zoomProgressRef={zoomProgressRef}
+          exitProgressRef={exitProgressRef}
           enteringScreen={false}
           startFromScreen={false}
           paused={canvasPaused}
@@ -557,7 +563,6 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                data-cursor="COPY EMAIL"
                 className="rounded-full bg-[#9E5225] px-5 py-2.5 text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
               >
                 {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
@@ -565,7 +570,6 @@ export default function HomePage() {
               <a
                 href={publicResume.pdfPath}
                 download
-                data-cursor="DOWNLOAD PDF"
                 className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
               >
                 Resume PDF
@@ -576,7 +580,6 @@ export default function HomePage() {
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
-                  data-cursor="OPEN LINK"
                   className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 >
                   {link.label}
@@ -588,7 +591,6 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => enterBeyond("studio")}
-                data-cursor="STEP OUTSIDE"
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-6 py-3 font-mono-archival text-xs uppercase tracking-[0.1em] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
               >
                 Step Outside — Life Beyond the Screen ↗
@@ -598,16 +600,19 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* Sticky Dark Overlay Transition + Bottom Zoom-Out Runway back to 3D Studio */}
+      {/* Literal Rising Bottom Sticky Sheet -> Continuous 3D Room Scroll Tour */}
       {use3D && (
         <>
           <div
             ref={exitVeilRef}
             aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center bg-[#0E0D0C] px-6 text-center"
+            className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center bg-[#0E0D0C] px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)]"
             style={{
               opacity: 0,
               visibility: "hidden",
+              transform: "translate3d(0, 100%, 0)",
+              borderTopLeftRadius: "28px",
+              borderTopRightRadius: "28px",
               backgroundImage:
                 "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             }}
@@ -615,10 +620,13 @@ export default function HomePage() {
             <div className="space-y-4">
               <span className="mx-auto block h-2 w-2 rounded-full bg-[#D98852]" />
               <p
-                className="font-mono-archival text-xs uppercase tracking-[0.2em] text-[#F2ECE2] sm:text-sm"
+                className="font-mono-archival text-xs uppercase tracking-[0.22em] text-[#F2ECE2] sm:text-sm"
                 style={{ textShadow: "0 0 18px rgba(242, 236, 226, 0.16)" }}
               >
-                LET&apos;S BUILD A STORY, TOGETHER
+                LIFE BEYOND THE SCREEN
+              </p>
+              <p className="font-mono-archival text-[10px] uppercase tracking-[0.18em] text-[#ABA397]">
+                Keep scrolling to explore the studio ↓
               </p>
             </div>
           </div>
@@ -626,23 +634,8 @@ export default function HomePage() {
           <div
             ref={exitRunwayRef}
             aria-hidden="true"
-            className="pointer-events-none relative z-10 h-[210vh] w-full"
+            className="pointer-events-none relative z-10 h-[540vh] w-full"
           />
-
-          {showExitRoomNav && (
-            <RoomNav
-              activeView="story"
-              onSelectView={(view) => {
-                if (view === "work") {
-                  scrollToSection("work-showcase");
-                } else if (view !== "story") {
-                  enterBeyond(view);
-                }
-              }}
-              theme={theme}
-              onToggleLamp={handleToggleLamp}
-            />
-          )}
         </>
       )}
 

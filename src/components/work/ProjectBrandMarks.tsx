@@ -10,33 +10,10 @@ export function ProjectAppEmblem({
 }) {
   const boxCls =
     size === "xs"
-      ? "h-6 w-6 shrink-0 rounded-md p-1"
+      ? "h-6 w-6 shrink-0"
       : size === "sm"
-        ? "h-16 w-16 shrink-0 rounded-2xl p-2.5"
-        : "h-24 w-24 shrink-0 rounded-[22px] p-3.5 sm:h-28 sm:w-28 sm:rounded-[26px] sm:p-4";
-
-  const surfaceBySlug: Record<FlagshipProject["slug"], { bg: string; glow: string }> = {
-    kubo: {
-      bg: "#8F2B07",
-      glow: "rgba(217, 136, 82, 0.25)",
-    },
-    tara: {
-      bg: "linear-gradient(145deg, #27221E 0%, #151210 100%)",
-      glow: "rgba(224, 122, 111, 0.25)",
-    },
-    binhi: {
-      bg: "linear-gradient(145deg, #202B22 0%, #111713 100%)",
-      glow: "rgba(116, 178, 126, 0.25)",
-    },
-    justifui: {
-      bg: "#7BD3FA",
-      glow: "rgba(123, 211, 250, 0.28)",
-    },
-    "agap-ckd": {
-      bg: "linear-gradient(145deg, #2A1D1B 0%, #17100F 100%)",
-      glow: "rgba(217, 108, 82, 0.25)",
-    },
-  };
+        ? "h-14 w-14 shrink-0"
+        : "h-24 w-24 shrink-0 sm:h-28 sm:w-28";
 
   const logoBySlug: Partial<Record<FlagshipProject["slug"], { src: string; alt: string }>> = {
     kubo: { src: "/images/logo-kubo.jpg", alt: "Kubo Community logo" },
@@ -45,17 +22,10 @@ export function ProjectAppEmblem({
     justifui: { src: "/images/logo-justifui.png", alt: "JustifUI logo" },
   };
 
-  const palette = surfaceBySlug[slug];
   const logo = logoBySlug[slug];
 
   return (
-    <div
-      className={`relative flex items-center justify-center overflow-hidden border border-white/15 shadow-[0_18px_36px_-10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] ${boxCls}`}
-      style={{
-        background: palette.bg,
-        boxShadow: `0 18px 36px -10px rgba(0,0,0,0.45), 0 0 36px -8px ${palette.glow}, inset 0 1px 0 rgba(255,255,255,0.22)`,
-      }}
-    >
+    <div className={`relative flex items-center justify-center ${boxCls}`}>
       {logo ? (
         <Image
           src={logo.src}
@@ -63,16 +33,22 @@ export function ProjectAppEmblem({
           width={160}
           height={160}
           unoptimized
-          className={`h-full w-full ${slug === "kubo" ? "scale-110 object-cover rounded-[14px]" : "object-contain"}`}
+          className={`h-full w-full drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
+            slug === "kubo"
+              ? "rounded-[22%] object-cover"
+              : slug === "justifui"
+                ? "rounded-xl object-contain"
+                : "object-contain"
+          }`}
         />
       ) : (
-        <svg viewBox="0 0 64 64" className="h-full w-full" fill="none">
+        <svg viewBox="0 0 64 64" className="h-full w-full drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)]" fill="none">
           <polygon
-            points="32,11 49,21 49,43 32,53 15,43 15,21"
-            fill="#E2846E"
-            fillOpacity="0.16"
+            points="32,8 52,19 52,45 32,56 12,45 12,19"
+            fill="#201715"
+            fillOpacity="0.92"
             stroke="#E2846E"
-            strokeWidth="3"
+            strokeWidth="3.2"
             strokeLinejoin="round"
           />
           <path

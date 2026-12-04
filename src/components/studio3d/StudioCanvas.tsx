@@ -36,6 +36,7 @@ export function StudioCanvas({
   mode = "beyond",
   activeView,
   zoomProgressRef,
+  exitProgressRef,
   enteringScreen,
   startFromScreen,
   paused = false,
@@ -47,6 +48,7 @@ export function StudioCanvas({
   mode?: "flow" | "beyond";
   activeView: StudioViewId;
   zoomProgressRef?: MutableRefObject<number>;
+  exitProgressRef?: MutableRefObject<number>;
   enteringScreen: boolean;
   startFromScreen: boolean;
   paused?: boolean;
@@ -109,6 +111,7 @@ export function StudioCanvas({
             mode={mode}
             activeView={activeView}
             zoomProgressRef={zoomProgressRef}
+            exitProgressRef={exitProgressRef}
             enteringScreen={enteringScreen}
             startFromScreen={startFromScreen}
           />
