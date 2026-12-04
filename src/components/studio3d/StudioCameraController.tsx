@@ -132,8 +132,9 @@ export function StudioCameraController({
     const zp = zoomProgressRef?.current ?? 0;
     const ep = exitProgressRef?.current ?? 0;
 
-    const targetPreset =
-      mode === "flow"
+    const targetPreset = enteringScreen
+      ? STUDIO_CAMERA_PRESETS.work
+      : mode === "flow"
         ? ep > 0.001
           ? evaluateContinuousTour(ep)
           : evaluateStudioCamera({
@@ -141,9 +142,7 @@ export function StudioCameraController({
               progress: zp,
               activeView: zp > 0.85 ? "work" : "studio",
             })
-        : enteringScreen
-          ? STUDIO_CAMERA_PRESETS.work
-          : STUDIO_CAMERA_PRESETS[activeView];
+        : STUDIO_CAMERA_PRESETS[activeView];
 
     const allowParallax =
       (mode === "flow" && (ep > 0.22 || zp < 0.06)) ||

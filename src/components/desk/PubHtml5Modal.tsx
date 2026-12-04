@@ -26,6 +26,8 @@ export function PubHtml5Modal({
       role="dialog"
       aria-modal="true"
       aria-label={book.title}
+      data-lenis-prevent
+      onWheel={(e) => e.stopPropagation()}
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#11100F]/80 p-2 backdrop-blur-sm sm:p-6"
     >

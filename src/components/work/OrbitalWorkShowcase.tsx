@@ -370,7 +370,7 @@ export function OrbitalWorkShowcase({
             scrollToProject(activeIdx + 1);
           }
         }}
-        className="studio-grid-bg relative h-[460vh] border-y border-[var(--border-hairline)] bg-[var(--bg-wall)] outline-none"
+        className="relative h-[460vh] outline-none"
       >
         <div className="sticky top-0 relative h-dvh w-full overflow-hidden">
           {/* Layer 1: Dual-Wheel Three.js WebGL Curved Grainy Screens + 3D Beveled Emblem Slabs */}
@@ -438,7 +438,7 @@ export function OrbitalWorkShowcase({
           stepFallback(deltaX < 0 ? 1 : -1);
         }
       }}
-      className="studio-grid-bg relative overflow-hidden border-y border-[var(--border-hairline)] bg-[var(--bg-wall)] px-6 py-20 outline-none sm:px-12"
+      className="relative overflow-hidden px-6 py-20 outline-none sm:px-12"
     >
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-col items-center gap-10">

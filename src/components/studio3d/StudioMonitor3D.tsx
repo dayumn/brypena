@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type ThreeEvent } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
@@ -33,124 +33,18 @@ interface HitRect {
 
 const STUDIO_HITBOXES: HitRect[] = [];
 
-const STORY_HITBOXES: HitRect[] = [
-  { id: "copy-email", x: 410, y: 748, w: 422, h: 102 },
-  { id: "resume-pdf", x: 864, y: 748, w: 326, h: 102 },
-  { id: "github", x: 1222, y: 748, w: 204, h: 102 },
-  { id: "linkedin", x: 1460, y: 748, w: 212, h: 102 },
-  { id: "back-studio", x: 148, y: 1002, w: 358, h: 76 },
-  { id: "open-work", x: 1558, y: 1002, w: 342, h: 76 },
-];
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  const safeR = Math.max(0, Math.min(r, w / 2 - 1, h / 2 - 1));
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, safeR);
-  ctx.closePath();
-}
-
 function paintMonitorScreen(
   canvas: HTMLCanvasElement,
   {
-    isDark,
-    isStory,
-    hoveredId,
-    copied,
+    screenVariant,
   }: {
-    isDark: boolean;
-    isStory: boolean;
-    hoveredId: HitRegionId | null;
-    copied: boolean;
+    screenVariant: "hero" | "beyond";
   }
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  // Match Studio Room background surface 1:1 for seamless zoom-in handoff
-  ctx.fillStyle = isDark ? "#131210" : "#F5F1EA";
-  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
-
-  const glow = ctx.createRadialGradient(SCREEN_W * 0.25, 0, 30, SCREEN_W * 0.25, 0, 1100);
-  glow.addColorStop(0, isDark ? "rgba(217, 136, 82, 0.08)" : "rgba(255, 255, 255, 0.52)");
-  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
-
-  const inkPrimary = isDark ? "#F2ECE2" : "#171614";
-  const inkMuted = isDark ? "#8D857A" : "#6B645B";
-  const hairline = isDark ? "rgba(242, 236, 226, 0.14)" : "rgba(23, 22, 20, 0.12)";
-  const accentFill = isDark ? "#D98852" : "#9E5225";
-  const accentText = isDark ? "#171614" : "#FAF8F4";
-
-  const sansFont = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
-  const monoFont = '"IBM Plex Mono", ui-monospace, monospace';
-
-  if (isStory) {
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    ctx.fillStyle = inkPrimary;
-    ctx.font = `400 112px ${sansFont}`;
-    ctx.fillText("Let's build a story, together", SCREEN_W / 2, 550);
-
-    const copyBox = STORY_HITBOXES[0];
-    drawRoundedRect(ctx, copyBox.x, copyBox.y, copyBox.w, copyBox.h, 50);
-    ctx.fillStyle = accentFill;
-    ctx.globalAlpha = hoveredId === "copy-email" ? 0.88 : 1;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.font = `600 35px ${sansFont}`;
-    ctx.fillStyle = accentText;
-    ctx.fillText(
-      copied ? "Copied email!" : "Copy Email",
-      copyBox.x + copyBox.w / 2,
-      copyBox.y + copyBox.h / 2 + 1
-    );
-
-    const storySecondary: { box: HitRect; label: string }[] = [
-      { box: STORY_HITBOXES[1], label: "Resume PDF" },
-      { box: STORY_HITBOXES[2], label: "GitHub" },
-      { box: STORY_HITBOXES[3], label: "LinkedIn" },
-    ];
-    for (const item of storySecondary) {
-      drawRoundedRect(ctx, item.box.x, item.box.y, item.box.w, item.box.h, 50);
-      ctx.strokeStyle = hoveredId === item.box.id ? accentFill : hairline;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.font = `500 34px ${sansFont}`;
-      ctx.fillStyle = inkPrimary;
-      ctx.fillText(
-        item.label,
-        item.box.x + item.box.w / 2,
-        item.box.y + item.box.h / 2 + 1
-      );
-    }
-
-    ctx.strokeStyle = hairline;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(148, 940);
-    ctx.lineTo(SCREEN_W - 148, 940);
-    ctx.stroke();
-
-    ctx.font = `500 34px ${monoFont}`;
-    ctx.textAlign = "left";
-    ctx.fillStyle = hoveredId === "back-studio" ? inkPrimary : inkMuted;
-    ctx.fillText("← Back to Studio", 148, 1040);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = hoveredId === "open-work" ? accentFill : inkMuted;
-    ctx.fillText("Reopen Work →", SCREEN_W - 148, 1040);
-    return;
-  }
-
-  // STUDIO DEFAULT VIEW (Dark Retro Terminal Matching PixelToAboutReveal Old-Screen 1:1)
+  // Shared Dark Retro CRT Surface Matching Both Entry Terminal & Life Beyond Veil 1:1
   ctx.fillStyle = "#0E0D0C";
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
@@ -160,8 +54,30 @@ function paintMonitorScreen(
     ctx.fillRect(0, y, SCREEN_W, 2);
   }
 
+  const monoFont = '"IBM Plex Mono", ui-monospace, monospace';
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
+
+  if (screenVariant === "beyond") {
+    ctx.fillStyle = "#F2ECE2";
+    ctx.font = `500 94px ${monoFont}`;
+    ctx.shadowColor = "rgba(242, 236, 226, 0.18)";
+    ctx.shadowBlur = 18;
+    ctx.fillText("LIFE BEYOND", SCREEN_W / 2, 515);
+
+    ctx.fillStyle = "#E59C68";
+    ctx.shadowColor = "rgba(229, 156, 104, 0.35)";
+    ctx.shadowBlur = 24;
+    ctx.fillText("THE SCREEN.", SCREEN_W / 2, 640);
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#ABA397";
+    ctx.font = `400 30px ${monoFont}`;
+    ctx.fillText("SCROLL OR CLICK TO RE-ENTER", SCREEN_W / 2, 815);
+    return;
+  }
+
+  // STUDIO DEFAULT VIEW (Dark Retro Terminal Matching PixelToAboutReveal Old-Screen 1:1)
   ctx.fillStyle = "#F2ECE2";
   ctx.font = `500 84px ${monoFont}`;
   ctx.shadowColor = "rgba(242, 236, 226, 0.18)";
@@ -176,7 +92,7 @@ function paintMonitorScreen(
   ctx.shadowBlur = 0;
 }
 
-function cursorLabelForHit(hit: HitRegionId | null, isStory: boolean): string {
+function cursorLabelForHit(hit: HitRegionId | null): string {
   switch (hit) {
     case "printed-resume":
       return "PRINTED RESUME";
@@ -193,32 +109,37 @@ function cursorLabelForHit(hit: HitRegionId | null, isStory: boolean): string {
     case "back-studio":
       return "BACK TO STUDIO";
     case "open-work":
-      return isStory ? "REOPEN WORK" : "ENTER MONITOR";
     default:
-      return isStory ? "CONTACT" : "ENTER MONITOR";
+      return "ENTER MONITOR";
   }
 }
 
 export function StudioMonitor3D({
   theme,
   activeView,
+  screenVariant = "hero",
+  allowWheelReenter = false,
+  exitProgressRef,
   onEnterWork,
   onSelectView,
 }: {
   theme: StudioTheme;
   activeView: StudioViewId;
+  screenVariant?: "hero" | "beyond";
+  allowWheelReenter?: boolean;
+  exitProgressRef?: MutableRefObject<number>;
   onEnterWork: () => void;
   onSelectView: (view: StudioViewId) => void;
 }) {
   const isDark = theme === "darkroom";
-  const isStory = activeView === "story";
+  const resolvedVariant: "hero" | "beyond" =
+    screenVariant === "beyond" || activeView === "story" ? "beyond" : "hero";
   const aluminumTextures = useMemo(() => createBrushedAluminumPBR(), []);
   const { setCursorLabel } = useStudioCursor();
 
   const [hoveredRegion, setHoveredRegion] = useState<HitRegionId | null>(null);
   const [screenHovered, setScreenHovered] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
+  const wheelTriggeredRef = useRef(false);
 
   const screenMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const screenCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -248,9 +169,6 @@ export function StudioMonitor3D({
       screenTextureRef.current = null;
       screenCanvasRef.current = null;
       disposeTextureSet(aluminumTextures);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
     };
   }, [aluminumTextures]);
 
@@ -259,12 +177,7 @@ export function StudioMonitor3D({
       const canvas = screenCanvasRef.current;
       const texture = screenTextureRef.current;
       if (!canvas || !texture) return;
-      paintMonitorScreen(canvas, {
-        isDark,
-        isStory,
-        hoveredId: hoveredRegion,
-        copied,
-      });
+      paintMonitorScreen(canvas, { screenVariant: resolvedVariant });
       texture.needsUpdate = true;
     };
 
@@ -278,7 +191,7 @@ export function StudioMonitor3D({
     return () => {
       cancelled = true;
     };
-  }, [isDark, isStory, hoveredRegion, copied]);
+  }, [resolvedVariant]);
 
   useEffect(() => {
     document.body.style.cursor = screenHovered ? "pointer" : "";
@@ -287,21 +200,47 @@ export function StudioMonitor3D({
     };
   }, [screenHovered]);
 
-  const hitTestUV = useCallback(
-    (uv?: THREE.Vector2): HitRegionId | null => {
-      if (!uv) return null;
-      const cx = uv.x * SCREEN_W;
-      const cy = (1 - uv.y) * SCREEN_H;
-      const boxes = isStory ? STORY_HITBOXES : STUDIO_HITBOXES;
-      for (const box of boxes) {
-        if (cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h) {
-          return box.id;
-        }
+  // Allow wheel scrolling directly over the hovered 3D monitor (when zoomed out) to fly back inside
+  useEffect(() => {
+    if (!screenHovered || !allowWheelReenter) return;
+    let cooldownId: number | null = null;
+    const onWheel = (e: WheelEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (exitProgressRef && exitProgressRef.current < 0.22) return;
+      const threshold = exitProgressRef ? e.deltaY > 8 : Math.abs(e.deltaY) > 10;
+      if (!threshold) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (wheelTriggeredRef.current) return;
+      wheelTriggeredRef.current = true;
+      onEnterWork();
+      if (cooldownId !== null) window.clearTimeout(cooldownId);
+      cooldownId = window.setTimeout(() => {
+        cooldownId = null;
+        wheelTriggeredRef.current = false;
+      }, 900);
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel, true);
+      if (cooldownId !== null) window.clearTimeout(cooldownId);
+    };
+  }, [allowWheelReenter, exitProgressRef, onEnterWork, screenHovered]);
+
+  const hitTestUV = useCallback((uv?: THREE.Vector2): HitRegionId | null => {
+    if (!uv) return null;
+    const cx = uv.x * SCREEN_W;
+    const cy = (1 - uv.y) * SCREEN_H;
+    for (const box of STUDIO_HITBOXES) {
+      if (cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h) {
+        return box.id;
       }
-      return null;
-    },
-    [isStory]
-  );
+    }
+    return null;
+  }, []);
 
   const triggerResumeDownload = () => {
     const a = document.createElement("a");
@@ -326,16 +265,6 @@ export function StudioMonitor3D({
     }
     if (hit === "back-studio") {
       onSelectView("studio");
-      return;
-    }
-    if (hit === "copy-email") {
-      void navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
-      setCopied(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        copyTimerRef.current = null;
-        setCopied(false);
-      }, 1800);
       return;
     }
     if (hit === "resume-pdf") {
@@ -431,14 +360,14 @@ export function StudioMonitor3D({
             const hit = hitTestUV(e.uv);
             setScreenHovered(true);
             setHoveredRegion(hit);
-            setCursorLabel(cursorLabelForHit(hit, isStory));
+            setCursorLabel(cursorLabelForHit(hit));
           }}
           onPointerMove={(e) => {
             e.stopPropagation();
             const hit = hitTestUV(e.uv);
             if (hit !== hoveredRegion) {
               setHoveredRegion(hit);
-              setCursorLabel(cursorLabelForHit(hit, isStory));
+              setCursorLabel(cursorLabelForHit(hit));
             }
           }}
           onPointerOut={() => {

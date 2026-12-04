@@ -416,10 +416,10 @@ function LeftOrbitalScreenMesh({
 
     const d = index - smoothFloatRef.current;
     const absD = Math.abs(d);
-    const theta = d * 0.72;
+    const theta = d * 0.66;
 
     const x = -2.02 - (1 - Math.cos(theta)) * 1.05;
-    const y = Math.sin(theta) * 2.48;
+    const y = Math.sin(theta) * 2.15;
     const z = -absD * 0.42;
     const scale = Math.max(0.66, 1 - absD * 0.22);
     const focus = Math.max(0, 1 - absD * 1.15);
@@ -547,10 +547,10 @@ function RightOrbitalEmblemMesh({
 
     const d = index - smoothFloatRef.current;
     const absD = Math.abs(d);
-    const theta = d * 0.72;
+    const theta = d * 0.66;
 
     const x = 1.36 + (1 - Math.cos(theta)) * 2.95;
-    const y = Math.sin(theta) * 2.52;
+    const y = Math.sin(theta) * 2.18;
     const z = -absD * 0.45;
     const scale = Math.max(0.64, 1 - absD * 0.22);
     const opacity = Math.max(0, 1 - Math.max(0, absD - 0.85) * 1.15);
@@ -646,7 +646,16 @@ export function OrbitalStage3D({
   const isDark = theme === "darkroom";
 
   return (
-    <div ref={wrapRef} className="absolute inset-0 z-10">
+    <div
+      ref={wrapRef}
+      className="absolute inset-0 z-10"
+      style={{
+        WebkitMaskImage:
+          "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
+        maskImage:
+          "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
+      }}
+    >
       <Canvas
         frameloop={inView ? "always" : "demand"}
         dpr={[1, 1.75]}

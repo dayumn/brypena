@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { StudioTheme } from "./StudioThemeProvider";
 
 export function DeviceNav({
@@ -27,7 +26,7 @@ export function DeviceNav({
     <div aria-hidden={!visible}>
       {/* Main floating chrome row */}
       <header
-        className={`fixed top-4 left-0 right-0 z-40 flex items-center justify-between px-4 sm:px-6 pointer-events-none transition-all duration-300 ${
+        className={`fixed top-5 left-0 right-0 z-40 flex items-center justify-between px-5 sm:px-7 pointer-events-none transition-[opacity,transform] duration-200 ${
           visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-3"
         }`}
       >
@@ -39,10 +38,10 @@ export function DeviceNav({
             tabIndex={tabIndex}
             data-cursor="TOP"
             aria-label="Scroll to top"
-            className="inline-flex items-center overflow-hidden rounded-md border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] font-mono-archival text-[11px] font-semibold text-[var(--ink-primary)] backdrop-blur-md shadow-[var(--shadow-contact)] transition hover:border-[var(--accent-brand)]"
+            className="inline-flex items-center overflow-hidden rounded-lg border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] font-mono-archival text-xs font-semibold text-[var(--ink-primary)] backdrop-blur-md shadow-[var(--shadow-contact)] transition hover:border-[var(--accent-brand)]"
           >
-            <span className="px-1.5 py-1 sm:px-2">B</span>
-            <span className="border-l border-[var(--border-paper-edge)] px-1.5 py-1 text-[var(--accent-ink)] sm:px-2">
+            <span className="px-2 py-1.5 sm:px-2.5">B</span>
+            <span className="border-l border-[var(--border-paper-edge)] px-2 py-1.5 text-[var(--accent-ink)] sm:px-2.5">
               P
             </span>
           </button>
@@ -51,13 +50,13 @@ export function DeviceNav({
         {/* Center: Floating device dock */}
         <nav
           aria-label="Primary navigation"
-          className={`${interactiveClass} flex items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-1 shadow-[var(--shadow-resting)] backdrop-blur-md`}
+          className={`${interactiveClass} flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-1.5 shadow-[var(--shadow-resting)] backdrop-blur-md`}
         >
           <button
             type="button"
             onClick={() => onScrollToSection("about-stage")}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
             About
           </button>
@@ -65,30 +64,23 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("work-showcase")}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
             Work
           </button>
           <button
             type="button"
-            onClick={() => onScrollToSection("craft-lab")}
+            onClick={() => onScrollToSection("contact-stage")}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
-            Craft
+            Contact
           </button>
-          <Link
-            href="/resume"
-            tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-2.5 sm:text-xs"
-          >
-            Resume
-          </Link>
           <button
             type="button"
             onClick={onEnterBeyond}
             tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-[var(--accent-ink)] transition hover:bg-[var(--accent-soft)] sm:px-2.5 sm:text-xs"
+            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--accent-ink)] transition hover:bg-[var(--accent-soft)] sm:px-3.5 sm:text-[13px]"
           >
             Beyond ↗
           </button>
@@ -97,7 +89,7 @@ export function DeviceNav({
             onClick={onOpenPalette}
             tabIndex={tabIndex}
             aria-label="Open command palette"
-            className="ml-1 border-l border-[var(--border-hairline)] py-1 pl-2.5 pr-2 font-mono-archival text-[11px] text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
+            className="ml-1.5 border-l border-[var(--border-hairline)] py-1.5 pl-3 pr-2.5 font-mono-archival text-xs text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
           >
             ⌘K
           </button>
@@ -112,19 +104,19 @@ export function DeviceNav({
             data-cursor="LIGHT"
             aria-label={`Toggle studio lighting (${theme === "daylight" ? "switch to darkroom" : "switch to daylight"})`}
             aria-pressed={theme === "darkroom"}
-            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-1 backdrop-blur-md shadow-[var(--shadow-contact)] transition hover:border-[var(--accent-brand)]"
+            className="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-1.5 backdrop-blur-md shadow-[var(--shadow-contact)] transition hover:border-[var(--accent-brand)]"
           >
             <span
               aria-hidden="true"
-              className={`flex h-6 w-6 items-center justify-center rounded-md transition ${
+              className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
                 theme === "daylight"
                   ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                   : "text-[var(--ink-muted)]"
               }`}
             >
               <svg
-                width="13"
-                height="13"
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -145,15 +137,15 @@ export function DeviceNav({
             </span>
             <span
               aria-hidden="true"
-              className={`flex h-6 w-6 items-center justify-center rounded-md transition ${
+              className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
                 theme === "darkroom"
                   ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                   : "text-[var(--ink-muted)]"
               }`}
             >
               <svg
-                width="13"
-                height="13"
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"

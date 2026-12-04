@@ -78,10 +78,12 @@ function drawPixelDissolveBand(
 export function PixelToAboutReveal({
   onScrollToWork,
   onEnterBeyond,
+  onRevealChange,
   initialHidden = false,
 }: {
   onScrollToWork: () => void;
   onEnterBeyond: () => void;
+  onRevealChange?: (revealed: boolean) => void;
   initialHidden?: boolean;
 }) {
   const { theme } = useStudioTheme();
@@ -91,9 +93,17 @@ export function PixelToAboutReveal({
   const oldLayerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const progressRef = useRef(initialHidden ? 1 : 0);
+  const lastRevealedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const emitReveal = (revealed: boolean) => {
+      if (lastRevealedRef.current !== revealed) {
+        lastRevealedRef.current = revealed;
+        onRevealChange?.(revealed);
+      }
+    };
 
     const hideCurtain = () => {
       if (oldLayerRef.current) {
@@ -123,6 +133,7 @@ export function PixelToAboutReveal({
     const sync = () => {
       if (initialHidden || mqReduced.matches) {
         hideCurtain();
+        emitReveal(true);
         return;
       }
       const runway = runwayRef.current;
@@ -143,30 +154,43 @@ export function PixelToAboutReveal({
 
       canvas.style.opacity = p >= 0.99 ? "0" : "1";
       drawPixelDissolveBand(canvas, p, isDark);
+
+      emitReveal(p >= 0.58);
     };
 
     resizeCanvas();
-    sync();
+    const initRaf = requestAnimationFrame(sync);
 
-    if (initialHidden) return;
+    if (initialHidden) {
+      return () => {
+        cancelAnimationFrame(initRaf);
+      };
+    }
 
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", resizeCanvas);
     mqReduced.addEventListener("change", sync);
     return () => {
+      cancelAnimationFrame(initRaf);
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", resizeCanvas);
       mqReduced.removeEventListener("change", sync);
     };
-  }, [initialHidden, isDark]);
+  }, [initialHidden, isDark, onRevealChange]);
 
   return (
     <section
       ref={runwayRef}
       aria-label="Design philosophy and studio introduction"
-      className="relative h-[185vh] w-full"
+      className={initialHidden ? "relative min-h-dvh w-full" : "relative h-[185vh] w-full"}
     >
-      <div className="sticky top-0 h-dvh w-full overflow-hidden">
+      <div
+        className={
+          initialHidden
+            ? "relative min-h-dvh w-full"
+            : "sticky top-0 h-dvh w-full overflow-hidden"
+        }
+      >
         {/* Bottom Reality Layer */}
         <AboutStage onScrollToWork={onScrollToWork} onEnterBeyond={onEnterBeyond} />
 

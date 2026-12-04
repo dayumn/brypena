@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Lenis from "lenis";
+import { Check, Copy, FileDown, Mail, Phone } from "lucide-react";
 import { DeviceNav } from "@/components/studio/DeviceNav";
 import { CommandPalette } from "@/components/studio/CommandPalette";
 import { PixelToAboutReveal } from "@/components/studio/PixelToAboutReveal";
@@ -66,12 +67,13 @@ export default function HomePage() {
   const [beyondView, setBeyondView] = useState<StudioViewId>("studio");
   const [enteringScreen, setEnteringScreen] = useState(false);
   const [insideDevice, setInsideDevice] = useState(false);
+  const [aboutRevealed, setAboutRevealed] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(false);
   const [inExitStage, setInExitStage] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
   const zoomRunwayRef = useRef<HTMLDivElement>(null);
   const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
@@ -247,6 +249,9 @@ export default function HomePage() {
       } else if (hash === "#craft-lab") {
         const target = document.getElementById("craft-lab");
         if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
+      } else if (hash === "#contact-stage") {
+        const target = document.getElementById("contact-stage");
+        if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
       }
       if (targetY !== null) {
         lenis.scrollTo(targetY, { immediate: true });
@@ -270,6 +275,23 @@ export default function HomePage() {
       lenisRef.current = null;
     };
   }, [isMounted, mode, syncFlowZoom]);
+
+  // Stop Lenis smooth scroll & lock viewport scrolling whenever any modal/reader/palette is open
+  const anyModalOpen = Boolean(inspectTarget || paletteOpen || openCaseStudySlug);
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    lenisRef.current?.stop();
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      lenisRef.current?.start();
+    };
+  }, [anyModalOpen]);
 
   const scrollToY = useCallback((top: number, duration = 0.95) => {
     if (lenisRef.current) {
@@ -311,8 +333,9 @@ export default function HomePage() {
     [setCursorLabel]
   );
 
-  const returnToFlowScreen = useCallback(() => {
+  const reenterMonitorLoop = useCallback(() => {
     setCursorLabel(null);
+    setInspectTarget(null);
     if (!use3D) {
       setMode("flow");
       return;
@@ -322,12 +345,28 @@ export default function HomePage() {
     enterTimerRef.current = window.setTimeout(() => {
       enterTimerRef.current = null;
       setEnteringScreen(false);
+      exitProgressRef.current = 0;
+      setInExitStage(false);
+      setAboutRevealed(false);
       setMode("flow");
       requestAnimationFrame(() => {
-        scrollToSection("about-stage");
+        const w = pixelRevealWrapperRef.current;
+        const targetY = w
+          ? w.getBoundingClientRect().top + window.scrollY
+          : 0;
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(targetY, { immediate: true });
+        } else {
+          window.scrollTo(0, targetY);
+        }
+        requestAnimationFrame(syncFlowZoom);
       });
-    }, 460);
-  }, [scrollToSection, setCursorLabel, use3D]);
+    }, 440);
+  }, [setCursorLabel, syncFlowZoom, use3D]);
+
+  const returnToFlowScreen = useCallback(() => {
+    reenterMonitorLoop();
+  }, [reenterMonitorLoop]);
 
   useEffect(() => {
     if (mode !== "beyond") return;
@@ -343,15 +382,19 @@ export default function HomePage() {
     toggleTheme();
   }, [playFoley, toggleTheme]);
 
-  const handleCopyEmail = useCallback(async () => {
-    await navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
-    setCopied(true);
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => {
-      copyTimerRef.current = null;
-      setCopied(false);
-    }, 1800);
-  }, []);
+  const handleCopyContact = useCallback(
+    async (field: "email" | "phone", value: string) => {
+      playFoley("paper");
+      await navigator.clipboard?.writeText(value).catch(() => undefined);
+      setCopiedField(field);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedField(null);
+      }, 2000);
+    },
+    [playFoley]
+  );
 
   if (!isMounted) {
     return <div className="min-h-screen w-full bg-[var(--bg-wall)]" />;
@@ -394,6 +437,8 @@ export default function HomePage() {
         <StudioCanvas
           mode="beyond"
           activeView={beyondView}
+          screenVariant="beyond"
+          allowWheelReenter
           enteringScreen={enteringScreen}
           startFromScreen={true}
           onEnterScreen={returnToFlowScreen}
@@ -439,21 +484,26 @@ export default function HomePage() {
         <StudioCanvas
           mode="flow"
           activeView={inExitStage ? "story" : "studio"}
+          screenVariant={inExitStage ? "beyond" : "hero"}
+          allowWheelReenter={inExitStage}
           zoomProgressRef={zoomProgressRef}
           exitProgressRef={exitProgressRef}
-          enteringScreen={false}
+          enteringScreen={enteringScreen}
           startFromScreen={false}
           paused={canvasPaused}
-          onEnterScreen={() => scrollToSection(inExitStage ? "work-showcase" : "about-stage")}
+          onEnterScreen={() => {
+            if (inExitStage) reenterMonitorLoop();
+            else scrollToSection("about-stage");
+          }}
           onSelectView={(view) => enterBeyond(view)}
           onInspectObject={setInspectTarget}
           fallback={null}
         />
       )}
 
-      {/* Inside-Device Floating Header & Cmd+K Palette */}
+      {/* Inside-Device Floating Header & Cmd+K Palette (Hidden during Black Hero & Studio Exit) */}
       <DeviceNav
-        visible={!use3D || insideDevice}
+        visible={(!use3D || (insideDevice && aboutRevealed)) && !inExitStage}
         theme={theme}
         onScrollTop={() => scrollToY(0, 1.1)}
         onScrollToSection={scrollToSection}
@@ -517,20 +567,21 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Inside-the-Screen Content Container (Opaque wall background, hidden until 3D camera docks) */}
+      {/* Inside-the-Screen Content Container (Unified studio-grid-bg canvas, hidden until 3D camera docks) */}
       <div
         ref={insideContainerRef}
-        className="relative z-20 bg-[var(--bg-wall)]"
+        className="studio-grid-bg relative z-20 bg-[var(--bg-wall)]"
         style={
           use3D
             ? { opacity: 0, visibility: "hidden", pointerEvents: "none" }
             : undefined
         }
       >
-        {/* 1. Black Retro Screen -> Blocky Pixel-Wave Dissolve Directly Into Carter-Style About Me */}
+        {/* 1. Black Retro Screen -> Blocky Pixel-Wave Dissolve Directly Into About Me */}
         <div ref={pixelRevealWrapperRef} id="about-stage">
           <PixelToAboutReveal
             initialHidden={!use3D}
+            onRevealChange={setAboutRevealed}
             onScrollToWork={() => scrollToSection("work-showcase")}
             onEnterBeyond={() => enterBeyond("studio")}
           />
@@ -545,13 +596,18 @@ export default function HomePage() {
         </section>
 
         {/* 3. Craft & Engineering Index */}
-        <section id="craft-lab" className="bg-[var(--bg-wall)] px-6 py-24 sm:px-12">
+        <section id="craft-lab" className="px-6 py-24 sm:px-12">
           <CraftIndex />
         </section>
 
-        {/* 4. Architectural Sign-Off + Life Beyond the Screen Entry */}
-        <footer className="studio-grid-bg border-t border-[var(--border-hairline)] bg-[var(--bg-wall)] px-6 py-24 sm:px-12">
+        {/* 4. Architectural Sign-Off & Direct Contact + Life Beyond the Screen Entry */}
+        <footer
+          id="contact-stage"
+          className="flex min-h-dvh items-center justify-center px-6 py-24 sm:px-12"
+        >
           <div className="mx-auto max-w-4xl text-center">
+            <div aria-hidden="true" className="mx-auto mb-14 h-px w-24 bg-[var(--border-hairline)]" />
+
             <h2
               className="font-light tracking-[-0.03em] text-[var(--ink-primary)]"
               style={{ fontSize: "clamp(2rem, 4.5vw, 3.6rem)", lineHeight: 1.08 }}
@@ -559,20 +615,133 @@ export default function HomePage() {
               Let&apos;s build a story, together
             </h2>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs font-medium">
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                className="rounded-full bg-[#9E5225] px-5 py-2.5 text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
+            <p className="mt-4 text-sm text-[var(--ink-secondary)]">
+              Click either card to copy in one click, or reach out directly.
+            </p>
+
+            {/* One-Click Copy Direct Contact Cards */}
+            <div className="mx-auto mt-9 grid max-w-2xl gap-3.5 text-left sm:grid-cols-2">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => handleCopyContact("email", publicResume.email)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void handleCopyContact("email", publicResume.email);
+                  }
+                }}
+                aria-label={`Copy email ${publicResume.email}`}
+                className={`group relative flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 shadow-[var(--shadow-resting)] transition ${
+                  copiedField === "email"
+                    ? "border-[var(--accent-brand)] bg-[var(--accent-soft)]"
+                    : "border-[var(--border-paper-edge)] bg-[var(--surface-popover)] hover:border-[var(--accent-brand)]"
+                }`}
               >
-                {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
-              </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                    <span>Email</span>
+                    <span className="text-[var(--accent-ink)]" aria-live="polite">
+                      {copiedField === "email" ? "• Copied ✓" : "• Click to copy"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 truncate text-sm font-medium text-[var(--ink-primary)] sm:text-[15px]">
+                    {publicResume.email}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                      copiedField === "email"
+                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-[#FAF8F4]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] group-hover:text-[var(--accent-ink)]"
+                    }`}
+                  >
+                    {copiedField === "email" ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </span>
+                  <a
+                    href={`mailto:${publicResume.email}`}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Compose email to ${publicResume.email}`}
+                    data-cursor="OPEN MAIL"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                  >
+                    <Mail className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => handleCopyContact("phone", "09272794988")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    void handleCopyContact("phone", "09272794988");
+                  }
+                }}
+                aria-label="Copy phone number 09272794988"
+                className={`group relative flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 shadow-[var(--shadow-resting)] transition ${
+                  copiedField === "phone"
+                    ? "border-[var(--accent-brand)] bg-[var(--accent-soft)]"
+                    : "border-[var(--border-paper-edge)] bg-[var(--surface-popover)] hover:border-[var(--accent-brand)]"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+                    <span>Mobile</span>
+                    <span className="text-[var(--accent-ink)]" aria-live="polite">
+                      {copiedField === "phone" ? "• Copied ✓" : "• Click to copy"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono-archival text-sm font-medium tracking-[0.02em] text-[var(--ink-primary)] sm:text-[15px]">
+                    0927 279 4988
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+                      copiedField === "phone"
+                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-[#FAF8F4]"
+                        : "border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] group-hover:text-[var(--accent-ink)]"
+                    }`}
+                  >
+                    {copiedField === "phone" ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </span>
+                  <a
+                    href="tel:+639272794988"
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label="Call 09272794988"
+                    data-cursor="CALL"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                  >
+                    <Phone className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 text-xs font-medium">
               <a
                 href={publicResume.pdfPath}
                 download
-                className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2 text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)]"
               >
-                Resume PDF
+                <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resume PDF</span>
               </a>
               {publicResume.links.map((link) => (
                 <a
@@ -580,14 +749,14 @@ export default function HomePage() {
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2 text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
                 >
                   {link.label}
                 </a>
               ))}
             </div>
 
-            <div className="mt-12 border-t border-[var(--border-hairline)] pt-10">
+            <div className="mt-10 pt-4">
               <button
                 type="button"
                 onClick={() => enterBeyond("studio")}
@@ -606,7 +775,7 @@ export default function HomePage() {
           <div
             ref={exitVeilRef}
             aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center bg-[#0E0D0C] px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)]"
+            className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center bg-[#0E0D0C] px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)] sm:px-12"
             style={{
               opacity: 0,
               visibility: "hidden",
@@ -617,15 +786,24 @@ export default function HomePage() {
                 "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             }}
           >
-            <div className="space-y-4">
-              <span className="mx-auto block h-2 w-2 rounded-full bg-[#D98852]" />
+            <div className="text-center">
               <p
-                className="font-mono-archival text-xs uppercase tracking-[0.22em] text-[#F2ECE2] sm:text-sm"
-                style={{ textShadow: "0 0 18px rgba(242, 236, 226, 0.16)" }}
+                className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
+                style={{
+                  fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
+                  lineHeight: 1.24,
+                  textShadow: "0 0 18px rgba(242, 236, 226, 0.14)",
+                }}
               >
-                LIFE BEYOND THE SCREEN
+                <span className="block">LIFE BEYOND</span>
+                <span
+                  className="mt-1 block text-[#E59C68]"
+                  style={{ textShadow: "0 0 22px rgba(229, 156, 104, 0.35)" }}
+                >
+                  THE SCREEN.
+                </span>
               </p>
-              <p className="font-mono-archival text-[10px] uppercase tracking-[0.18em] text-[#ABA397]">
+              <p className="mt-5 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[#ABA397]">
                 Keep scrolling to explore the studio ↓
               </p>
             </div>

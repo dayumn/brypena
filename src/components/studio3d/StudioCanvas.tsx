@@ -35,6 +35,8 @@ class CanvasErrorBoundary extends Component<
 export function StudioCanvas({
   mode = "beyond",
   activeView,
+  screenVariant = "hero",
+  allowWheelReenter = false,
   zoomProgressRef,
   exitProgressRef,
   enteringScreen,
@@ -47,6 +49,8 @@ export function StudioCanvas({
 }: {
   mode?: "flow" | "beyond";
   activeView: StudioViewId;
+  screenVariant?: "hero" | "beyond";
+  allowWheelReenter?: boolean;
   zoomProgressRef?: MutableRefObject<number>;
   exitProgressRef?: MutableRefObject<number>;
   enteringScreen: boolean;
@@ -128,6 +132,9 @@ export function StudioCanvas({
           <StudioMonitor3D
             theme={theme}
             activeView={activeView}
+            screenVariant={screenVariant}
+            allowWheelReenter={allowWheelReenter}
+            exitProgressRef={exitProgressRef}
             onEnterWork={onEnterScreen}
             onSelectView={onSelectView}
           />

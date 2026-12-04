@@ -61,6 +61,16 @@ function CommandPaletteDialog({
         },
       },
       {
+        id: "section-contact",
+        group: "Navigate",
+        label: "Contact",
+        keywords: "contact email phone call copy story",
+        run: () => {
+          onClose();
+          onScrollToSection("contact-stage");
+        },
+      },
+      {
         id: "section-craft",
         group: "Navigate",
         label: "More Builds",
@@ -126,6 +136,17 @@ function CommandPaletteDialog({
         keywords: `email contact copy ${publicResume.email}`,
         run: () => {
           navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
+          onClose();
+        },
+      },
+      {
+        id: "action-phone",
+        group: "Actions",
+        label: "Copy Phone (0927 279 4988)",
+        meta: "Copy",
+        keywords: "phone mobile number call sms copy 09272794988",
+        run: () => {
+          navigator.clipboard?.writeText("09272794988").catch(() => undefined);
           onClose();
         },
       },
@@ -210,6 +231,8 @@ function CommandPaletteDialog({
 
   return (
     <div
+      data-lenis-prevent
+      onWheel={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -264,7 +287,9 @@ function CommandPaletteDialog({
         <div
           role="listbox"
           aria-label="Available commands"
-          className="max-h-[54vh] overflow-y-auto p-2"
+          data-lenis-prevent
+          onWheel={(e) => e.stopPropagation()}
+          className="max-h-[54vh] overflow-y-auto overscroll-contain p-2"
         >
           {groupedItems.length === 0 ? (
             <div className="px-3 py-8 text-center font-mono-archival text-xs text-[var(--ink-muted)]">

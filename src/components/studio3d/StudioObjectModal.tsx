@@ -56,14 +56,16 @@ export function StudioObjectModal({
       role="dialog"
       aria-modal="true"
       aria-label="Inspect studio object"
+      data-lenis-prevent
+      onWheel={(e) => e.stopPropagation()}
       onClick={onClose}
       className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0E0D0C]/75 p-4 backdrop-blur-sm sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[88dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] p-6 text-[var(--ink-primary)] shadow-[var(--shadow-lifted)] sm:p-8"
+        className="relative flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] text-[var(--ink-primary)] shadow-[var(--shadow-lifted)]"
       >
-        <div className="mb-5 flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-3">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--border-hairline)] px-6 py-4 sm:px-8">
           <span className="font-mono-archival text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
             {target.kind === "cluster" && cluster
               ? cluster.org
@@ -85,6 +87,12 @@ export function StudioObjectModal({
             Close (Esc)
           </button>
         </div>
+
+        <div
+          data-lenis-prevent
+          onWheel={(e) => e.stopPropagation()}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6 sm:px-8"
+        >
 
         {target.kind === "cluster" && cluster && (
           <div className="space-y-6">
@@ -154,6 +162,7 @@ export function StudioObjectModal({
         {target.kind === "books" && <BookStack />}
 
         {target.kind === "cassette" && <CassettePlayer />}
+        </div>
       </div>
     </div>
   );

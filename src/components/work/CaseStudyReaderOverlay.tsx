@@ -101,6 +101,8 @@ export function CaseStudyReaderOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={`${project.title} reader`}
+      data-lenis-prevent
+      onWheel={(e) => e.stopPropagation()}
       onClick={triggerClose}
       className={`fixed inset-0 z-[75] flex items-center justify-center bg-[#0E0D0C]/72 p-2 backdrop-blur-md transition-opacity duration-200 sm:p-5 ${
         closing ? "opacity-0" : "opacity-100"
@@ -199,6 +201,7 @@ export function CaseStudyReaderOverlay({
         <div
           ref={scrollPaneRef}
           data-lenis-prevent
+          onWheel={(e) => e.stopPropagation()}
           onScroll={(e) => {
             const el = e.currentTarget;
             const max = Math.max(1, el.scrollHeight - el.clientHeight);
