@@ -125,6 +125,20 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const onScrollSyncLabel = () => {
+      if (!hasPointerRef.current) return;
+      const elAtPoint = document.elementFromPoint(
+        targetRef.current.x,
+        targetRef.current.y
+      ) as HTMLElement | null;
+      const cursorEl = elAtPoint?.closest?.("[data-cursor]") as HTMLElement | null;
+      const nextDom = cursorEl?.dataset.cursor ?? null;
+      if (nextDom !== domLabelRef.current) {
+        domLabelRef.current = nextDom;
+        syncLabel();
+      }
+    };
+
     const onPointerLeaveWindow = () => {
       hasPointerRef.current = false;
       domLabelRef.current = null;
@@ -134,10 +148,12 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("scroll", onScrollSyncLabel, { passive: true });
     document.addEventListener("mouseleave", onPointerLeaveWindow);
 
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", onScrollSyncLabel);
       document.removeEventListener("mouseleave", onPointerLeaveWindow);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };

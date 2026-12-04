@@ -1,19 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import type { StudioTheme } from "./StudioThemeProvider";
-
-const manilaFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: "Asia/Manila",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
-function formatManilaTime(): string {
-  return manilaFormatter.format(new Date());
-}
 
 export function DeviceNav({
   visible,
@@ -32,39 +20,14 @@ export function DeviceNav({
   onOpenPalette: () => void;
   onToggleLamp: () => void;
 }) {
-  const [manilaTime, setManilaTime] = useState<string>(() => formatManilaTime());
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      setManilaTime(formatManilaTime());
-    }, 30_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
-
   const interactiveClass = visible ? "pointer-events-auto" : "pointer-events-none";
   const tabIndex = visible ? undefined : -1;
 
   return (
     <div aria-hidden={!visible}>
-      {/* Subtle top telemetry bar */}
-      <div
-        className={`fixed top-0 left-0 right-0 z-40 hidden md:flex items-center justify-between px-5 py-1.5 font-mono-archival text-[9px] uppercase tracking-[0.12em] text-[var(--ink-muted)] pointer-events-none transition-opacity duration-300 ${
-          visible ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <span suppressHydrationWarning>PH :: {manilaTime} PHT</span>
-          <span aria-hidden="true">·</span>
-          <span>LOS BAÑOS</span>
-          <span aria-hidden="true">·</span>
-          <span>BS CS &apos;27</span>
-        </div>
-        <div>OPEN :: SWE &amp; PRODUCT DESIGN</div>
-      </div>
-
       {/* Main floating chrome row */}
       <header
-        className={`fixed top-6 left-0 right-0 z-40 flex items-center justify-between px-4 sm:px-6 pointer-events-none transition-all duration-300 ${
+        className={`fixed top-4 left-0 right-0 z-40 flex items-center justify-between px-4 sm:px-6 pointer-events-none transition-all duration-300 ${
           visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-3"
         }`}
       >

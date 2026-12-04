@@ -63,6 +63,7 @@ export default function HomePage() {
   const [beyondView, setBeyondView] = useState<StudioViewId>("studio");
   const [enteringScreen, setEnteringScreen] = useState(false);
   const [insideDevice, setInsideDevice] = useState(false);
+  const [canvasPaused, setCanvasPaused] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -103,6 +104,7 @@ export default function HomePage() {
         insideContainerRef.current.style.pointerEvents = "auto";
       }
       setInsideDevice(true);
+      setCanvasPaused(true);
       return;
     }
 
@@ -112,10 +114,10 @@ export default function HomePage() {
     if (!runway || !insideEl) return;
 
     const rect = runway.getBoundingClientRect();
-    // 0 -> 0.36 of runway stays zoomed out at 3D Desk; 0.36 -> 1.00 scrubs camera smoothly into monitor
+    // Keep y = 0 zoomed out at full 3D Studio Desk, then smoothly zoom into the monitor
     const total = Math.max(1, rect.height);
     const raw = clamp01(-rect.top / total);
-    const zp = clamp01((raw - 0.36) / 0.64);
+    const zp = clamp01((raw - 0.06) / 0.88);
     zoomProgressRef.current = zp;
 
     const docked = rect.bottom <= 2;
@@ -132,6 +134,9 @@ export default function HomePage() {
 
     const isIn = docked || zp >= 0.92;
     setInsideDevice((prev) => (prev === isIn ? prev : isIn));
+
+    const shouldPauseCanvas = rect.bottom <= -40;
+    setCanvasPaused((prev) => (prev === shouldPauseCanvas ? prev : shouldPauseCanvas));
   }, [use3D]);
 
   // Wire smooth Lenis scroll in flow mode
@@ -156,24 +161,36 @@ export default function HomePage() {
     window.addEventListener("scroll", syncFlowZoom, { passive: true });
     window.addEventListener("resize", syncFlowZoom);
 
-    // Handle deep links back from /work/[slug]
-    const hash = window.location.hash;
-    if (hash === "#act-work" || hash === "#work-showcase") {
-      const target = document.getElementById("work-showcase");
-      if (target) {
-        window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
+    const syncHashPosition = () => {
+      const hash = window.location.hash;
+      let targetY: number | null = null;
+      if (hash === "#act-work" || hash === "#work-showcase") {
+        const target = document.getElementById("work-showcase");
+        if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
+      } else if (hash === "#about-stage" && pixelRevealWrapperRef.current) {
+        const w = pixelRevealWrapperRef.current;
+        const docTop = w.getBoundingClientRect().top + window.scrollY;
+        targetY = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
+      } else if (hash === "#craft-lab") {
+        const target = document.getElementById("craft-lab");
+        if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
       }
-    } else if (hash === "#about-stage" && pixelRevealWrapperRef.current) {
-      const w = pixelRevealWrapperRef.current;
-      const targetY = w.offsetTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
-      window.scrollTo(0, targetY);
-    }
+      if (targetY !== null) {
+        lenis.scrollTo(targetY, { immediate: true });
+        requestAnimationFrame(syncFlowZoom);
+      }
+    };
+
+    // Handle initial deep link (e.g. from /work/[slug]) and subsequent hash changes
+    syncHashPosition();
+    window.addEventListener("hashchange", syncHashPosition);
 
     const initRaf = requestAnimationFrame(syncFlowZoom);
 
     return () => {
       cancelAnimationFrame(initRaf);
       cancelAnimationFrame(rafId);
+      window.removeEventListener("hashchange", syncHashPosition);
       window.removeEventListener("scroll", syncFlowZoom);
       window.removeEventListener("resize", syncFlowZoom);
       lenis.destroy();
@@ -193,9 +210,10 @@ export default function HomePage() {
     (id: string) => {
       if (id === "about-stage" && pixelRevealWrapperRef.current) {
         const w = pixelRevealWrapperRef.current;
+        const docTop = w.getBoundingClientRect().top + window.scrollY;
         const targetY = use3D
-          ? w.offsetTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94
-          : w.offsetTop;
+          ? docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94
+          : docTop;
         scrollToY(targetY, 1.0);
         return;
       }
@@ -349,6 +367,7 @@ export default function HomePage() {
           zoomProgressRef={zoomProgressRef}
           enteringScreen={false}
           startFromScreen={false}
+          paused={canvasPaused}
           onEnterScreen={() => scrollToSection("about-stage")}
           onSelectView={(view) => enterBeyond(view)}
           fallback={null}
@@ -379,7 +398,7 @@ export default function HomePage() {
         <div
           ref={zoomRunwayRef}
           aria-hidden="true"
-          className="pointer-events-none relative z-10 h-[175vh] w-full"
+          className="pointer-events-none relative z-10 h-[145vh] w-full"
         />
       )}
 
@@ -388,7 +407,7 @@ export default function HomePage() {
         <div
           ref={retroBridgeRef}
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-15 bg-[#0E0D0C]"
+          className="pointer-events-none fixed inset-0 z-[15] bg-[#0E0D0C]"
           style={{
             opacity: 0,
             visibility: "hidden",
@@ -396,11 +415,8 @@ export default function HomePage() {
               "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
           }}
         >
-          <div className="mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-6 pb-12 pt-24 sm:px-12 sm:pt-28">
-            <div className="flex flex-wrap items-center justify-between gap-4 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#9A9185] sm:text-[11px]">
-              <span>LOS BAÑOS · PH · SYSTEMS · INTERFACES · AI · BS CS &apos;27</span>
-            </div>
-            <div className="my-auto text-center">
+          <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
+            <div className="text-center">
               <p
                 className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
                 style={{
@@ -419,18 +435,14 @@ export default function HomePage() {
                 </span>
               </p>
             </div>
-            <div className="flex items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#7A7268] sm:text-[11px]">
-              <span>SCROLL TO DISSOLVE ↓</span>
-              <span>SOFTWARE · HCI · APPLIED AI</span>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Inside-the-Screen Content Container (Hides cleanly until 3D camera docks edge-to-edge) */}
+      {/* Inside-the-Screen Content Container (Opaque wall background, hidden until 3D camera docks) */}
       <div
         ref={insideContainerRef}
-        className="relative z-20"
+        className="relative z-20 bg-[var(--bg-wall)]"
         style={
           use3D
             ? { opacity: 0, visibility: "hidden", pointerEvents: "none" }
@@ -448,22 +460,19 @@ export default function HomePage() {
 
         {/* 2. True Continuous Scroll-Driven Orbital Work Showcase (Stack & Methods Parallel Beside Logo) */}
         <section id="work-showcase" aria-label="Selected Flagship Work">
-          <OrbitalWorkShowcase />
+          <OrbitalWorkShowcase onScrollToY={scrollToY} />
         </section>
 
         {/* 3. Craft & Engineering Index */}
-        <section id="craft-lab" className="px-6 py-24 sm:px-12">
+        <section id="craft-lab" className="bg-[var(--bg-wall)] px-6 py-24 sm:px-12">
           <CraftIndex />
         </section>
 
         {/* 4. Architectural Sign-Off + Life Beyond the Screen Entry */}
-        <footer className="studio-grid-bg border-t border-[var(--border-hairline)] px-6 py-24 sm:px-12">
+        <footer className="studio-grid-bg border-t border-[var(--border-hairline)] bg-[var(--bg-wall)] px-6 py-24 sm:px-12">
           <div className="mx-auto max-w-4xl text-center">
-            <p className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-              Bryant Peña · Los Baños
-            </p>
             <h2
-              className="mt-4 font-light tracking-[-0.03em] text-[var(--ink-primary)]"
+              className="font-light tracking-[-0.03em] text-[var(--ink-primary)]"
               style={{ fontSize: "clamp(2rem, 4.5vw, 3.6rem)", lineHeight: 1.08 }}
             >
               Let&apos;s build a story, together

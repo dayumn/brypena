@@ -188,30 +188,21 @@ export function AboutStage({
             {/* Left: Perforated Postage Stamp Frame */}
             <div className="relative mx-auto w-full max-w-[260px] sm:max-w-none">
               <div className="relative rounded-sm border-2 border-dashed border-[var(--border-paper-edge)] bg-[var(--surface-photo-matte)] p-2.5 shadow-[var(--shadow-contact)]">
-                <div className="relative overflow-hidden rounded-[2px] bg-[#1A1816] px-5 py-6 text-[#F2ECE2]">
-                  <div className="flex items-center justify-between font-mono-archival text-[9px] uppercase tracking-[0.16em] text-[#ABA397]">
-                    <span>02 · STUDIO</span>
-                    <span className="rounded border border-[#D98852]/40 px-1.5 py-0.5 text-[#E59C68]">
-                      UPLB · PH
-                    </span>
-                  </div>
-
-                  <div className="mt-6">
-                    <p className="font-mono-archival text-[10px] uppercase tracking-[0.2em] text-[#ABA397]">
-                      ENGINEER &amp; DESIGNER
-                    </p>
-                    <h1 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-[#F2ECE2]">
-                      BRYANT PEÑA
+                <div className="relative overflow-hidden rounded-[2px] bg-[#1A1816] px-5 py-7 text-[#F2ECE2]">
+                  <div>
+                    <h1 className="text-lg font-semibold tracking-[-0.02em] text-[#F2ECE2]">
+                      Bryant Peña
                     </h1>
                   </div>
 
-                  <div className="mt-5 border-t border-white/10 pt-4">
+                  <div className="mt-6 border-t border-white/10 pt-5">
                     <Image
                       src="/images/signature-pena.webp"
                       alt="Handwritten signature of Bryant Peña"
                       width={1000}
                       height={364}
                       unoptimized
+                      loading="eager"
                       className="h-11 w-auto invert opacity-90"
                     />
                   </div>
@@ -247,14 +238,9 @@ export function AboutStage({
             <div className="flex h-full flex-col justify-between gap-5">
               {/* Top-right subtle faded circular postal ink stamps */}
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono-archival text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-                    POSTCARD :: NO. 01
-                  </p>
-                  <p className="mt-1 text-sm font-medium tracking-[-0.01em] text-[var(--ink-primary)]">
-                    {publicResume.headline}
-                  </p>
-                </div>
+                <p className="text-sm leading-relaxed text-[var(--ink-primary)]">
+                  Software, interfaces, and human-centered AI — built in Los Baños.
+                </p>
 
                 <div className="flex shrink-0 items-center gap-1.5 opacity-55">
                   <div className="flex h-11 w-11 -rotate-6 flex-col items-center justify-center rounded-full border border-dashed border-[var(--ink-muted)] font-mono-archival text-[7px] uppercase leading-tight tracking-[0.08em] text-[var(--ink-secondary)]">
@@ -397,37 +383,20 @@ export function AboutStage({
         </article>
       </div>
 
-      {/* Bottom-Left Floating Telemetry Card */}
+      {/* Bottom-Left Floating Time & Location Card */}
       <aside
-        aria-label="Live studio telemetry"
-        className="absolute bottom-8 left-8 z-10 hidden w-72 -rotate-[1.8deg] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-4 font-mono-archival text-[10px] shadow-[var(--shadow-resting)] backdrop-blur-md md:block"
+        aria-label="Local time and studio location"
+        className="absolute bottom-8 left-8 z-10 hidden w-60 -rotate-[1.8deg] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-4 font-mono-archival text-[10px] shadow-[var(--shadow-resting)] backdrop-blur-md md:block"
       >
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2 text-[var(--ink-primary)]">
-          <span className="tracking-[0.14em]">TELEMETRY :: LIVE</span>
+        <div className="flex items-center justify-between text-[var(--ink-primary)]">
+          <span>{localTime}</span>
           <span className="relative flex h-2 w-2" aria-hidden="true">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-brand)] opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-brand)]" />
           </span>
         </div>
 
-        <dl className="mt-2.5 space-y-1 text-[var(--ink-secondary)]">
-          <div className="flex justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">LOCAL ::</dt>
-            <dd className="text-[var(--ink-primary)]">{localTime}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">POS ::</dt>
-            <dd>N 14°09&apos;54&quot; / E 121°14&apos;30&quot;</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">CRAFT ::</dt>
-            <dd>SWE · PRODUCT · AI</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">HONOR ::</dt>
-            <dd>ICHEC 2026 · UXU TOP 5</dd>
-          </div>
-        </dl>
+        <p className="mt-1 text-[var(--ink-secondary)]">Los Baños, PH</p>
 
         <div
           aria-hidden="true"
@@ -443,7 +412,7 @@ export function AboutStage({
       {/* Bottom-Right Floating Studio Deck Card */}
       <aside
         aria-label="Studio sound deck"
-        className="absolute bottom-8 right-8 z-10 hidden w-72 rotate-[1.8deg] rounded-xl border border-[var(--border-hairline)] bg-[#191715] p-4 text-[#F2ECE2] shadow-[var(--shadow-lifted)] md:block"
+        className="absolute bottom-8 right-8 z-10 hidden w-64 rotate-[1.8deg] rounded-xl border border-[var(--border-hairline)] bg-[#191715] p-4 text-[#F2ECE2] shadow-[var(--shadow-lifted)] md:block"
       >
         <div className="flex items-center gap-3.5">
           <button
@@ -470,9 +439,8 @@ export function AboutStage({
           </button>
 
           <div className="min-w-0 flex-1 font-mono-archival text-[10px] leading-relaxed">
-            <p className="truncate tracking-[0.12em] text-[#E59C68]">STUDIO :: SOUND</p>
-            <p className="truncate text-[#F2ECE2]">TAPE :: ACOUSTIC DRAFT</p>
-            <p className="truncate text-[#ABA397]">STATUS :: READY</p>
+            <p className="truncate text-[#F2ECE2]">Studio Tape</p>
+            <p className="truncate text-[#ABA397]">{deckActive ? "Playing" : "Paused"}</p>
           </div>
         </div>
 
@@ -487,29 +455,6 @@ export function AboutStage({
           </button>
         </div>
       </aside>
-
-      {/* Right-Edge Vertical File Tabs */}
-      <div className="absolute right-0 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-2 lg:flex">
-        <button
-          type="button"
-          onClick={onScrollToWork}
-          data-cursor="WORK"
-          className="rounded-l-lg border border-r-0 border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-2 py-4 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-secondary)] shadow-[var(--shadow-contact)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
-          style={{ writingMode: "vertical-rl" }}
-        >
-          FILE :: WORK
-        </button>
-
-        <button
-          type="button"
-          onClick={onEnterBeyond}
-          data-cursor="STEP OUTSIDE"
-          className="rounded-l-lg border border-r-0 border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-2 py-4 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-secondary)] shadow-[var(--shadow-contact)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
-          style={{ writingMode: "vertical-rl" }}
-        >
-          FILE :: BEYOND
-        </button>
-      </div>
     </section>
   );
 }

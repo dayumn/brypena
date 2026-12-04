@@ -5,22 +5,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flagshipProjects } from "@/data/projects";
 import { publicResume } from "@/data/resume";
 
-type CommandGroup = "PAGES / SECTIONS" | "CASE STUDIES" | "ACTIONS";
+type CommandGroup = "Navigate" | "Work" | "Actions";
 
 interface PaletteItem {
   id: string;
   group: CommandGroup;
   label: string;
-  meta: string;
+  meta?: string;
   keywords: string;
   run: () => void;
 }
 
-const GROUP_ORDER: CommandGroup[] = [
-  "PAGES / SECTIONS",
-  "CASE STUDIES",
-  "ACTIONS",
-];
+const GROUP_ORDER: CommandGroup[] = ["Navigate", "Work", "Actions"];
 
 function CommandPaletteDialog({
   onClose,
@@ -43,9 +39,8 @@ function CommandPaletteDialog({
     const pages: PaletteItem[] = [
       {
         id: "section-about",
-        group: "PAGES / SECTIONS",
+        group: "Navigate",
         label: "About",
-        meta: "#about-stage",
         keywords: "about bio background los banos uplb",
         run: () => {
           onClose();
@@ -54,9 +49,8 @@ function CommandPaletteDialog({
       },
       {
         id: "section-work",
-        group: "PAGES / SECTIONS",
+        group: "Navigate",
         label: "Selected Work",
-        meta: "#work-showcase",
         keywords: "work projects flagship case studies orbital",
         run: () => {
           onClose();
@@ -65,9 +59,8 @@ function CommandPaletteDialog({
       },
       {
         id: "section-craft",
-        group: "PAGES / SECTIONS",
-        label: "Craft Index",
-        meta: "#craft-lab",
+        group: "Navigate",
+        label: "More Builds",
         keywords: "craft engineering experiments archive index",
         run: () => {
           onClose();
@@ -76,7 +69,7 @@ function CommandPaletteDialog({
       },
       {
         id: "page-resume",
-        group: "PAGES / SECTIONS",
+        group: "Navigate",
         label: "Resume",
         meta: "/resume",
         keywords: "resume cv experience education skills honors",
@@ -87,9 +80,8 @@ function CommandPaletteDialog({
       },
       {
         id: "mode-beyond",
-        group: "PAGES / SECTIONS",
-        label: "Life Beyond the Screen (3D Studio)",
-        meta: "3D STUDIO",
+        group: "Navigate",
+        label: "Life Beyond the Screen",
         keywords: "beyond 3d studio desk wall monitor",
         run: () => {
           onClose();
@@ -100,7 +92,7 @@ function CommandPaletteDialog({
 
     const caseStudies: PaletteItem[] = flagshipProjects.map((project) => ({
       id: `work-${project.slug}`,
-      group: "CASE STUDIES",
+      group: "Work",
       label: project.title,
       meta: `/work/${project.slug}`,
       keywords: `${project.title} ${project.tagline} ${project.status} ${project.methodsOrStack.join(" ")}`,
@@ -113,8 +105,8 @@ function CommandPaletteDialog({
     const actions: PaletteItem[] = [
       {
         id: "action-lamp",
-        group: "ACTIONS",
-        label: "Toggle Daylight / Darkroom (L)",
+        group: "Actions",
+        label: "Toggle Daylight / Darkroom",
         meta: "L",
         keywords: "theme lamp daylight darkroom light mode dark mode",
         run: () => {
@@ -124,9 +116,9 @@ function CommandPaletteDialog({
       },
       {
         id: "action-email",
-        group: "ACTIONS",
+        group: "Actions",
         label: `Copy Email (${publicResume.email})`,
-        meta: "COPY",
+        meta: "Copy",
         keywords: `email contact copy ${publicResume.email}`,
         run: () => {
           navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
@@ -135,7 +127,7 @@ function CommandPaletteDialog({
       },
       {
         id: "action-pdf",
-        group: "ACTIONS",
+        group: "Actions",
         label: "Download Resume PDF",
         meta: "PDF",
         keywords: "download resume pdf cv file",
@@ -158,7 +150,7 @@ function CommandPaletteDialog({
     const normalized = query.trim().toLowerCase();
     if (!normalized) return items;
     return items.filter((item) => {
-      const haystack = `${item.label} ${item.meta} ${item.keywords} ${item.group}`.toLowerCase();
+      const haystack = `${item.label} ${item.meta ?? ""} ${item.keywords} ${item.group}`.toLowerCase();
       return haystack.includes(normalized);
     });
   }, [items, query]);
@@ -303,13 +295,15 @@ function CommandPaletteDialog({
                         }`}
                       >
                         <span className="truncate font-medium">{item.label}</span>
-                        <span
-                          className={`shrink-0 font-mono-archival text-[10px] ${
-                            isActive ? "text-[var(--accent-ink)]" : "text-[var(--ink-muted)]"
-                          }`}
-                        >
-                          {item.meta}
-                        </span>
+                        {item.meta && (
+                          <span
+                            className={`shrink-0 font-mono-archival text-[10px] ${
+                              isActive ? "text-[var(--accent-ink)]" : "text-[var(--ink-muted)]"
+                            }`}
+                          >
+                            {item.meta}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -328,7 +322,6 @@ function CommandPaletteDialog({
             <span aria-hidden="true">·</span>
             <span>esc Close</span>
           </div>
-          <span className="hidden sm:inline">BP :: STUDIO</span>
         </div>
       </div>
     </div>

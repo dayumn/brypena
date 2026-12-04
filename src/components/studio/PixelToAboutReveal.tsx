@@ -184,12 +184,8 @@ export function PixelToAboutReveal({
             clipPath: initialHidden ? "inset(0% 0% 100% 0%)" : undefined,
           }}
         >
-          <div className="mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-6 pb-12 pt-24 sm:px-12 sm:pt-28">
-            <div className="flex flex-wrap items-center justify-between gap-4 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#9A9185] sm:text-[11px]">
-              <span>LOS BAÑOS · PH · SYSTEMS · INTERFACES · AI · BS CS &apos;27</span>
-            </div>
-
-            <div className="my-auto text-center">
+          <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
+            <div className="text-center">
               <h2
                 className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
                 style={{
@@ -209,11 +205,6 @@ export function PixelToAboutReveal({
                   I DO BOTH.
                 </span>
               </h2>
-            </div>
-
-            <div className="flex items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#7A7268] sm:text-[11px]">
-              <span>SCROLL TO DISSOLVE ↓</span>
-              <span>SOFTWARE · HCI · APPLIED AI</span>
             </div>
           </div>
         </div>

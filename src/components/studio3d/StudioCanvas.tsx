@@ -33,6 +33,7 @@ export function StudioCanvas({
   zoomProgressRef,
   enteringScreen,
   startFromScreen,
+  paused = false,
   onEnterScreen,
   onSelectView,
   fallback,
@@ -42,6 +43,7 @@ export function StudioCanvas({
   zoomProgressRef?: MutableRefObject<number>;
   enteringScreen: boolean;
   startFromScreen: boolean;
+  paused?: boolean;
   onEnterScreen: () => void;
   onSelectView: (view: StudioViewId) => void;
   fallback: ReactNode;
@@ -66,9 +68,17 @@ export function StudioCanvas({
 
   return (
     <CanvasErrorBoundary fallback={fallback}>
-      <div ref={containerRef} className="fixed inset-0 z-0 h-dvh w-screen">
+      <div
+        ref={containerRef}
+        className={
+          paused
+            ? "pointer-events-none invisible fixed inset-0 z-0 h-dvh w-screen opacity-0"
+            : "fixed inset-0 z-0 h-dvh w-screen"
+        }
+      >
         <Canvas
-          shadows
+          shadows="percentage"
+          frameloop={paused ? "demand" : "always"}
           dpr={dpr}
           camera={{
             position: startFromScreen ? [0, 0.33, 0.285] : [0, 0.41, 1.14],

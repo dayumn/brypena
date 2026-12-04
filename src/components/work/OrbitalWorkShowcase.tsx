@@ -95,10 +95,17 @@ function OrbitalCenterColumn({
   disablePrev?: boolean;
   disableNext?: boolean;
 }) {
+  const quietMeta =
+    active.slug === "justifui"
+      ? `${active.displayDate} · Research PoC`
+      : active.slug === "agap-ckd"
+        ? `${active.displayDate} · Concept`
+        : active.displayDate;
+
   return (
     <div className="relative z-30 flex flex-col items-center px-2 text-center">
       <span className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-        N°{active.index} / 0{count}
+        {active.index} / 0{count}
       </span>
 
       <h3
@@ -112,24 +119,19 @@ function OrbitalCenterColumn({
         {active.tagline}
       </p>
 
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2 font-mono-archival text-[10px] uppercase tracking-[0.1em]">
-        <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[var(--accent-ink)]">
-          {active.status}
-        </span>
-        <span className="rounded-full border border-[var(--border-hairline)] px-3 py-1 text-[var(--ink-muted)]">
-          {active.displayDate}
-        </span>
-      </div>
+      <p className="mt-4 font-mono-archival text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+        {quietMeta}
+      </p>
 
       <Link
         href={`/work/${active.slug}`}
         data-cursor="READ CASE STUDY"
-        className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+        className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
       >
         Read Case Study →
       </Link>
 
-      <div className="mt-8 flex items-center gap-2.5">
+      <div className="mt-7 flex items-center gap-2.5">
         <button
           type="button"
           onClick={onPrev}
@@ -138,7 +140,7 @@ function OrbitalCenterColumn({
           aria-label="Previous project"
           className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
         >
-          ← Prev
+          ←
         </button>
         <div className="flex items-center gap-1.5 px-1">
           {flagshipProjects.map((p, idx) => (
@@ -164,14 +166,18 @@ function OrbitalCenterColumn({
           aria-label="Next project"
           className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
         >
-          Next →
+          →
         </button>
       </div>
     </div>
   );
 }
 
-export function OrbitalWorkShowcase() {
+export function OrbitalWorkShowcase({
+  onScrollToY,
+}: {
+  onScrollToY?: (top: number, duration?: number) => void;
+} = {}) {
   const isDesktopOrbit = useSyncExternalStore(
     subscribeDesktopOrbit,
     getDesktopOrbitSnapshot,
@@ -207,9 +213,13 @@ export function OrbitalWorkShowcase() {
       const runwayDocTop = window.scrollY + rect.top;
       const ratio = count > 1 ? clamped / (count - 1) : 0;
       const targetTop = runwayDocTop + ratio * scrollable;
-      window.scrollTo({ top: targetTop, behavior: "smooth" });
+      if (onScrollToY) {
+        onScrollToY(targetTop, 0.75);
+      } else {
+        window.scrollTo({ top: targetTop, behavior: "smooth" });
+      }
     },
-    [count, isDesktopOrbit]
+    [count, isDesktopOrbit, onScrollToY]
   );
 
   useEffect(() => {
@@ -344,15 +354,6 @@ export function OrbitalWorkShowcase() {
         className="studio-grid-bg relative h-[440vh] border-y border-[var(--border-hairline)] bg-[var(--bg-wall)] outline-none"
       >
         <div className="sticky top-0 flex h-dvh w-full flex-col overflow-hidden px-6 pt-20 pb-8 sm:px-10 lg:px-12">
-          <div className="mx-auto flex w-full max-w-7xl shrink-0 items-baseline justify-between border-b border-[var(--border-hairline)] pb-3">
-            <h2 className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-              Selected Work
-            </h2>
-            <span className="font-mono-archival text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-              N°{active.index} / 0{count}
-            </span>
-          </div>
-
           {/* 3-Zone Sticky Orbital Stage */}
           <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-[1.15fr_0.85fr_1fr] items-center gap-6 xl:gap-10">
             {/* LEFT ARC: Curved Grainy Project Screens */}
@@ -448,11 +449,8 @@ export function OrbitalWorkShowcase() {
                         stackRefs.current[i] = el;
                       }}
                       style={{ willChange: "opacity" }}
-                      className="min-w-0 flex-1 space-y-2 text-left"
+                      className="min-w-0 flex-1 text-left"
                     >
-                      <p className="font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                        Stack &amp; Methods
-                      </p>
                       <StackLogoStrip tools={project.methodsOrStack} align="start" />
                     </div>
                   </div>
@@ -494,15 +492,6 @@ export function OrbitalWorkShowcase() {
       className="studio-grid-bg relative overflow-hidden border-y border-[var(--border-hairline)] bg-[var(--bg-wall)] px-6 py-20 outline-none sm:px-12"
     >
       <div className="mx-auto max-w-5xl">
-        <div className="mb-10 flex items-baseline justify-between border-b border-[var(--border-hairline)] pb-4">
-          <h2 className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            Selected Work
-          </h2>
-          <span className="font-mono-archival text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-            N°{active.index} / 0{count}
-          </span>
-        </div>
-
         <div className="flex flex-col items-center gap-10">
           <Link
             href={`/work/${active.slug}`}
@@ -537,10 +526,7 @@ export function OrbitalWorkShowcase() {
               <ProjectAppEmblem slug={active.slug} size="lg" />
             </Link>
 
-            <div className="min-w-0 flex-1 space-y-2 text-left">
-              <p className="font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-                Stack &amp; Methods
-              </p>
+            <div className="min-w-0 flex-1 text-left">
               <StackLogoStrip tools={active.methodsOrStack} align="start" />
             </div>
           </div>

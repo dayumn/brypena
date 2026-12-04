@@ -8,13 +8,10 @@ export function CraftIndex() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-4 flex items-baseline justify-between">
+      <div className="mb-4">
         <p className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-          Engineering &amp; Craft Index
+          More Builds
         </p>
-        <span className="font-mono-archival text-[11px] text-[var(--ink-muted)]">
-          {craftIndexItems.length} Builds
-        </span>
       </div>
       <div className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
         {craftIndexItems.map((item) => {
@@ -28,18 +25,16 @@ export function CraftIndex() {
                 onClick={() => setOpenId(isOpen ? null : item.id)}
                 className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-left transition-opacity hover:opacity-80"
               >
-                <div>
-                  <span className="font-medium text-[var(--ink-primary)]">{item.title}</span>
-                  <span className="ml-3 font-mono-archival text-xs text-[var(--ink-secondary)]">
-                    {item.role}
-                  </span>
-                </div>
+                <span className="font-medium text-[var(--ink-primary)]">{item.title}</span>
                 <span className="font-mono-archival text-[11px] text-[var(--accent-ink)]">
                   {item.tags.join(" · ")} {isOpen ? "−" : "+"}
                 </span>
               </button>
               {isOpen && (
-                <div className="mt-3 flex flex-col gap-3 pl-1 text-sm text-[var(--ink-secondary)]">
+                <div className="mt-3 flex flex-col gap-2 pl-1 text-sm text-[var(--ink-secondary)]">
+                  <p className="font-mono-archival text-[11px] text-[var(--ink-muted)]">
+                    {item.role}
+                  </p>
                   <p className="max-w-3xl leading-relaxed">{item.summary}</p>
                   {item.link && (
                     <a
