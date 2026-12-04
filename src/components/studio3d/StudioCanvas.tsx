@@ -5,6 +5,7 @@ import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
+import { useStudioAudio } from "@/components/studio/AudioProvider";
 import type { StudioViewId } from "@/lib/studio-camera";
 import { StudioLighting } from "./StudioLighting";
 import { StudioRoomGeometry } from "./StudioRoomGeometry";
@@ -12,6 +13,10 @@ import { StudioMonitor3D } from "./StudioMonitor3D";
 import { DeskPeripherals3D } from "./DeskPeripherals3D";
 import { HangingLamp3D } from "./HangingLamp3D";
 import { StudioCameraController } from "./StudioCameraController";
+import { StudioWallProps3D } from "./StudioWallProps3D";
+import { DeskLeftProps3D } from "./DeskLeftProps3D";
+import { DeskRightProps3D } from "./DeskRightProps3D";
+import type { StudioInspectTarget } from "./StudioObjectModal";
 
 class CanvasErrorBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
@@ -36,6 +41,7 @@ export function StudioCanvas({
   paused = false,
   onEnterScreen,
   onSelectView,
+  onInspectObject,
   fallback,
 }: {
   mode?: "flow" | "beyond";
@@ -46,9 +52,11 @@ export function StudioCanvas({
   paused?: boolean;
   onEnterScreen: () => void;
   onSelectView: (view: StudioViewId) => void;
+  onInspectObject?: (target: StudioInspectTarget) => void;
   fallback: ReactNode;
 }) {
   const { theme, toggleTheme } = useStudioTheme();
+  const { isPlaying } = useStudioAudio();
   const [dpr, setDpr] = useState(1.75);
   const [contextLost, setContextLost] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -106,7 +114,14 @@ export function StudioCanvas({
           />
           <StudioLighting theme={theme} />
           <StudioRoomGeometry theme={theme} />
+          <StudioWallProps3D theme={theme} onInspect={onInspectObject ?? (() => {})} />
           <DeskPeripherals3D theme={theme} />
+          <DeskLeftProps3D theme={theme} onInspect={onInspectObject ?? (() => {})} />
+          <DeskRightProps3D
+            theme={theme}
+            isAudioPlaying={isPlaying}
+            onInspect={onInspectObject ?? (() => {})}
+          />
           <StudioMonitor3D
             theme={theme}
             activeView={activeView}

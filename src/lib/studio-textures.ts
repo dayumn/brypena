@@ -274,6 +274,56 @@ export function createBrushedAluminumPBR(): PBRTextureSet {
 }
 
 /**
+ * Generates warm natural granular corkboard PBR maps for the studio wall board.
+ */
+export function createCorkPBR(): PBRTextureSet {
+  const size = 512;
+  const rng = mulberry32(9473);
+  const [albedoCanvas, albedoCtx] = makeCanvas(size, size);
+  const [bumpCanvas, bumpCtx] = makeCanvas(size, size);
+  const [roughCanvas, roughCtx] = makeCanvas(size, size);
+
+  albedoCtx.fillStyle = "#B88F62";
+  albedoCtx.fillRect(0, 0, size, size);
+  bumpCtx.fillStyle = "rgb(128, 128, 128)";
+  bumpCtx.fillRect(0, 0, size, size);
+  roughCtx.fillStyle = "rgb(228, 228, 228)";
+  roughCtx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 4200; i++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const w = 1.5 + rng() * 5.5;
+    const h = 1.5 + rng() * 4.5;
+    const angle = rng() * Math.PI;
+    const tone = rng();
+
+    albedoCtx.save();
+    albedoCtx.translate(x, y);
+    albedoCtx.rotate(angle);
+    if (tone < 0.25) {
+      albedoCtx.fillStyle = "rgba(132, 92, 54, 0.55)";
+    } else if (tone < 0.6) {
+      albedoCtx.fillStyle = "rgba(166, 124, 78, 0.52)";
+    } else {
+      albedoCtx.fillStyle = "rgba(212, 174, 128, 0.48)";
+    }
+    albedoCtx.fillRect(-w / 2, -h / 2, w, h);
+    albedoCtx.restore();
+
+    const b = Math.floor(88 + rng() * 88);
+    bumpCtx.fillStyle = `rgba(${b}, ${b}, ${b}, 0.5)`;
+    bumpCtx.fillRect(x, y, w * 0.85, h * 0.85);
+  }
+
+  return {
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 2, repeatY: 1.5 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 2, repeatY: 1.5 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 2, repeatY: 1.5 }),
+  };
+}
+
+/**
  * Generates ultra-low-contrast architectural embossed lettering on the rear wall.
  */
 export function createWallEmbossedTexture(mode: "daylight" | "darkroom"): THREE.CanvasTexture {

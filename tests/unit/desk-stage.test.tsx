@@ -30,7 +30,7 @@ describe("Act 3 Two-Sided Desk: Resume, Concrete Poetry, Lazy PubHTML5 & Cassett
     );
     expect(document.querySelector('iframe[src*="pubhtml5"]')).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /Anthology I \(PDEN\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /alignment/i }));
     const frame = document.querySelector('iframe[src*="online.pubhtml5.com/yinjr/pden"]');
     expect(frame).not.toBeNull();
     expect(screen.getByRole("link", { name: /Open on PubHTML5/i })).toHaveAttribute(

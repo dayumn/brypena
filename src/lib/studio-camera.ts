@@ -49,9 +49,9 @@ export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart", CameraPre
     fov: 38,
   },
   studio: {
-    position: [0.0, 0.41, 1.14],
-    target: [0.0, 0.31, -0.2],
-    fov: 38,
+    position: [0.0, 0.44, 1.42],
+    target: [0.0, 0.3, -0.2],
+    fov: 39,
   },
   work: {
     position: [0.0, 0.33, 0.285],
@@ -59,19 +59,19 @@ export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart", CameraPre
     fov: 38,
   },
   wall: {
-    position: [0.12, 0.86, 0.9],
-    target: [0.12, 0.84, -0.46],
-    fov: 38,
+    position: [0.22, 0.43, 0.66],
+    target: [0.28, 0.38, -0.45],
+    fov: 40,
   },
   "desk-left": {
-    position: [-0.56, 0.48, 0.48],
-    target: [-0.58, 0.02, 0.04],
-    fov: 36,
+    position: [-0.54, 0.42, 0.58],
+    target: [-0.62, 0.06, -0.02],
+    fov: 39,
   },
   "desk-right": {
-    position: [0.6, 0.46, 0.52],
-    target: [0.6, 0.05, 0.0],
-    fov: 36,
+    position: [0.58, 0.43, 0.64],
+    target: [0.6, 0.06, -0.03],
+    fov: 40,
   },
   story: {
     position: [0.0, 0.35, 0.72],

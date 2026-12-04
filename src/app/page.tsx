@@ -15,6 +15,7 @@ import { CraftIndex } from "@/components/work/CraftIndex";
 import { WallStage } from "@/components/wall/WallStage";
 import { DeskStage } from "@/components/desk/DeskStage";
 import { MonitorFinale } from "@/components/studio/MonitorFinale";
+import { StudioObjectModal, type StudioInspectTarget } from "@/components/studio3d/StudioObjectModal";
 import { publicResume } from "@/data/resume";
 import type { StudioViewId } from "@/lib/studio-camera";
 
@@ -65,6 +66,7 @@ export default function HomePage() {
   const [insideDevice, setInsideDevice] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
   const [copied, setCopied] = useState(false);
 
   const zoomRunwayRef = useRef<HTMLDivElement>(null);
@@ -259,11 +261,11 @@ export default function HomePage() {
   useEffect(() => {
     if (mode !== "beyond") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") returnToFlowScreen();
+      if (e.key === "Escape" && inspectTarget === null) returnToFlowScreen();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, returnToFlowScreen]);
+  }, [inspectTarget, mode, returnToFlowScreen]);
 
   const handleToggleLamp = useCallback(() => {
     playFoley("lamp");
@@ -325,6 +327,7 @@ export default function HomePage() {
           startFromScreen={true}
           onEnterScreen={returnToFlowScreen}
           onSelectView={setBeyondView}
+          onInspectObject={setInspectTarget}
           fallback={
             <div className="p-8">
               <WallStage />
@@ -353,6 +356,8 @@ export default function HomePage() {
           theme={theme}
           onToggleLamp={handleToggleLamp}
         />
+
+        <StudioObjectModal target={inspectTarget} onClose={() => setInspectTarget(null)} />
       </main>
     );
   }
@@ -370,6 +375,7 @@ export default function HomePage() {
           paused={canvasPaused}
           onEnterScreen={() => scrollToSection("about-stage")}
           onSelectView={(view) => enterBeyond(view)}
+          onInspectObject={setInspectTarget}
           fallback={null}
         />
       )}
@@ -522,6 +528,8 @@ export default function HomePage() {
           </div>
         </footer>
       </div>
+
+      <StudioObjectModal target={inspectTarget} onClose={() => setInspectTarget(null)} />
     </main>
   );
 }

@@ -160,8 +160,8 @@ export function StudioRoomGeometry({ theme }: { theme: StudioTheme }) {
       </mesh>
 
       {/* Subtle Low-Relief Architectural Embossed Wall Typography ("BRYANT PEÑA") */}
-      <mesh position={[0, 0.64, DESK_BOUNDS.wallZ + 0.003]} raycast={noopRaycast}>
-        <planeGeometry args={[1.45, 0.29]} />
+      <mesh position={[0, 0.7, DESK_BOUNDS.wallZ + 0.003]} raycast={noopRaycast}>
+        <planeGeometry args={[1.08, 0.21]} />
         <meshStandardMaterial
           map={wallTypeTexture}
           transparent

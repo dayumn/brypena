@@ -1,0 +1,573 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import { RoundedBox } from "@react-three/drei";
+import * as THREE from "three";
+import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
+import { useStudioCursor } from "@/components/studio/StudioCursor";
+import type { StudioInspectTarget } from "./StudioObjectModal";
+
+const clockFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Manila",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function paintClockFace(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = "#161412";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#F0AC4E";
+  ctx.font = '600 72px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(240, 172, 78, 0.45)";
+  ctx.shadowBlur = 12;
+  ctx.fillText(clockFormatter.format(new Date()), canvas.width / 2, canvas.height / 2 + 2);
+  ctx.shadowBlur = 0;
+}
+
+function createPoetryDraftTexture(sheetIdx: number): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 440;
+  canvas.height = 580;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#F3ECDD";
+    ctx.fillRect(0, 0, 440, 580);
+
+    // Faint notebook rule lines
+    ctx.strokeStyle = "rgba(116, 101, 84, 0.14)";
+    ctx.lineWidth = 1;
+    for (let y = 70; y < 540; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(412, y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#24211E";
+    ctx.font = 'italic 20px "Playwrite DE Grund", cursive, sans-serif';
+    if (sheetIdx === 0) {
+      const lines = [
+        "in the stillness of the shore",
+        "lies a reflection i cannot",
+        "look away from,",
+        "",
+        "i confused stillness with peace",
+        "until you became the",
+        "biggest ripple.",
+        "",
+        "has been in front of me",
+        "all along.",
+      ];
+      lines.forEach((line, i) => ctx.fillText(line, 40, 96 + i * 36));
+    } else {
+      const lines = [
+        "i hold her",
+        "      ever",
+        "            so tightly,",
+        "hoping,",
+        "      waiting,",
+        "            dying",
+        "to hear a pulse.",
+      ];
+      lines.forEach((line, i) => ctx.fillText(line, 40, 104 + i * 44));
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createBookSpineTexture(title: string, bg: string, fg = "#F2ECE2"): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 96);
+    ctx.fillStyle = fg;
+    ctx.font = '600 34px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(title, 256, 48);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createBookCoverTexture(title: string, bg: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 680;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 680);
+    ctx.strokeStyle = "rgba(242, 236, 226, 0.25)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, 36, 440, 608);
+
+    ctx.fillStyle = "#F2ECE2";
+    ctx.font = '500 54px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(title, 256, 290);
+
+    ctx.fillStyle = "rgba(242, 236, 226, 0.65)";
+    ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText("BRYANT PEÑA", 256, 360);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCassetteWindowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = 240;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#221F1C";
+    ctx.fillRect(0, 0, 400, 240);
+    ctx.fillStyle = "#E8DFD1";
+    ctx.fillRect(24, 24, 352, 86);
+    ctx.fillStyle = "#C26D3A";
+    ctx.fillRect(24, 24, 352, 18);
+    ctx.fillStyle = "#171614";
+    ctx.font = '600 22px "IBM Plex Mono", monospace';
+    ctx.fillText("SIDE A · ACOUSTIC", 40, 78);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createCalendarTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 300;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#FAF8F4";
+    ctx.fillRect(0, 0, 256, 300);
+    ctx.fillStyle = "#9E5225";
+    ctx.fillRect(0, 0, 256, 56);
+    ctx.fillStyle = "#FAF8F4";
+    ctx.font = '700 24px "IBM Plex Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("DEC 2026", 128, 36);
+
+    ctx.fillStyle = "#4A453E";
+    ctx.font = '500 16px "IBM Plex Mono", monospace';
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 7; c++) {
+        const day = r * 7 + c + 1;
+        if (day <= 31) {
+          ctx.fillText(String(day), 28 + c * 33, 94 + r * 38);
+        }
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function DeskRightProps3D({
+  theme,
+  isAudioPlaying,
+  onInspect,
+}: {
+  theme: StudioTheme;
+  isAudioPlaying: boolean;
+  onInspect: (target: StudioInspectTarget) => void;
+}) {
+  const { setCursorLabel } = useStudioCursor();
+  const [booksHovered, setBooksHovered] = useState(false);
+  const [poetryHovered, setPoetryHovered] = useState(false);
+
+  const booksGroupRef = useRef<THREE.Group>(null);
+  const topBookRef = useRef<THREE.Group>(null);
+  const poetryGroupRef = useRef<THREE.Group>(null);
+  const leftSpoolRef = useRef<THREE.Mesh>(null);
+  const rightSpoolRef = useRef<THREE.Mesh>(null);
+  const clockMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const coasterMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const poetryTex0 = useMemo(() => createPoetryDraftTexture(0), []);
+  const poetryTex1 = useMemo(() => createPoetryDraftTexture(1), []);
+  const alignmentCoverTex = useMemo(() => createBookCoverTexture("alignment", "#8C4D2A"), []);
+  const alignmentSpineTex = useMemo(() => createBookSpineTexture("alignment", "#8C4D2A"), []);
+  const understandSpineTex = useMemo(() => createBookSpineTexture("UNDERSTAND", "#3A4B42"), []);
+  const cassetteLabelTex = useMemo(() => createCassetteWindowTexture(), []);
+  const calendarTex = useMemo(() => createCalendarTexture(), []);
+
+  useEffect(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 104;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const redraw = () => {
+      paintClockFace(canvas);
+      texture.needsUpdate = true;
+    };
+    redraw();
+
+    if (clockMatRef.current) {
+      clockMatRef.current.map = texture;
+      clockMatRef.current.needsUpdate = true;
+    }
+
+    const id = window.setInterval(redraw, 15_000);
+    return () => {
+      window.clearInterval(id);
+      texture.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "#B88F62";
+      ctx.fillRect(0, 0, 256, 256);
+    }
+    texture.needsUpdate = true;
+
+    if (coasterMatRef.current) {
+      coasterMatRef.current.map = texture;
+      coasterMatRef.current.needsUpdate = true;
+    }
+
+    let cancelled = false;
+    const sig = new window.Image();
+    sig.onload = () => {
+      if (cancelled || !ctx) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      ctx.drawImage(sig, 24, 162, 208, 72);
+      ctx.restore();
+      texture.needsUpdate = true;
+    };
+    sig.src = "/images/signature-pena.webp";
+
+    return () => {
+      cancelled = true;
+      texture.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      poetryTex0.dispose();
+      poetryTex1.dispose();
+      alignmentCoverTex.dispose();
+      alignmentSpineTex.dispose();
+      understandSpineTex.dispose();
+      cassetteLabelTex.dispose();
+      calendarTex.dispose();
+    };
+  }, [
+    poetryTex0,
+    poetryTex1,
+    alignmentCoverTex,
+    alignmentSpineTex,
+    understandSpineTex,
+    cassetteLabelTex,
+    calendarTex,
+  ]);
+
+  useFrame((_, delta) => {
+    if (topBookRef.current) {
+      const targetZ = booksHovered ? 0.016 : 0;
+      topBookRef.current.position.z = THREE.MathUtils.lerp(
+        topBookRef.current.position.z,
+        targetZ,
+        1 - Math.exp(-10 * delta)
+      );
+    }
+    if (poetryGroupRef.current) {
+      const targetY = poetryHovered ? 0.008 : 0.002;
+      poetryGroupRef.current.position.y = THREE.MathUtils.lerp(
+        poetryGroupRef.current.position.y,
+        targetY,
+        1 - Math.exp(-10 * delta)
+      );
+    }
+    if (isAudioPlaying) {
+      if (leftSpoolRef.current) leftSpoolRef.current.rotation.y -= delta * 2.6;
+      if (rightSpoolRef.current) rightSpoolRef.current.rotation.y -= delta * 2.6;
+    }
+  });
+
+  const isDark = theme === "darkroom";
+
+  return (
+    <group>
+      {/* 1. Warm Retro Digital Clock */}
+      <group position={[0.42, 0, -0.22]} rotation={[0, -0.14, 0]}>
+        {/* Brass wire cradle legs */}
+        <mesh position={[-0.042, 0.006, 0]} castShadow>
+          <cylinderGeometry args={[0.0018, 0.0018, 0.014, 8]} />
+          <meshStandardMaterial color="#C89B5B" roughness={0.25} metalness={0.85} />
+        </mesh>
+        <mesh position={[0.042, 0.006, 0]} castShadow>
+          <cylinderGeometry args={[0.0018, 0.0018, 0.014, 8]} />
+          <meshStandardMaterial color="#C89B5B" roughness={0.25} metalness={0.85} />
+        </mesh>
+        <RoundedBox args={[0.125, 0.056, 0.042]} radius={0.006} smoothness={3} position={[0, 0.036, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#D9A84E" roughness={0.42} />
+        </RoundedBox>
+        <mesh position={[0, 0.036, 0.0215]}>
+          <planeGeometry args={[0.104, 0.038]} />
+          <meshBasicMaterial ref={clockMatRef} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* 2. 4-Book Linen Stack (alignment, UNDERSTAND, Food & Memory, Field Reflections) */}
+      <group
+        ref={booksGroupRef}
+        position={[0.63, 0, -0.22]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setBooksHovered(true);
+          setCursorLabel("BOOKS · ALIGNMENT & UNDERSTAND");
+        }}
+        onPointerOut={() => {
+          setBooksHovered(false);
+          setCursorLabel(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspect({ kind: "books" });
+        }}
+      >
+        {/* Bottom: Collected Field Reflections */}
+        <group position={[0, 0.011, 0]} rotation={[0, -0.06, 0]}>
+          <RoundedBox args={[0.155, 0.022, 0.21]} radius={0.003} smoothness={2} castShadow receiveShadow>
+            <meshStandardMaterial color="#484440" roughness={0.82} />
+          </RoundedBox>
+          <mesh position={[0.005, 0, 0]}>
+            <boxGeometry args={[0.146, 0.016, 0.202]} />
+            <meshStandardMaterial color="#EDE5D7" roughness={0.9} />
+          </mesh>
+        </group>
+
+        {/* Second: Food & Memory Anthology */}
+        <group position={[0.003, 0.032, 0.002]} rotation={[0, 0.07, 0]}>
+          <RoundedBox args={[0.15, 0.02, 0.205]} radius={0.003} smoothness={2} castShadow receiveShadow>
+            <meshStandardMaterial color="#5E5448" roughness={0.82} />
+          </RoundedBox>
+          <mesh position={[0.005, 0, 0]}>
+            <boxGeometry args={[0.142, 0.015, 0.197]} />
+            <meshStandardMaterial color="#EDE5D7" roughness={0.9} />
+          </mesh>
+        </group>
+
+        {/* Third: UNDERSTAND */}
+        <group position={[-0.004, 0.052, -0.002]} rotation={[0, -0.03, 0]}>
+          <RoundedBox args={[0.148, 0.02, 0.202]} radius={0.003} smoothness={2} castShadow receiveShadow>
+            <meshStandardMaterial color="#3A4B42" roughness={0.78} />
+          </RoundedBox>
+          <mesh position={[0, 0, 0.1015]}>
+            <planeGeometry args={[0.128, 0.016]} />
+            <meshStandardMaterial map={understandSpineTex} roughness={0.75} />
+          </mesh>
+        </group>
+
+        {/* Top: alignment (slides forward cleanly on hover) */}
+        <group ref={topBookRef} position={[0, 0.072, 0]} rotation={[0, 0.09, 0]}>
+          <RoundedBox args={[0.146, 0.02, 0.198]} radius={0.003} smoothness={2} castShadow receiveShadow>
+            <meshStandardMaterial color="#8C4D2A" roughness={0.76} />
+          </RoundedBox>
+          <mesh position={[0, 0.0103, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.142, 0.194]} />
+            <meshStandardMaterial map={alignmentCoverTex} roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0, 0.0995]}>
+            <planeGeometry args={[0.128, 0.016]} />
+            <meshStandardMaterial map={alignmentSpineTex} roughness={0.72} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* 3. Fanned Poetry Draft Sheets + Fountain Pen (Interactive) */}
+      <group
+        ref={poetryGroupRef}
+        position={[0.46, 0.002, 0.14]}
+        rotation={[0, -0.1, 0]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setPoetryHovered(true);
+          setCursorLabel("POETRY DRAFTS");
+        }}
+        onPointerOut={() => {
+          setPoetryHovered(false);
+          setCursorLabel(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspect({ kind: "poetry" });
+        }}
+      >
+        <mesh position={[-0.012, 0.0008, 0.008]} rotation={[0, -0.14, 0]} receiveShadow castShadow>
+          <boxGeometry args={[0.148, 0.0014, 0.198]} />
+          <meshStandardMaterial color="#EADFCF" roughness={0.9} />
+        </mesh>
+        <mesh position={[0.008, 0.002, -0.004]} rotation={[0, 0.09, 0]} receiveShadow castShadow>
+          <boxGeometry args={[0.148, 0.0014, 0.198]} />
+          <meshStandardMaterial color="#EFE6D7" roughness={0.9} />
+        </mesh>
+        <mesh position={[0.008, 0.003, -0.004]} rotation={[-Math.PI / 2, 0, 0.09]}>
+          <planeGeometry args={[0.146, 0.196]} />
+          <meshStandardMaterial map={poetryTex1} roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 0.0038, 0]} receiveShadow castShadow>
+          <boxGeometry args={[0.148, 0.0016, 0.198]} />
+          <meshStandardMaterial color="#F3ECDD" roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 0.0048, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.146, 0.196]} />
+          <meshStandardMaterial map={poetryTex0} roughness={0.88} />
+        </mesh>
+
+        {/* Fountain Pen */}
+        <group position={[0.042, 0.009, 0.032]} rotation={[0, 0.48, Math.PI / 2]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.0044, 0.004, 0.125, 14]} />
+            <meshStandardMaterial color="#1E1C1A" roughness={0.32} />
+          </mesh>
+          <mesh position={[0, 0.068, 0]}>
+            <coneGeometry args={[0.004, 0.016, 12]} />
+            <meshStandardMaterial color="#D4A65E" roughness={0.22} metalness={0.9} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* 4. Smoked-Acrylic 3D Cassette Deck with Live Spinning Spools */}
+      <group
+        position={[0.67, 0, 0.14]}
+        rotation={[0, -0.2, 0]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setCursorLabel("CASSETTE DECK");
+        }}
+        onPointerOut={() => setCursorLabel(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspect({ kind: "cassette" });
+        }}
+      >
+        <RoundedBox args={[0.125, 0.025, 0.082]} radius={0.004} smoothness={3} position={[0, 0.0125, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#1C1A18" roughness={0.28} metalness={0.2} transparent opacity={0.88} />
+        </RoundedBox>
+        <mesh position={[0, 0.0254, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.106, 0.064]} />
+          <meshStandardMaterial map={cassetteLabelTex} roughness={0.45} />
+        </mesh>
+        <mesh ref={leftSpoolRef} position={[-0.024, 0.027, 0.008]} castShadow>
+          <cylinderGeometry args={[0.011, 0.011, 0.004, 12]} />
+          <meshStandardMaterial color="#D98852" roughness={0.4} metalness={0.5} />
+        </mesh>
+        <mesh ref={rightSpoolRef} position={[0.024, 0.027, 0.008]} castShadow>
+          <cylinderGeometry args={[0.011, 0.011, 0.004, 12]} />
+          <meshStandardMaterial color="#D98852" roughness={0.4} metalness={0.5} />
+        </mesh>
+        <mesh position={[0.044, 0.026, -0.024]}>
+          <sphereGeometry args={[0.0024, 10, 10]} />
+          <meshStandardMaterial
+            color={isAudioPlaying ? "#E59C68" : "#4E4740"}
+            emissive="#E59C68"
+            emissiveIntensity={isAudioPlaying ? 2.0 : 0.05}
+          />
+        </mesh>
+      </group>
+
+      {/* 5. Speckled Ceramic Mug on Signed Cork Coaster */}
+      <group position={[0.54, 0, -0.02]}>
+        {/* Signature Cork Coaster */}
+        <mesh position={[0, 0.002, 0]} receiveShadow castShadow>
+          <boxGeometry args={[0.09, 0.004, 0.09]} />
+          <meshStandardMaterial color="#9E764E" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.0043, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.088, 0.088]} />
+          <meshStandardMaterial ref={coasterMatRef} roughness={0.86} />
+        </mesh>
+        {/* Ceramic Mug Body */}
+        <mesh position={[0, 0.044, -0.006]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.034, 0.031, 0.08, 24]} />
+          <meshStandardMaterial color={isDark ? "#DFD7CA" : "#EFE9DF"} roughness={0.55} />
+        </mesh>
+        {/* Dark Coffee Surface */}
+        <mesh position={[0, 0.0846, -0.006]}>
+          <cylinderGeometry args={[0.0295, 0.0295, 0.0016, 20]} />
+          <meshStandardMaterial color="#2A1A12" roughness={0.18} />
+        </mesh>
+        {/* Mug Handle */}
+        <mesh position={[0.034, 0.044, -0.006]} rotation={[0, 0, -Math.PI / 2]} castShadow>
+          <torusGeometry args={[0.018, 0.0045, 10, 20, Math.PI]} />
+          <meshStandardMaterial color={isDark ? "#DFD7CA" : "#EFE9DF"} roughness={0.55} />
+        </mesh>
+      </group>
+
+      {/* 6. Standing Desk Calendar */}
+      <group position={[0.77, 0, -0.03]} rotation={[0, -0.28, 0]}>
+        <mesh position={[0, 0.042, 0.012]} rotation={[-0.22, 0, 0]} castShadow>
+          <boxGeometry args={[0.068, 0.082, 0.003]} />
+          <meshStandardMaterial color="#FAF8F4" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.042, 0.0145]} rotation={[-0.22, 0, 0]}>
+          <planeGeometry args={[0.064, 0.078]} />
+          <meshStandardMaterial map={calendarTex} roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.042, -0.012]} rotation={[0.22, 0, 0]} castShadow>
+          <boxGeometry args={[0.068, 0.082, 0.003]} />
+          <meshStandardMaterial color="#D8CFC2" roughness={0.84} />
+        </mesh>
+      </group>
+
+      {/* 7. Mini Potted Bonsai Framing Far-Right Corner */}
+      <group position={[0.8, 0, -0.24]}>
+        <RoundedBox args={[0.088, 0.034, 0.068]} radius={0.004} smoothness={2} position={[0, 0.017, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#3A3632" roughness={0.75} />
+        </RoundedBox>
+        <mesh position={[0, 0.056, 0]} rotation={[0, 0, 0.24]} castShadow>
+          <cylinderGeometry args={[0.006, 0.01, 0.054, 10]} />
+          <meshStandardMaterial color="#594230" roughness={0.9} />
+        </mesh>
+        {[
+          [-0.016, 0.084, 0.005, 0.022],
+          [0.016, 0.094, -0.004, 0.024],
+          [0.0, 0.104, 0.006, 0.019],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={i} position={[x, y, z]} scale={[1.3, 0.65, 1.1]} castShadow>
+            <sphereGeometry args={[r, 12, 10]} />
+            <meshStandardMaterial color={i % 2 === 0 ? "#466B47" : "#567E56"} roughness={0.72} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}

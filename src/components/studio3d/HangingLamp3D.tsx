@@ -114,7 +114,7 @@ export function HangingLamp3D({
   });
 
   return (
-    <group position={[-0.44, 0.96, 0.14]}>
+    <group position={[-0.56, 1.04, 0.16]}>
       <group ref={cordPivotRef}>
         {/* Braided Brass Pull String Dropping From Overhead */}
         <mesh ref={cordMeshRef} position={[0, -0.26, 0]} castShadow>
