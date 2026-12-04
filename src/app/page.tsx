@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Lenis from "lenis";
-import { Check, Copy, FileDown, Mail, Phone } from "lucide-react";
 import { DeviceNav } from "@/components/studio/DeviceNav";
 import { CommandPalette } from "@/components/studio/CommandPalette";
 import { PixelToAboutReveal } from "@/components/studio/PixelToAboutReveal";
@@ -23,9 +22,16 @@ import { publicResume } from "@/data/resume";
 import type { FlagshipProject } from "@/data/types";
 import {
   evaluateStoryBeat,
+  STORY_TIMELINE,
   type StudioStoryBeatId,
   type StudioViewId,
 } from "@/lib/studio-camera";
+
+const CLUSTER_STORY_EP: Record<string, number> = {
+  uxlb: (STORY_TIMELINE.uxlb[0] + STORY_TIMELINE.uxlb[1]) / 2,
+  yses: (STORY_TIMELINE.yses[0] + STORY_TIMELINE.yses[1]) / 2,
+  "los-banos": (STORY_TIMELINE.outreach[0] + STORY_TIMELINE.outreach[1]) / 2,
+};
 
 const StudioCanvas = dynamic(
   () => import("@/components/studio3d/StudioCanvas").then((m) => m.StudioCanvas),
@@ -76,12 +82,15 @@ export default function HomePage() {
   const [canvasPaused, setCanvasPaused] = useState(false);
   const [inExitStage, setInExitStage] = useState(false);
   const [activeStoryBeat, setActiveStoryBeat] = useState<StudioStoryBeatId | null>(null);
+  const [poemIndex, setPoemIndex] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
-  const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const zoomRunwayRef = useRef<HTMLDivElement>(null);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
+  const studioEscCueRef = useRef<HTMLDivElement>(null);
   const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
   const insideContainerRef = useRef<HTMLDivElement>(null);
   const retroBridgeRef = useRef<HTMLDivElement>(null);
@@ -90,6 +99,7 @@ export default function HomePage() {
   const storyOverlayRef = useRef<HTMLDivElement>(null);
   const zoomProgressRef = useRef(0);
   const exitProgressRef = useRef(0);
+  const pendingStoryEpRef = useRef<number | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
@@ -141,20 +151,28 @@ export default function HomePage() {
     const inExit = exitRaw > 0.004;
 
     if (inExit) {
+      if (scrollCueRef.current) {
+        scrollCueRef.current.style.opacity = "0";
+        scrollCueRef.current.style.visibility = "hidden";
+      }
+      if (studioEscCueRef.current) {
+        studioEscCueRef.current.style.opacity = "0";
+        studioEscCueRef.current.style.visibility = "hidden";
+      }
       if (bridgeEl) {
         bridgeEl.style.opacity = "0";
         bridgeEl.style.visibility = "hidden";
       }
 
       // Phase A: literal rising bottom sheet (0..0.12), fullscreen hold (0.12..0.18), dissolve into 3D room (0.18..0.24)
-      const riseT = clamp01(exitRaw / 0.12);
+      const riseT = clamp01(exitRaw / 0.08);
       const easedRise = riseT * riseT * (3 - 2 * riseT);
       const translateY = (1 - easedRise) * 100;
       const topRadiusPx = Math.round((1 - easedRise) * 28);
       const veilOpacity =
-        exitRaw < 0.18
-          ? clamp01(exitRaw / 0.025)
-          : 1 - clamp01((exitRaw - 0.18) / 0.07);
+        exitRaw < 0.115
+          ? clamp01(exitRaw / 0.018)
+          : 1 - clamp01((exitRaw - 0.115) / 0.045);
 
       if (exitVeil) {
         exitVeil.style.transform = `translate3d(0, ${translateY.toFixed(2)}%, 0)`;
@@ -165,7 +183,7 @@ export default function HomePage() {
       }
 
       // Phase B: once rising sheet covers screen (>= 0.13), swap to 3D Studio & scrub continuous story tour
-      const exitSwapped = exitRaw >= 0.13;
+      const exitSwapped = exitRaw >= 0.085;
       if (exitSwapped) {
         insideEl.style.opacity = "0";
         insideEl.style.visibility = "hidden";
@@ -177,19 +195,21 @@ export default function HomePage() {
       }
 
       zoomProgressRef.current = 1;
-      const ep = clamp01((exitRaw - 0.18) / 0.82);
+      const ep = clamp01((exitRaw - 0.115) / 0.885);
       exitProgressRef.current = ep;
 
-      const { beat, strength } = evaluateStoryBeat(ep);
+      const story = evaluateStoryBeat(ep);
+      const beat = exitSwapped ? story.beat : null;
       setActiveStoryBeat((prev) => (prev === beat ? prev : beat));
+      setPoemIndex((prev) => (prev === story.poemIndex ? prev : story.poemIndex));
 
       if (storyOverlayRef.current) {
-        const s = exitSwapped && beat ? strength : 0;
-        const liftY = (1 - s) * 14;
-        const liftScale = 0.98 + s * 0.02;
-        storyOverlayRef.current.style.opacity = s.toFixed(3);
-        storyOverlayRef.current.style.visibility = s > 0.01 ? "visible" : "hidden";
-        storyOverlayRef.current.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${liftScale.toFixed(4)})`;
+        const el = storyOverlayRef.current;
+        const live = beat !== null && story.strength > 0.005;
+        el.style.visibility = live ? "visible" : "hidden";
+        el.style.setProperty("--veil", live ? story.strength.toFixed(3) : "0");
+        el.style.setProperty("--enter", story.enter.toFixed(3));
+        el.style.setProperty("--exit", story.exit.toFixed(3));
       }
 
       setInsideDevice((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
@@ -199,8 +219,8 @@ export default function HomePage() {
     }
 
     if (storyOverlayRef.current) {
-      storyOverlayRef.current.style.opacity = "0";
       storyOverlayRef.current.style.visibility = "hidden";
+      storyOverlayRef.current.style.setProperty("--veil", "0");
     }
     setActiveStoryBeat((prev) => (prev === null ? prev : null));
 
@@ -222,6 +242,15 @@ export default function HomePage() {
     zoomProgressRef.current = zp;
 
     const docked = rect.bottom <= 2;
+    const cueOpacity = docked ? 0 : clamp01(1 - raw / 0.14);
+    if (scrollCueRef.current) {
+      scrollCueRef.current.style.opacity = cueOpacity.toFixed(3);
+      scrollCueRef.current.style.visibility = cueOpacity > 0.01 ? "visible" : "hidden";
+    }
+    if (studioEscCueRef.current) {
+      studioEscCueRef.current.style.opacity = cueOpacity.toFixed(3);
+      studioEscCueRef.current.style.visibility = cueOpacity > 0.01 ? "visible" : "hidden";
+    }
     const bridgeOpacity = docked ? 0 : zp >= 0.85 ? clamp01((zp - 0.85) / 0.14) : 0;
 
     if (bridgeEl) {
@@ -261,6 +290,19 @@ export default function HomePage() {
     lenis.on("scroll", syncFlowZoom);
     window.addEventListener("scroll", syncFlowZoom, { passive: true });
     window.addEventListener("resize", syncFlowZoom);
+
+    if (pendingStoryEpRef.current !== null && exitRunwayRef.current) {
+      const targetEp = pendingStoryEpRef.current;
+      pendingStoryEpRef.current = null;
+      const exitEl = exitRunwayRef.current;
+      const exitDocTop = exitEl.getBoundingClientRect().top + window.scrollY;
+      const exitTotal = Math.max(1, exitEl.offsetHeight);
+      const exitRaw = 0.115 + targetEp * 0.885;
+      const targetY = Math.round(exitDocTop - window.innerHeight + exitRaw * exitTotal);
+      exitProgressRef.current = targetEp;
+      lenis.scrollTo(targetY, { immediate: true });
+      syncFlowZoom();
+    }
 
     const syncHashPosition = () => {
       const hash = window.location.hash;
@@ -359,6 +401,48 @@ export default function HomePage() {
     [setCursorLabel]
   );
 
+  const scrollToStoryEp = useCallback(
+    (targetEp: number, smooth: boolean) => {
+      const exitEl = exitRunwayRef.current;
+      if (!exitEl) return;
+      const exitDocTop = exitEl.getBoundingClientRect().top + window.scrollY;
+      const exitTotal = Math.max(1, exitEl.offsetHeight);
+      const exitRaw = 0.115 + targetEp * 0.885;
+      const targetY = Math.round(exitDocTop - window.innerHeight + exitRaw * exitTotal);
+      if (smooth && lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, { duration: 0.75 });
+        return;
+      }
+      exitProgressRef.current = targetEp;
+      if (lenisRef.current) lenisRef.current.scrollTo(targetY, { immediate: true });
+      else window.scrollTo(0, targetY);
+      syncFlowZoom();
+      requestAnimationFrame(syncFlowZoom);
+    },
+    [syncFlowZoom]
+  );
+
+  const handleInspectObject = useCallback(
+    (target: StudioInspectTarget) => {
+      if (target?.kind === "cluster") {
+        const targetEp = CLUSTER_STORY_EP[target.clusterId] ?? 0.23;
+        setCursorLabel(null);
+        setInspectTarget(null);
+        setEnteringScreen(false);
+        if (mode === "beyond") {
+          pendingStoryEpRef.current = targetEp;
+          exitProgressRef.current = targetEp;
+          setMode("flow");
+        } else {
+          scrollToStoryEp(targetEp, inExitStage);
+        }
+        return;
+      }
+      setInspectTarget(target);
+    },
+    [inExitStage, mode, scrollToStoryEp, setCursorLabel]
+  );
+
   const reenterMonitorLoop = useCallback(() => {
     setCursorLabel(null);
     setInspectTarget(null);
@@ -395,32 +479,35 @@ export default function HomePage() {
   }, [reenterMonitorLoop]);
 
   useEffect(() => {
-    if (mode !== "beyond") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && inspectTarget === null) returnToFlowScreen();
+      if (e.key !== "Escape") return;
+      if (mode === "beyond" && inspectTarget === null) {
+        if (beyondView !== "studio") setBeyondView("studio");
+        else returnToFlowScreen();
+      } else if (mode === "flow" && !anyModalOpen) {
+        if (inExitStage || insideDevice) enterBeyond("studio");
+        else scrollToSection("about-stage");
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inspectTarget, mode, returnToFlowScreen]);
+  }, [anyModalOpen, beyondView, enterBeyond, inExitStage, insideDevice, inspectTarget, mode, returnToFlowScreen, scrollToSection]);
 
   const handleToggleLamp = useCallback(() => {
     playFoley("lamp");
     toggleTheme();
   }, [playFoley, toggleTheme]);
 
-  const handleCopyContact = useCallback(
-    async (field: "email" | "phone", value: string) => {
-      playFoley("paper");
-      await navigator.clipboard?.writeText(value).catch(() => undefined);
-      setCopiedField(field);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        copyTimerRef.current = null;
-        setCopiedField(null);
-      }, 2000);
-    },
-    [playFoley]
-  );
+  const handleCopyEmail = useCallback(async () => {
+    playFoley("paper");
+    await navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
+    setCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopied(false);
+    }, 2000);
+  }, [playFoley]);
 
   if (!isMounted) {
     return <div className="min-h-screen w-full bg-[var(--bg-wall)]" />;
@@ -469,7 +556,7 @@ export default function HomePage() {
           startFromScreen={true}
           onEnterScreen={returnToFlowScreen}
           onSelectView={setBeyondView}
-          onInspectObject={setInspectTarget}
+          onInspectObject={handleInspectObject}
           fallback={
             <div className="p-8">
               <WallStage />
@@ -478,14 +565,41 @@ export default function HomePage() {
           }
         />
 
-        <div className="fixed left-5 top-4 z-40 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={returnToFlowScreen}
-            className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-1.5 font-mono-archival text-[11px] text-[var(--ink-primary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)]"
-          >
-            ← Back Into Screen (Esc)
-          </button>
+        <div className="fixed left-5 top-5 z-40 flex items-center gap-2">
+          {beyondView !== "studio" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setBeyondView("studio")}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+              >
+                <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                  Esc
+                </kbd>
+                <span>Studio</span>
+              </button>
+              <button
+                type="button"
+                onClick={returnToFlowScreen}
+                data-testid="beyond-esc-screen"
+                className="cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+              >
+                Inside Screen
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={returnToFlowScreen}
+              data-testid="beyond-esc-screen"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+            >
+              <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                Esc
+              </kbd>
+              <span>Inside Screen</span>
+            </button>
+          )}
         </div>
 
         <RoomNav
@@ -523,7 +637,7 @@ export default function HomePage() {
             else scrollToSection("about-stage");
           }}
           onSelectView={(view) => enterBeyond(view)}
-          onInspectObject={setInspectTarget}
+          onInspectObject={handleInspectObject}
           fallback={null}
         />
       )}
@@ -548,13 +662,44 @@ export default function HomePage() {
         onOpenCaseStudy={setOpenCaseStudySlug}
       />
 
-      {/* Transparent 3D Entry Runway (Desktop 3D Zoomed-Out Opening -> Scrubs Smoothly Into Monitor) */}
+      {/* Transparent 3D Entry Runway + Initial Scroll Signifier at y = 0 */}
       {use3D && (
-        <div
-          ref={zoomRunwayRef}
-          aria-hidden="true"
-          className="pointer-events-none relative z-10 h-[145vh] w-full"
-        />
+        <>
+          <div
+            ref={zoomRunwayRef}
+            aria-hidden="true"
+            className="pointer-events-none relative z-10 h-[145vh] w-full"
+          />
+          <div
+            ref={studioEscCueRef}
+            className="pointer-events-none fixed left-5 top-5 z-[18]"
+            style={{ opacity: 1, visibility: "visible" }}
+          >
+            <button
+              type="button"
+              onClick={() => scrollToSection("about-stage")}
+              data-testid="studio-esc-screen"
+              aria-label="Press Esc to enter inside the screen"
+              className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+            >
+              <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+                Esc
+              </kbd>
+              <span>Inside Screen</span>
+            </button>
+          </div>
+          <div
+            ref={scrollCueRef}
+            data-testid="initial-scroll-cue"
+            className="pointer-events-none fixed bottom-7 left-1/2 z-[14] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-1.5 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[var(--ink-secondary)] shadow-[var(--shadow-resting)] backdrop-blur-md"
+            style={{ opacity: 1, visibility: "visible" }}
+          >
+            <span className="scroll-cue-bob inline-block text-[var(--accent-ink)]" aria-hidden="true">
+              ↓
+            </span>
+            <span>Scroll to enter</span>
+          </div>
+        </>
       )}
 
       {/* Seamless Full-Screen Terminal Veil Bridging Final 15% of Monitor Zoom-In */}
@@ -658,141 +803,49 @@ export default function HomePage() {
               Let&apos;s build a story, together
             </h2>
 
-            <p className="mt-4 text-sm text-[var(--ink-secondary)]">
-              Click either card to copy in one click, or reach out directly.
-            </p>
+            {/* Minimal centered email with simple text actions */}
+            <button
+              type="button"
+              onClick={() => handleCopyEmail()}
+              aria-label={`Copy email ${publicResume.email}`}
+              className="mt-10 border-b border-[var(--ink-muted)]/50 pb-1 font-light tracking-[-0.02em] text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+              style={{ fontSize: "clamp(1.35rem, 3vw, 2.2rem)" }}
+            >
+              {publicResume.email}
+            </button>
 
-            {/* One-Click Copy Direct Contact Cards */}
-            <div className="mx-auto mt-9 grid max-w-2xl gap-3.5 text-left sm:grid-cols-2">
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => handleCopyContact("email", publicResume.email)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    void handleCopyContact("email", publicResume.email);
-                  }
-                }}
-                aria-label={`Copy email ${publicResume.email}`}
-                className={`group relative flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 shadow-[var(--shadow-resting)] transition ${
-                  copiedField === "email"
-                    ? "border-[var(--accent-brand)] bg-[var(--accent-soft)]"
-                    : "border-[var(--border-paper-edge)] bg-[var(--surface-popover)] hover:border-[var(--accent-brand)]"
-                }`}
+            <div className="mt-6 flex items-center justify-center gap-6 text-sm font-medium text-[var(--ink-secondary)]">
+              <button
+                type="button"
+                onClick={() => handleCopyEmail()}
+                aria-live="polite"
+                className="underline-offset-4 transition hover:text-[var(--ink-primary)] hover:underline"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-                    <span>Email</span>
-                    <span className="text-[var(--accent-ink)]" aria-live="polite">
-                      {copiedField === "email" ? "• Copied ✓" : "• Click to copy"}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 truncate text-sm font-medium text-[var(--ink-primary)] sm:text-[15px]">
-                    {publicResume.email}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
-                      copiedField === "email"
-                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-[#FAF8F4]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] group-hover:text-[var(--accent-ink)]"
-                    }`}
-                  >
-                    {copiedField === "email" ? (
-                      <Check className="h-4 w-4" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </span>
-                  <a
-                    href={`mailto:${publicResume.email}`}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={`Compose email to ${publicResume.email}`}
-                    data-cursor="OPEN MAIL"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                  >
-                    <Mail className="h-4 w-4" />
-                  </a>
-                </div>
-              </div>
-
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => handleCopyContact("phone", "09272794988")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    void handleCopyContact("phone", "09272794988");
-                  }
-                }}
-                aria-label="Copy phone number 09272794988"
-                className={`group relative flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 shadow-[var(--shadow-resting)] transition ${
-                  copiedField === "phone"
-                    ? "border-[var(--accent-brand)] bg-[var(--accent-soft)]"
-                    : "border-[var(--border-paper-edge)] bg-[var(--surface-popover)] hover:border-[var(--accent-brand)]"
-                }`}
+                {copied ? "Copied" : "Copy"}
+              </button>
+              <a
+                href={`mailto:${publicResume.email}`}
+                className="underline-offset-4 transition hover:text-[var(--ink-primary)] hover:underline"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-                    <span>Mobile</span>
-                    <span className="text-[var(--accent-ink)]" aria-live="polite">
-                      {copiedField === "phone" ? "• Copied ✓" : "• Click to copy"}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 font-mono-archival text-sm font-medium tracking-[0.02em] text-[var(--ink-primary)] sm:text-[15px]">
-                    0927 279 4988
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
-                      copiedField === "phone"
-                        ? "border-[var(--accent-brand)] bg-[var(--accent-brand)] text-[#FAF8F4]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] group-hover:text-[var(--accent-ink)]"
-                    }`}
-                  >
-                    {copiedField === "phone" ? (
-                      <Check className="h-4 w-4" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </span>
-                  <a
-                    href="tel:+639272794988"
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label="Call 09272794988"
-                    data-cursor="CALL"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/70 text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                  >
-                    <Phone className="h-4 w-4" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 text-xs font-medium">
+                Email
+              </a>
               <a
                 href={publicResume.pdfPath}
                 download
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2 text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)]"
+                className="underline-offset-4 transition hover:text-[var(--ink-primary)] hover:underline"
               >
-                <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Resume PDF</span>
+                Resume
               </a>
+            </div>
+
+            <div className="mt-5 flex items-center justify-center gap-5 text-xs text-[var(--ink-muted)]">
               {publicResume.links.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2 text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+                  className="transition hover:text-[var(--ink-primary)]"
                 >
                   {link.label}
                 </a>
@@ -803,9 +856,12 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => enterBeyond("studio")}
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-6 py-3 font-mono-archival text-xs uppercase tracking-[0.1em] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 font-mono-archival text-xs uppercase tracking-[0.1em] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
               >
-                Step Outside — Life Beyond the Screen ↗
+                <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold">
+                  Esc
+                </kbd>
+                <span>Back to Studio</span>
               </button>
             </div>
           </div>
@@ -873,13 +929,28 @@ export default function HomePage() {
           </div>
 
           {!inspectTarget && (
-            <ScrollStoryOverlay beat={activeStoryBeat} overlayRef={storyOverlayRef} />
+            <ScrollStoryOverlay beat={activeStoryBeat} poemIndex={poemIndex} overlayRef={storyOverlayRef} />
+          )}
+
+          {inExitStage && !inspectTarget && (
+            <button
+              type="button"
+              onClick={() => enterBeyond("studio")}
+              data-testid="story-esc-studio"
+              aria-label="Press Esc to go back to the studio"
+              className="pointer-events-auto fixed left-5 top-5 z-[36] inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-[#171614]/82 px-3 py-1.5 font-mono-archival text-[11px] text-[#F2ECE2] shadow-lg backdrop-blur-md transition hover:border-[#D98852]"
+            >
+              <kbd className="rounded border border-white/25 bg-black/35 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                Esc
+              </kbd>
+              <span>Studio</span>
+            </button>
           )}
 
           <div
             ref={exitRunwayRef}
             aria-hidden="true"
-            className="pointer-events-none relative z-10 h-[760vh] w-full"
+            className="pointer-events-none relative z-10 h-[1200vh] w-full"
           />
         </>
       )}

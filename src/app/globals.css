@@ -284,3 +284,77 @@ body {
 .reader-window-exit {
   animation: reader-window-out 200ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
 }
+
+/* ---- Scroll story prose + poem typewriter ---- */
+.story-prose {
+  opacity: calc(1 - var(--exit, 0));
+  transform: translate3d(0, calc(var(--exit, 0) * -18px), 0);
+  filter: blur(calc(var(--exit, 0) * 5px));
+  will-change: opacity, transform, filter;
+}
+
+.story-word {
+  --w: clamp(0, calc((var(--enter, 0) * 1.5 - var(--i, 0) / var(--n, 1) * 0.95) * 5), 1);
+  display: inline-block;
+  opacity: var(--w);
+  transform: translate3d(0, calc((1 - var(--w)) * 14px), 0);
+  filter: blur(calc((1 - var(--w)) * 5px));
+  will-change: opacity, transform, filter;
+}
+
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.pen-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: #9e5225;
+  animation: caret-blink 900ms steps(1) infinite;
+}
+
+@keyframes poem-stack-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.poem-stack-rise {
+  animation: poem-stack-rise 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes scroll-cue-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+.scroll-cue-bob {
+  animation: scroll-cue-bob 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poem-stack-rise,
+  .scroll-cue-bob {
+    animation: none;
+  }
+}

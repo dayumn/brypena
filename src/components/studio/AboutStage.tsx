@@ -400,7 +400,7 @@ export function AboutStage({
 
                 <div className="mt-auto flex flex-col gap-3">
                   <p className="text-[13.5px] leading-snug text-[var(--ink-primary)]">
-                    Software, interfaces, and human-centered AI — built in Los Baños.
+                    Software, interfaces, and human-centered AI — built with a heart.
                   </p>
 
                   {/* Compact Icon & Action Row */}

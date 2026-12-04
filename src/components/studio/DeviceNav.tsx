@@ -30,8 +30,8 @@ export function DeviceNav({
           visible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-3"
         }`}
       >
-        {/* Left: Framed [B][P] split monogram badge */}
-        <div className={interactiveClass}>
+        {/* Left: Framed [B][P] split monogram badge + Esc Studio signifier */}
+        <div className={`${interactiveClass} flex items-center gap-2`}>
           <button
             type="button"
             onClick={onScrollTop}
@@ -44,6 +44,20 @@ export function DeviceNav({
             <span className="border-l border-[var(--border-paper-edge)] px-2 py-1.5 text-[var(--accent-ink)] sm:px-2.5">
               P
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onEnterBeyond}
+            tabIndex={tabIndex}
+            data-testid="nav-esc-studio"
+            aria-label="Press Esc to go back to the studio"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2.5 py-1.5 font-mono-archival text-[11px] text-[var(--ink-secondary)] shadow-[var(--shadow-contact)] backdrop-blur-md transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+          >
+            <kbd className="rounded border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)]">
+              Esc
+            </kbd>
+            <span>Studio</span>
           </button>
         </div>
 
@@ -75,14 +89,6 @@ export function DeviceNav({
             className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
             Contact
-          </button>
-          <button
-            type="button"
-            onClick={onEnterBeyond}
-            tabIndex={tabIndex}
-            className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--accent-ink)] transition hover:bg-[var(--accent-soft)] sm:px-3.5 sm:text-[13px]"
-          >
-            Beyond ↗
           </button>
           <button
             type="button"

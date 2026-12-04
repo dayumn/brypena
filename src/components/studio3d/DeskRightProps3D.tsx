@@ -69,13 +69,13 @@ function createPoetryDraftTexture(sheetIdx: number): THREE.CanvasTexture {
       lines.forEach((line, i) => ctx.fillText(line, 40, 96 + i * 36));
     } else {
       const lines = [
-        "i hold her",
-        "      ever",
-        "            so tightly,",
-        "hoping,",
-        "      waiting,",
-        "            dying",
-        "to hear a pulse.",
+        "love.",
+        "",
+        "you arrived into my life",
+        "like dawn,",
+        "gentle but certain—",
+        "a dawn that never fails",
+        "to return.",
       ];
       lines.forEach((line, i) => ctx.fillText(line, 40, 104 + i * 44));
     }
@@ -96,7 +96,8 @@ function createBookSpineTexture(title: string, bg: string, fg = "#F2ECE2"): THRE
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 96);
     ctx.fillStyle = fg;
-    ctx.font = '600 34px "Plus Jakarta Sans", sans-serif';
+    const size = title.length > 12 ? 26 : 34;
+    ctx.font = `600 ${size}px "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(title, 256, 48);
@@ -201,11 +202,14 @@ export function DeskRightProps3D({
   onInspect: (target: StudioInspectTarget) => void;
 }) {
   const { setCursorLabel } = useStudioCursor();
-  const [booksHovered, setBooksHovered] = useState(false);
+  const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
   const [poetryHovered, setPoetryHovered] = useState(false);
 
   const booksGroupRef = useRef<THREE.Group>(null);
-  const topBookRef = useRef<THREE.Group>(null);
+  const bookSasRef = useRef<THREE.Group>(null);
+  const bookFoodRef = useRef<THREE.Group>(null);
+  const bookUnderstandRef = useRef<THREE.Group>(null);
+  const bookAlignmentRef = useRef<THREE.Group>(null);
   const poetryGroupRef = useRef<THREE.Group>(null);
   const leftSpoolRef = useRef<THREE.Mesh>(null);
   const rightSpoolRef = useRef<THREE.Mesh>(null);
@@ -217,6 +221,8 @@ export function DeskRightProps3D({
   const alignmentCoverTex = useMemo(() => createBookCoverTexture("alignment", "#8C4D2A"), []);
   const alignmentSpineTex = useMemo(() => createBookSpineTexture("alignment", "#8C4D2A"), []);
   const understandSpineTex = useMemo(() => createBookSpineTexture("UNDERSTAND", "#3A4B42"), []);
+  const foodSpineTex = useMemo(() => createBookSpineTexture("FOOD & MEMORY", "#5E5448"), []);
+  const fieldSpineTex = useMemo(() => createBookSpineTexture("FIELD REFLECTIONS", "#484440"), []);
   const cassetteLabelTex = useMemo(() => createCassetteWindowTexture(), []);
   const calendarTex = useMemo(() => createCalendarTexture(), []);
 
@@ -288,6 +294,8 @@ export function DeskRightProps3D({
       alignmentCoverTex.dispose();
       alignmentSpineTex.dispose();
       understandSpineTex.dispose();
+      foodSpineTex.dispose();
+      fieldSpineTex.dispose();
       cassetteLabelTex.dispose();
       calendarTex.dispose();
     };
@@ -297,22 +305,31 @@ export function DeskRightProps3D({
     alignmentCoverTex,
     alignmentSpineTex,
     understandSpineTex,
+    foodSpineTex,
+    fieldSpineTex,
     cassetteLabelTex,
     calendarTex,
   ]);
 
   useFrame((_, delta) => {
-    if (topBookRef.current) {
-      const targetZ = booksHovered ? 0.016 : 0;
-      topBookRef.current.position.z = THREE.MathUtils.lerp(
-        topBookRef.current.position.z,
-        targetZ,
-        1 - Math.exp(-10 * delta)
-      );
+    const k = 1 - Math.exp(-10 * delta);
+    const bookAnim: [THREE.Group | null, string, number][] = [
+      [bookSasRef.current, "sas-1-raws", 0.042],
+      [bookFoodRef.current, "anth-150-anthology", 0.026],
+      [bookUnderstandRef.current, "pubhtml5-ldoe", 0.011],
+      [bookAlignmentRef.current, "pubhtml5-pden", -0.004],
+    ];
+    for (const [grp, id, baseZ] of bookAnim) {
+      if (!grp) continue;
+      const isHover = hoveredBookId === id;
+      const targetZ = isHover ? baseZ + 0.009 : baseZ;
+      grp.position.z = THREE.MathUtils.lerp(grp.position.z, targetZ, k);
+      const s = THREE.MathUtils.lerp(grp.scale.x, isHover ? 1.02 : 1, k);
+      grp.scale.setScalar(s);
     }
     if (poetryGroupRef.current) {
       const targetY =
-        activeStoryBeat === "desk-poetry"
+        activeStoryBeat === "desk-poetry-intro" || activeStoryBeat === "desk-poetry"
           ? 0.015
           : poetryHovered
             ? 0.008
@@ -353,26 +370,28 @@ export function DeskRightProps3D({
         </mesh>
       </group>
 
-      {/* 2. 4-Book Linen Stack (alignment, UNDERSTAND, Food & Memory, Field Reflections) */}
-      <group
-        ref={booksGroupRef}
-        position={[0.63, 0, -0.22]}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setBooksHovered(true);
-          setCursorLabel("BOOKS · ALIGNMENT & UNDERSTAND");
-        }}
-        onPointerOut={() => {
-          setBooksHovered(false);
-          setCursorLabel(null);
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onInspect({ kind: "books" });
-        }}
-      >
-        {/* Bottom: Collected Field Reflections */}
-        <group position={[0, 0.011, 0]} rotation={[0, -0.06, 0]}>
+      {/* 2. 4-Book Linen Stack — each book independently hoverable & directly clickable */}
+      <group ref={booksGroupRef} position={[0.63, 0, -0.22]}>
+        {/* Bottom: Collected Field Reflections (viewable PDF) */}
+        <group
+          ref={bookSasRef}
+          position={[-0.012, 0.011, 0.042]}
+          rotation={[0, -0.09, 0]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHoveredBookId("sas-1-raws");
+            setCursorLabel("PDF · FIELD REFLECTIONS");
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            setHoveredBookId((cur) => (cur === "sas-1-raws" ? null : cur));
+            setCursorLabel(null);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspect({ kind: "books", bookId: "sas-1-raws" });
+          }}
+        >
           <RoundedBox args={[0.155, 0.022, 0.21]} radius={0.003} smoothness={2} castShadow receiveShadow>
             <meshStandardMaterial color="#484440" roughness={0.82} />
           </RoundedBox>
@@ -380,10 +399,32 @@ export function DeskRightProps3D({
             <boxGeometry args={[0.146, 0.016, 0.202]} />
             <meshStandardMaterial color="#EDE5D7" roughness={0.9} />
           </mesh>
+          <mesh position={[0, 0, 0.1055]}>
+            <planeGeometry args={[0.132, 0.017]} />
+            <meshStandardMaterial map={fieldSpineTex} roughness={0.78} />
+          </mesh>
         </group>
 
-        {/* Second: Food & Memory Anthology */}
-        <group position={[0.003, 0.032, 0.002]} rotation={[0, 0.07, 0]}>
+        {/* Second: Food & Memory Anthology (viewable PDF) */}
+        <group
+          ref={bookFoodRef}
+          position={[0.008, 0.032, 0.026]}
+          rotation={[0, 0.08, 0]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHoveredBookId("anth-150-anthology");
+            setCursorLabel("PDF · FOOD & MEMORY");
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            setHoveredBookId((cur) => (cur === "anth-150-anthology" ? null : cur));
+            setCursorLabel(null);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspect({ kind: "books", bookId: "anth-150-anthology" });
+          }}
+        >
           <RoundedBox args={[0.15, 0.02, 0.205]} radius={0.003} smoothness={2} castShadow receiveShadow>
             <meshStandardMaterial color="#5E5448" roughness={0.82} />
           </RoundedBox>
@@ -391,10 +432,32 @@ export function DeskRightProps3D({
             <boxGeometry args={[0.142, 0.015, 0.197]} />
             <meshStandardMaterial color="#EDE5D7" roughness={0.9} />
           </mesh>
+          <mesh position={[0, 0, 0.103]}>
+            <planeGeometry args={[0.13, 0.016]} />
+            <meshStandardMaterial map={foodSpineTex} roughness={0.78} />
+          </mesh>
         </group>
 
-        {/* Third: UNDERSTAND */}
-        <group position={[-0.004, 0.052, -0.002]} rotation={[0, -0.03, 0]}>
+        {/* Third: UNDERSTAND (PubHTML5 flipbook) */}
+        <group
+          ref={bookUnderstandRef}
+          position={[-0.006, 0.052, 0.011]}
+          rotation={[0, -0.04, 0]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHoveredBookId("pubhtml5-ldoe");
+            setCursorLabel("BOOK · UNDERSTAND");
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            setHoveredBookId((cur) => (cur === "pubhtml5-ldoe" ? null : cur));
+            setCursorLabel(null);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspect({ kind: "books", bookId: "pubhtml5-ldoe" });
+          }}
+        >
           <RoundedBox args={[0.148, 0.02, 0.202]} radius={0.003} smoothness={2} castShadow receiveShadow>
             <meshStandardMaterial color="#3A4B42" roughness={0.78} />
           </RoundedBox>
@@ -404,8 +467,26 @@ export function DeskRightProps3D({
           </mesh>
         </group>
 
-        {/* Top: alignment (slides forward cleanly on hover) */}
-        <group ref={topBookRef} position={[0, 0.072, 0]} rotation={[0, 0.09, 0]}>
+        {/* Top: alignment (PubHTML5 flipbook) */}
+        <group
+          ref={bookAlignmentRef}
+          position={[0.004, 0.072, -0.004]}
+          rotation={[0, 0.09, 0]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHoveredBookId("pubhtml5-pden");
+            setCursorLabel("BOOK · ALIGNMENT");
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            setHoveredBookId((cur) => (cur === "pubhtml5-pden" ? null : cur));
+            setCursorLabel(null);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onInspect({ kind: "books", bookId: "pubhtml5-pden" });
+          }}
+        >
           <RoundedBox args={[0.146, 0.02, 0.198]} radius={0.003} smoothness={2} castShadow receiveShadow>
             <meshStandardMaterial color="#8C4D2A" roughness={0.76} />
           </RoundedBox>

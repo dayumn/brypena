@@ -64,7 +64,7 @@ function CommandPaletteDialog({
         id: "section-contact",
         group: "Navigate",
         label: "Contact",
-        keywords: "contact email phone call copy story",
+        keywords: "contact email copy story",
         run: () => {
           onClose();
           onScrollToSection("contact-stage");
@@ -136,17 +136,6 @@ function CommandPaletteDialog({
         keywords: `email contact copy ${publicResume.email}`,
         run: () => {
           navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
-          onClose();
-        },
-      },
-      {
-        id: "action-phone",
-        group: "Actions",
-        label: "Copy Phone (0927 279 4988)",
-        meta: "Copy",
-        keywords: "phone mobile number call sms copy 09272794988",
-        run: () => {
-          navigator.clipboard?.writeText("09272794988").catch(() => undefined);
           onClose();
         },
       },

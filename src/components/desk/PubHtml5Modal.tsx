@@ -51,6 +51,15 @@ export function PubHtml5Modal({
                 Read Fullscreen / Open on PubHTML5 ↗
               </a>
             )}
+            {book.pdfPath && (
+              <a
+                href={book.pdfPath}
+                download
+                className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[#E59C68] transition hover:bg-[#D98852]/25"
+              >
+                Download PDF ↓
+              </a>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -71,6 +80,12 @@ export function PubHtml5Modal({
               allowFullScreen
               scrolling="no"
               referrerPolicy="no-referrer-when-downgrade"
+            />
+          ) : book.pdfPath ? (
+            <iframe
+              src={`${book.pdfPath}#toolbar=0&view=FitH`}
+              title={book.title}
+              className="h-full w-full border-0 bg-white"
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center p-8 text-center">

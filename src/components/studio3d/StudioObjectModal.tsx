@@ -2,9 +2,8 @@
 
 import { useEffect } from "react";
 import {
-  findWallCluster,
+  FramelessBookViewer,
   FramelessBooksAndCassette,
-  FramelessPhotoboothStrip,
   FramelessResumePdf,
   FramelessUxPlusPin,
   StackedPoetryPapers,
@@ -30,8 +29,8 @@ export function StudioObjectModal({
     if (!target) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // Leave inner book flipbook modal Escape handling to PubHtml5Modal
-        if (document.querySelector('[role="dialog"][aria-modal="true"] iframe[src*="pubhtml5"]')) {
+        // Yield Escape only if a nested dialog (e.g. mobile BookStack -> PubHtml5Modal) is open
+        if (document.querySelectorAll('[role="dialog"][aria-modal="true"]').length > 1) {
           return;
         }
         e.stopPropagation();
@@ -42,10 +41,7 @@ export function StudioObjectModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [target, onClose]);
 
-  if (!target) return null;
-
-  const cluster =
-    target.kind === "cluster" ? findWallCluster(target.clusterId) : null;
+  if (!target || target.kind === "cluster") return null;
 
   return (
     <div
@@ -72,22 +68,10 @@ export function StudioObjectModal({
       {/* Frameless Physical Artifact Floating Directly Over Dimmed Space */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex w-full max-w-5xl flex-col items-center justify-center gap-7 lg:flex-row lg:gap-12"
+        className={`relative flex w-full flex-col items-center justify-center gap-7 lg:flex-row lg:gap-12 ${
+          target.kind === "books" && target.bookId ? "max-w-[1160px]" : "max-w-5xl"
+        }`}
       >
-        {target.kind === "cluster" && cluster && (
-          <>
-            <FramelessPhotoboothStrip cluster={cluster} />
-            <div className="max-w-md text-center lg:text-left">
-              <p className="font-mono-archival text-[10px] uppercase tracking-[0.18em] text-[#E59C68]">
-                {cluster.org} · {cluster.period}
-              </p>
-              <p className="mt-3 text-lg font-light leading-relaxed text-[#F2ECE2]">
-                {cluster.storyLine}
-              </p>
-            </div>
-          </>
-        )}
-
         {target.kind === "ux-plus" && <FramelessUxPlusPin />}
 
         {target.kind === "resume" && <FramelessResumePdf />}
@@ -107,7 +91,11 @@ export function StudioObjectModal({
           </>
         )}
 
-        {(target.kind === "books" || target.kind === "cassette") && (
+        {target.kind === "books" && target.bookId && (
+          <FramelessBookViewer bookId={target.bookId} />
+        )}
+
+        {((target.kind === "books" && !target.bookId) || target.kind === "cassette") && (
           <FramelessBooksAndCassette kind={target.kind} />
         )}
       </div>

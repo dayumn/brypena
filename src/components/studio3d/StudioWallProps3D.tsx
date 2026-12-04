@@ -273,18 +273,20 @@ function PhotoboothStripMesh({
     };
   }, [label, photoUrls]);
 
+  const focusRef = useRef(0);
+  const shadowMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
   useFrame((_, delta) => {
-    if (!groupRef.current) return;
-    const targetZ = isStoryActive
-      ? position[2] + 0.018
-      : hovered
-        ? position[2] + 0.009
-        : position[2];
-    groupRef.current.position.z = THREE.MathUtils.lerp(
-      groupRef.current.position.z,
-      targetZ,
-      1 - Math.exp(-10 * delta)
-    );
+    const g = groupRef.current;
+    if (!g) return;
+    const k = 1 - Math.exp(-7 * delta);
+    focusRef.current = THREE.MathUtils.lerp(focusRef.current, isStoryActive ? 1 : 0, k);
+    const f = focusRef.current;
+    const hoverLift = hovered ? 0.009 : 0;
+    g.position.z = THREE.MathUtils.lerp(g.position.z, position[2] + f * 0.026 + hoverLift, 1 - Math.exp(-10 * delta));
+    g.rotation.z = rotationZ * (1 - f * 0.85);
+    g.scale.setScalar(1 + f * 0.05);
+    if (shadowMatRef.current) shadowMatRef.current.opacity = f * 0.38;
   });
 
   const isFourUp = photoUrls.length >= 4;
@@ -310,6 +312,11 @@ function PhotoboothStripMesh({
         onInspect({ kind: "cluster", clusterId });
       }}
     >
+      {/* Soft contact shadow cast on cork when this card is picked up */}
+      <mesh position={[0.006, -0.008, -0.022]}>
+        <planeGeometry args={[0.13, cardHeight + 0.012]} />
+        <meshBasicMaterial ref={shadowMatRef} color="#000000" transparent opacity={0} depthWrite={false} />
+      </mesh>
       {/* Cardstock photobooth frame */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.118, cardHeight, 0.0025]} />

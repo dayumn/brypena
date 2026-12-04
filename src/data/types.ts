@@ -111,9 +111,10 @@ export interface DeskBook {
   subtitle: string;
   year: string;
   note: string;
-  status: "published-pubhtml5" | "pending-agnostic-edit";
+  status: "published-pubhtml5" | "viewable-pdf" | "pending-agnostic-edit";
   embedUrl?: string;
   publicUrl?: string;
+  pdfPath?: string;
   coverSrc?: string;
   spineColor: string;
 }

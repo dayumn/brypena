@@ -111,19 +111,52 @@ export type StudioStoryBeatId =
   | "cork-uxlb"
   | "cork-yses"
   | "cork-outreach"
+  | "desk-poetry-intro"
   | "desk-poetry";
 
 export interface StoryBeatState {
   beat: StudioStoryBeatId | null;
+  /** 0..1 envelope: focus / veil / lift strength */
   strength: number;
+  /** 0..1 entrance progress for prose text */
+  enter: number;
+  /** 0..1 exit progress for prose text */
+  exit: number;
+  /** Poem deck index (0..4) while beat === "desk-poetry" */
+  poemIndex: number;
 }
 
-function envelopeStrength(p: number, start: number, fadeInEnd: number, fadeOutStart: number, end: number): number {
+/** Single source of truth for story timeline across camera, overlay, and 3D props. */
+export const STORY_TIMELINE = {
+  intro: [0.1, 0.16],
+  uxlb: [0.16, 0.3],
+  yses: [0.3, 0.44],
+  outreach: [0.44, 0.58],
+  poetryIntro: [0.64, 0.74],
+  poetry: [0.74, 0.95],
+  poemCount: 5,
+} as const;
+
+function envelopeStrength(p: number, start: number, end: number, fade = 0.025): number {
   if (p <= start || p >= end) return 0;
-  if (p < fadeInEnd) return smoothstep01((p - start) / Math.max(0.001, fadeInEnd - start));
-  if (p > fadeOutStart) return 1 - smoothstep01((p - fadeOutStart) / Math.max(0.001, end - fadeOutStart));
+  if (p < start + fade) return smoothstep01((p - start) / fade);
+  if (p > end - fade) return 1 - smoothstep01((p - (end - fade)) / fade);
   return 1;
 }
+
+function beatState(
+  beat: StudioStoryBeatId,
+  p: number,
+  [start, end]: readonly [number, number],
+  poemIndex = 0
+): StoryBeatState {
+  const len = end - start;
+  const enter = smoothstep01((p - start - 0.02) / (len * 0.3));
+  const exit = smoothstep01((p - (end - len * 0.18)) / (len * 0.16));
+  return { beat, strength: envelopeStrength(p, start, end), enter, exit, poemIndex };
+}
+
+const NO_BEAT: StoryBeatState = { beat: null, strength: 0, enter: 0, exit: 0, poemIndex: 0 };
 
 /**
  * Maps exit-stage progress [0..1] into discrete story pickups matching
@@ -131,22 +164,20 @@ function envelopeStrength(p: number, start: number, fadeInEnd: number, fadeOutSt
  */
 export function evaluateStoryBeat(exitProgress: number): StoryBeatState {
   const p = Math.max(0, Math.min(1, exitProgress));
-  if (p >= 0.14 && p < 0.22) {
-    return { beat: "cork-intro", strength: envelopeStrength(p, 0.14, 0.165, 0.195, 0.22) };
+  const T = STORY_TIMELINE;
+  if (p >= T.intro[0] && p < T.intro[1]) return beatState("cork-intro", p, T.intro);
+  if (p >= T.uxlb[0] && p < T.uxlb[1]) return beatState("cork-uxlb", p, T.uxlb);
+  if (p >= T.yses[0] && p < T.yses[1]) return beatState("cork-yses", p, T.yses);
+  if (p >= T.outreach[0] && p < T.outreach[1]) return beatState("cork-outreach", p, T.outreach);
+  if (p >= T.poetryIntro[0] && p < T.poetryIntro[1]) {
+    return beatState("desk-poetry-intro", p, T.poetryIntro);
   }
-  if (p >= 0.22 && p < 0.40) {
-    return { beat: "cork-uxlb", strength: envelopeStrength(p, 0.22, 0.25, 0.37, 0.40) };
+  if (p >= T.poetry[0] && p < T.poetry[1]) {
+    const slice = (T.poetry[1] - T.poetry[0]) / T.poemCount;
+    const poemIndex = Math.min(T.poemCount - 1, Math.floor((p - T.poetry[0]) / slice));
+    return { ...beatState("desk-poetry", p, T.poetry, poemIndex), poemIndex };
   }
-  if (p >= 0.40 && p < 0.58) {
-    return { beat: "cork-yses", strength: envelopeStrength(p, 0.40, 0.43, 0.55, 0.58) };
-  }
-  if (p >= 0.58 && p < 0.76) {
-    return { beat: "cork-outreach", strength: envelopeStrength(p, 0.58, 0.61, 0.73, 0.76) };
-  }
-  if (p >= 0.82 && p < 0.96) {
-    return { beat: "desk-poetry", strength: envelopeStrength(p, 0.82, 0.85, 0.93, 0.96) };
-  }
-  return { beat: null, strength: 0 };
+  return NO_BEAT;
 }
 
 /**

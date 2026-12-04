@@ -354,7 +354,7 @@ function LeftOrbitalScreenMesh({
       depthWrite: false,
       uniforms: {
         uMap: { value: null as THREE.Texture | null },
-        uSize: { value: new THREE.Vector2(2.15, 1.34) },
+        uSize: { value: new THREE.Vector2(1.88, 1.18) },
         uRadius: { value: 0.08 },
         uTube: { value: 0.035 },
         uVel: { value: 0 },
@@ -418,7 +418,7 @@ function LeftOrbitalScreenMesh({
     const absD = Math.abs(d);
     const theta = d * 0.66;
 
-    const x = -2.02 - (1 - Math.cos(theta)) * 1.05;
+    const x = -2.16 - (1 - Math.cos(theta)) * 1.05;
     const y = Math.sin(theta) * 2.15;
     const z = -absD * 0.42;
     const scale = Math.max(0.66, 1 - absD * 0.22);
@@ -481,7 +481,7 @@ function LeftOrbitalScreenMesh({
         else onFocusIndex(index);
       }}
     >
-      <planeGeometry args={[2.15, 1.34, 36, 24]} />
+      <planeGeometry args={[1.88, 1.18, 36, 24]} />
       <shaderMaterial ref={matRef} args={[shaderConfig]} />
     </mesh>
   );
@@ -549,7 +549,7 @@ function RightOrbitalEmblemMesh({
     const absD = Math.abs(d);
     const theta = d * 0.66;
 
-    const x = 1.36 + (1 - Math.cos(theta)) * 2.95;
+    const x = 1.54 + (1 - Math.cos(theta)) * 2.95;
     const y = Math.sin(theta) * 2.18;
     const z = -absD * 0.45;
     const scale = Math.max(0.64, 1 - absD * 0.22);
@@ -596,7 +596,7 @@ function RightOrbitalEmblemMesh({
     >
       {/* Standalone Natural-Shape Project Emblem */}
       <mesh position={[0, 0, 0]}>
-        <planeGeometry args={[0.78, 0.78]} />
+        <planeGeometry args={[0.72, 0.72]} />
         <meshBasicMaterial
           ref={frontMatRef}
           transparent

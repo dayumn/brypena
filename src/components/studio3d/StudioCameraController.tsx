@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   evaluateStudioCamera,
+  STORY_TIMELINE,
   STUDIO_CAMERA_PRESETS,
   type StudioViewId,
 } from "@/lib/studio-camera";
@@ -46,23 +47,25 @@ const STORY_CAMERA_POSES: Record<
   TourCameraPose
 > = {
   corkboardClose: {
-    position: [0.64, 0.37, 0.16],
+    position: [0.64, 0.37, 0.2],
     target: [0.64, 0.37, -0.45],
     fov: 35,
   },
+  // Camera is offset right of each strip so the picked card sits inside the
+  // spotlight hole (25.5%..50.5%), leaving the right half free for prose.
   corkUxlb: {
-    position: [0.48, 0.39, 0.04],
-    target: [0.48, 0.39, -0.45],
+    position: [0.55, 0.395, 0.14],
+    target: [0.55, 0.395, -0.45],
     fov: 33,
   },
   corkYses: {
-    position: [0.625, 0.36, 0.04],
-    target: [0.625, 0.36, -0.45],
+    position: [0.695, 0.358, 0.14],
+    target: [0.695, 0.358, -0.45],
     fov: 33,
   },
   corkOutreach: {
-    position: [0.775, 0.38, 0.04],
-    target: [0.775, 0.38, -0.45],
+    position: [0.845, 0.386, 0.14],
+    target: [0.845, 0.386, -0.45],
     fov: 33,
   },
   deskPoetry: {
@@ -74,73 +77,42 @@ const STORY_CAMERA_POSES: Record<
 
 function evaluateContinuousTour(progress: number): TourCameraPose {
   const p = Math.max(0, Math.min(1, progress));
-  // 0.00 -> 0.13: Pull out of dark CRT monitor into wide studio overview
-  if (p < 0.13) {
-    return interpolateTourPreset(
-      STUDIO_CAMERA_PRESETS.work,
-      STUDIO_CAMERA_PRESETS.studio,
-      p / 0.13
-    );
+  const T = STORY_TIMELINE;
+  const P = STORY_CAMERA_POSES;
+  // Pull out of monitor into wide studio
+  if (p < T.intro[0]) {
+    return interpolateTourPreset(STUDIO_CAMERA_PRESETS.work, STUDIO_CAMERA_PRESETS.studio, p / T.intro[0]);
   }
-  // 0.13 -> 0.22: Deep zoom straight into the walnut corkboard
-  if (p < 0.22) {
+  // Deep zoom into the corkboard, settling on the UXLB strip
+  if (p < T.uxlb[0] + 0.03) {
     return interpolateTourPreset(
       STUDIO_CAMERA_PRESETS.studio,
-      STORY_CAMERA_POSES.corkboardClose,
-      (p - 0.13) / 0.09
+      P.corkUxlb,
+      (p - T.intro[0]) / (T.uxlb[0] + 0.03 - T.intro[0])
     );
   }
-  // 0.22 -> 0.25: Focus Pick #1 (UXLB strip), then dwell 0.25..0.38
-  if (p < 0.25) {
+  if (p < T.uxlb[1] - 0.03) return P.corkUxlb;
+  // Pan right to YSES
+  if (p < T.yses[0] + 0.03) {
+    return interpolateTourPreset(P.corkUxlb, P.corkYses, (p - (T.uxlb[1] - 0.03)) / 0.06);
+  }
+  if (p < T.yses[1] - 0.03) return P.corkYses;
+  // Pan right to Los Baños
+  if (p < T.outreach[0] + 0.03) {
+    return interpolateTourPreset(P.corkYses, P.corkOutreach, (p - (T.yses[1] - 0.03)) / 0.06);
+  }
+  if (p < T.outreach[1] - 0.03) return P.corkOutreach;
+  // Sweep down to desk poetry (skips resume)
+  if (p < T.poetryIntro[0]) {
     return interpolateTourPreset(
-      STORY_CAMERA_POSES.corkboardClose,
-      STORY_CAMERA_POSES.corkUxlb,
-      (p - 0.22) / 0.03
+      P.corkOutreach,
+      P.deskPoetry,
+      (p - (T.outreach[1] - 0.03)) / (T.poetryIntro[0] - (T.outreach[1] - 0.03))
     );
   }
-  if (p < 0.38) {
-    return STORY_CAMERA_POSES.corkUxlb;
-  }
-  // 0.38 -> 0.43: Glide to Pick #2 (YSES strip), then dwell 0.43..0.56
-  if (p < 0.43) {
-    return interpolateTourPreset(
-      STORY_CAMERA_POSES.corkUxlb,
-      STORY_CAMERA_POSES.corkYses,
-      (p - 0.38) / 0.05
-    );
-  }
-  if (p < 0.56) {
-    return STORY_CAMERA_POSES.corkYses;
-  }
-  // 0.56 -> 0.61: Glide to Pick #3 (Los Baños Outreach), then dwell 0.61..0.75
-  if (p < 0.61) {
-    return interpolateTourPreset(
-      STORY_CAMERA_POSES.corkYses,
-      STORY_CAMERA_POSES.corkOutreach,
-      (p - 0.56) / 0.05
-    );
-  }
-  if (p < 0.75) {
-    return STORY_CAMERA_POSES.corkOutreach;
-  }
-  // 0.75 -> 0.83: Sweep directly from corkboard to right-desk poetry stack (skipping resume!)
-  if (p < 0.83) {
-    return interpolateTourPreset(
-      STORY_CAMERA_POSES.corkOutreach,
-      STORY_CAMERA_POSES.deskPoetry,
-      (p - 0.75) / 0.08
-    );
-  }
-  // 0.83 -> 0.94: Hold gently over fountain pen & poetry papers
-  if (p < 0.94) {
-    return STORY_CAMERA_POSES.deskPoetry;
-  }
-  // 0.94 -> 1.00: Pull gracefully back into wide interactive studio overview
-  return interpolateTourPreset(
-    STORY_CAMERA_POSES.deskPoetry,
-    STUDIO_CAMERA_PRESETS.studio,
-    (p - 0.94) / 0.06
-  );
+  if (p < T.poetry[1]) return P.deskPoetry;
+  // Pull back to wide studio
+  return interpolateTourPreset(P.deskPoetry, STUDIO_CAMERA_PRESETS.studio, (p - T.poetry[1]) / (1 - T.poetry[1]));
 }
 
 export function StudioCameraController({

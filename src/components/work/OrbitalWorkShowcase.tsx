@@ -70,7 +70,7 @@ function OrbitalCenterColumn({
   showControls?: boolean;
 }) {
   return (
-    <div className="pointer-events-auto relative z-30 flex max-w-[335px] flex-col items-center px-2 text-center">
+    <div className="pointer-events-auto relative z-30 flex max-w-[290px] flex-col items-center px-3 text-center">
       <KineticProjectText
         text={`${active.index} / 0${count}`}
         direction={direction}
@@ -107,7 +107,7 @@ function OrbitalCenterColumn({
         onClick={() => onOpenCaseStudy(active.slug)}
         className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
       >
-        Read Case Study →
+        Read Case Study
       </button>
 
       {showControls && onPrev && onNext && onSelect && (
@@ -398,8 +398,8 @@ export function OrbitalWorkShowcase({
           {/* Layer 3: Parallel Stack & Methods beside the Centered Right Emblem */}
           <div
             key={active.slug}
-            className="pointer-events-none absolute top-1/2 z-20 hidden w-[16vw] max-w-[240px] -translate-y-1/2 xl:block"
-            style={{ left: "calc(50% + 27.5%)" }}
+            className="pointer-events-none absolute top-1/2 z-20 hidden w-[15vw] max-w-[220px] -translate-y-1/2 xl:block"
+            style={{ left: "calc(50% + 31.5%)" }}
           >
             <div className="kinetic-char-enter">
               <StackLogoStrip tools={active.methodsOrStack} align="start" />
