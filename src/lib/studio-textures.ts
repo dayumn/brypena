@@ -324,29 +324,80 @@ export function createCorkPBR(): PBRTextureSet {
 }
 
 /**
- * Generates ultra-low-contrast architectural embossed lettering on the rear wall.
+ * Generates physical carved / engraved wall lettering ("BRYANT PEÑA") paired with
+ * a beveled bump map so overhead & screen light catches the recessed edges naturally.
  */
+export function createWallEngravedPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
+  const w = 2400;
+  const h = 420;
+  const [albedoCanvas, albedoCtx] = makeCanvas(w, h);
+  const [bumpCanvas, bumpCtx] = makeCanvas(w, h);
+
+  const fontSpec = '800 228px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+  const letterText = "BRYANT  PEÑA";
+  const cx = w / 2;
+  const cy = h / 2;
+
+  // 1. Height / Bump map: neutral stone surface with beveled carved recess
+  bumpCtx.fillStyle = "rgb(200, 200, 200)";
+  bumpCtx.fillRect(0, 0, w, h);
+  bumpCtx.save();
+  bumpCtx.textAlign = "center";
+  bumpCtx.textBaseline = "middle";
+  bumpCtx.font = fontSpec;
+  bumpCtx.filter = "blur(3px)";
+  bumpCtx.fillStyle = "rgb(36, 36, 36)";
+  bumpCtx.fillText(letterText, cx, cy);
+  bumpCtx.restore();
+
+  // 2. Albedo & micro-ambient-occlusion carved channel (transparent outside glyphs)
+  albedoCtx.clearRect(0, 0, w, h);
+  albedoCtx.save();
+  albedoCtx.textAlign = "center";
+  albedoCtx.textBaseline = "middle";
+  albedoCtx.font = fontSpec;
+
+  // Bottom lip grazing highlight where overhead/lamp light catches the carved bevel
+  albedoCtx.fillStyle =
+    mode === "daylight" ? "rgba(255, 253, 248, 0.55)" : "rgba(255, 236, 210, 0.16)";
+  albedoCtx.fillText(letterText, cx, cy + 4);
+
+  // Subtle top lip shadow rim right above the carve
+  albedoCtx.fillStyle =
+    mode === "daylight" ? "rgba(38, 33, 27, 0.12)" : "rgba(0, 0, 0, 0.45)";
+  albedoCtx.fillText(letterText, cx, cy - 3);
+
+  // Recessed stone interior base fill
+  albedoCtx.fillStyle =
+    mode === "daylight" ? "rgba(182, 173, 159, 0.42)" : "rgba(14, 12, 10, 0.65)";
+  albedoCtx.fillText(letterText, cx, cy);
+
+  // Inner top shadow cast onto the recessed glyph floor
+  albedoCtx.globalCompositeOperation = "source-atop";
+  albedoCtx.shadowColor =
+    mode === "daylight" ? "rgba(42, 36, 30, 0.34)" : "rgba(0, 0, 0, 0.72)";
+  albedoCtx.shadowBlur = 9;
+  albedoCtx.shadowOffsetX = 0;
+  albedoCtx.shadowOffsetY = 6;
+  albedoCtx.fillStyle =
+    mode === "daylight" ? "rgba(196, 187, 173, 0.32)" : "rgba(16, 14, 12, 0.55)";
+  albedoCtx.fillText(letterText, cx, cy);
+  albedoCtx.restore();
+
+  const mapTex = new THREE.CanvasTexture(albedoCanvas);
+  mapTex.colorSpace = THREE.SRGBColorSpace;
+  mapTex.anisotropy = 12;
+  mapTex.needsUpdate = true;
+
+  const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+  bumpTex.anisotropy = 8;
+  bumpTex.needsUpdate = true;
+
+  return { map: mapTex, bumpMap: bumpTex };
+}
+
 export function createWallEmbossedTexture(mode: "daylight" | "darkroom"): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(1600, 320);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = '800 148px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
-
-  // Subtle shadow edge below
-  ctx.fillStyle = mode === "daylight" ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 214, 153, 0.08)";
-  ctx.fillText("BRYANT PEÑA", canvas.width / 2, canvas.height / 2 + 2);
-
-  // Tonal carved fill
-  ctx.fillStyle = mode === "daylight" ? "rgba(23, 22, 20, 0.14)" : "rgba(242, 236, 226, 0.11)";
-  ctx.fillText("BRYANT PEÑA", canvas.width / 2, canvas.height / 2);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
+  return createWallEngravedPBR(mode).map!;
 }
 
 export function disposeTextureSet(set: PBRTextureSet | null | undefined) {

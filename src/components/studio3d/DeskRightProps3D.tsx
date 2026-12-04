@@ -6,6 +6,7 @@ import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
+import type { StudioStoryBeatId } from "@/lib/studio-camera";
 import type { StudioInspectTarget } from "./StudioObjectModal";
 
 const clockFormatter = new Intl.DateTimeFormat("en-US", {
@@ -191,10 +192,12 @@ function createCalendarTexture(): THREE.CanvasTexture {
 export function DeskRightProps3D({
   theme,
   isAudioPlaying,
+  activeStoryBeat,
   onInspect,
 }: {
   theme: StudioTheme;
   isAudioPlaying: boolean;
+  activeStoryBeat?: StudioStoryBeatId | null;
   onInspect: (target: StudioInspectTarget) => void;
 }) {
   const { setCursorLabel } = useStudioCursor();
@@ -308,7 +311,12 @@ export function DeskRightProps3D({
       );
     }
     if (poetryGroupRef.current) {
-      const targetY = poetryHovered ? 0.008 : 0.002;
+      const targetY =
+        activeStoryBeat === "desk-poetry"
+          ? 0.015
+          : poetryHovered
+            ? 0.008
+            : 0.002;
       poetryGroupRef.current.position.y = THREE.MathUtils.lerp(
         poetryGroupRef.current.position.y,
         targetY,

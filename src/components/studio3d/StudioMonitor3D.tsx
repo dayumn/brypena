@@ -37,56 +37,64 @@ function paintMonitorScreen(
   canvas: HTMLCanvasElement,
   {
     screenVariant,
+    isDark,
   }: {
     screenVariant: "hero" | "beyond";
+    isDark: boolean;
   }
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  // Shared Dark Retro CRT Surface Matching Both Entry Terminal & Life Beyond Veil 1:1
-  ctx.fillStyle = "#0E0D0C";
+  // Daylight: Dark CRT screen (#0E0D0C); Lit / Darkroom: Luminous warm-white screen (#F6F3EC)
+  ctx.fillStyle = isDark ? "#F6F3EC" : "#0E0D0C";
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
-  // Subtle horizontal scanlines
-  ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+  // Subtle horizontal scanlines / raster grain
+  ctx.fillStyle = isDark ? "rgba(23, 22, 20, 0.025)" : "rgba(255, 255, 255, 0.025)";
   for (let y = 0; y < SCREEN_H; y += 8) {
     ctx.fillRect(0, y, SCREEN_W, 2);
   }
 
   const monoFont = '"IBM Plex Mono", ui-monospace, monospace';
+  const primaryText = isDark ? "#171614" : "#F2ECE2";
+  const accentText = isDark ? "#9E5225" : "#E59C68";
+  const mutedText = isDark ? "#5E5A54" : "#ABA397";
+  const primaryGlow = isDark ? "rgba(255, 255, 255, 0.55)" : "rgba(242, 236, 226, 0.18)";
+  const accentGlow = isDark ? "rgba(158, 82, 37, 0.2)" : "rgba(229, 156, 104, 0.35)";
+
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
 
   if (screenVariant === "beyond") {
-    ctx.fillStyle = "#F2ECE2";
+    ctx.fillStyle = primaryText;
     ctx.font = `500 94px ${monoFont}`;
-    ctx.shadowColor = "rgba(242, 236, 226, 0.18)";
+    ctx.shadowColor = primaryGlow;
     ctx.shadowBlur = 18;
     ctx.fillText("LIFE BEYOND", SCREEN_W / 2, 515);
 
-    ctx.fillStyle = "#E59C68";
-    ctx.shadowColor = "rgba(229, 156, 104, 0.35)";
+    ctx.fillStyle = accentText;
+    ctx.shadowColor = accentGlow;
     ctx.shadowBlur = 24;
     ctx.fillText("THE SCREEN.", SCREEN_W / 2, 640);
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = "#ABA397";
+    ctx.fillStyle = mutedText;
     ctx.font = `400 30px ${monoFont}`;
     ctx.fillText("SCROLL OR CLICK TO RE-ENTER", SCREEN_W / 2, 815);
     return;
   }
 
-  // STUDIO DEFAULT VIEW (Dark Retro Terminal Matching PixelToAboutReveal Old-Screen 1:1)
-  ctx.fillStyle = "#F2ECE2";
+  // STUDIO DEFAULT VIEW (Matches PixelToAboutReveal Old-Screen 1:1)
+  ctx.fillStyle = primaryText;
   ctx.font = `500 84px ${monoFont}`;
-  ctx.shadowColor = "rgba(242, 236, 226, 0.18)";
+  ctx.shadowColor = primaryGlow;
   ctx.shadowBlur = 18;
   ctx.fillText("GOOD DESIGN SOLVES PROBLEMS.", SCREEN_W / 2, 510);
   ctx.fillText("GREAT DESIGN MOVES HEARTS.", SCREEN_W / 2, 620);
 
-  ctx.fillStyle = "#E59C68";
-  ctx.shadowColor = "rgba(229, 156, 104, 0.35)";
+  ctx.fillStyle = accentText;
+  ctx.shadowColor = accentGlow;
   ctx.shadowBlur = 24;
   ctx.fillText("I DO BOTH.", SCREEN_W / 2, 730);
   ctx.shadowBlur = 0;
@@ -177,7 +185,7 @@ export function StudioMonitor3D({
       const canvas = screenCanvasRef.current;
       const texture = screenTextureRef.current;
       if (!canvas || !texture) return;
-      paintMonitorScreen(canvas, { screenVariant: resolvedVariant });
+      paintMonitorScreen(canvas, { screenVariant: resolvedVariant, isDark });
       texture.needsUpdate = true;
     };
 
@@ -191,7 +199,7 @@ export function StudioMonitor3D({
     return () => {
       cancelled = true;
     };
-  }, [resolvedVariant]);
+  }, [isDark, resolvedVariant]);
 
   useEffect(() => {
     document.body.style.cursor = screenHovered ? "pointer" : "";
@@ -323,13 +331,21 @@ export function StudioMonitor3D({
         <meshStandardMaterial color="#8A837A" roughness={0.34} metalness={0.82} />
       </mesh>
 
-      {/* Soft screen bounce light positioned low/forward over keyboard */}
+      {/* Natural monitor screen spill light (illuminates keyboard & setup when lamp is on + white screen glows) */}
       <pointLight
-        position={[0, 0.16, 0.22]}
-        color={isDark ? "#F5DEC0" : "#FFFFFF"}
-        intensity={isDark ? 0.28 : 0.04}
+        position={[0, 0.24, 0.34]}
+        color={isDark ? "#FAF4EA" : "#FFFFFF"}
+        intensity={isDark ? 1.15 : 0.05}
+        distance={1.65}
+        decay={1.8}
+      />
+      {/* Soft architectural rear-wall glow halo behind the display in lit mode */}
+      <pointLight
+        position={[0, 0.33, -0.1]}
+        color="#F5E6D0"
+        intensity={isDark ? 0.34 : 0}
         distance={0.95}
-        decay={2}
+        decay={1.8}
       />
 
       {/* 27" Minimalist Display Head */}

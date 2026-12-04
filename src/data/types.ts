@@ -61,6 +61,7 @@ export interface WallCluster {
   period: string;
   scaleMetric: string;
   humanLesson: string;
+  storyLine: string;
   photos: WallPhoto[];
 }
 

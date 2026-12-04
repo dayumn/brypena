@@ -17,10 +17,15 @@ import { CraftIndex } from "@/components/work/CraftIndex";
 import { WallStage } from "@/components/wall/WallStage";
 import { DeskStage } from "@/components/desk/DeskStage";
 import { MonitorFinale } from "@/components/studio/MonitorFinale";
+import { ScrollStoryOverlay } from "@/components/studio3d/ScrollStoryOverlay";
 import { StudioObjectModal, type StudioInspectTarget } from "@/components/studio3d/StudioObjectModal";
 import { publicResume } from "@/data/resume";
 import type { FlagshipProject } from "@/data/types";
-import type { StudioViewId } from "@/lib/studio-camera";
+import {
+  evaluateStoryBeat,
+  type StudioStoryBeatId,
+  type StudioViewId,
+} from "@/lib/studio-camera";
 
 const StudioCanvas = dynamic(
   () => import("@/components/studio3d/StudioCanvas").then((m) => m.StudioCanvas),
@@ -70,6 +75,7 @@ export default function HomePage() {
   const [aboutRevealed, setAboutRevealed] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(false);
   const [inExitStage, setInExitStage] = useState(false);
+  const [activeStoryBeat, setActiveStoryBeat] = useState<StudioStoryBeatId | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
@@ -81,6 +87,7 @@ export default function HomePage() {
   const retroBridgeRef = useRef<HTMLDivElement>(null);
   const exitRunwayRef = useRef<HTMLDivElement>(null);
   const exitVeilRef = useRef<HTMLDivElement>(null);
+  const storyOverlayRef = useRef<HTMLDivElement>(null);
   const zoomProgressRef = useRef(0);
   const exitProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
@@ -139,15 +146,15 @@ export default function HomePage() {
         bridgeEl.style.visibility = "hidden";
       }
 
-      // Phase A: literal rising bottom sheet (0..0.18), fullscreen hold (0.18..0.26), dissolve into 3D room (0.26..0.36)
-      const riseT = clamp01(exitRaw / 0.18);
+      // Phase A: literal rising bottom sheet (0..0.12), fullscreen hold (0.12..0.18), dissolve into 3D room (0.18..0.24)
+      const riseT = clamp01(exitRaw / 0.12);
       const easedRise = riseT * riseT * (3 - 2 * riseT);
       const translateY = (1 - easedRise) * 100;
       const topRadiusPx = Math.round((1 - easedRise) * 28);
       const veilOpacity =
-        exitRaw < 0.26
-          ? clamp01(exitRaw / 0.03)
-          : 1 - clamp01((exitRaw - 0.26) / 0.1);
+        exitRaw < 0.18
+          ? clamp01(exitRaw / 0.025)
+          : 1 - clamp01((exitRaw - 0.18) / 0.07);
 
       if (exitVeil) {
         exitVeil.style.transform = `translate3d(0, ${translateY.toFixed(2)}%, 0)`;
@@ -157,8 +164,8 @@ export default function HomePage() {
         exitVeil.style.visibility = veilOpacity > 0.01 ? "visible" : "hidden";
       }
 
-      // Phase B: once rising sheet covers screen (>= 0.19), swap to 3D Studio & scrub continuous room tour
-      const exitSwapped = exitRaw >= 0.19;
+      // Phase B: once rising sheet covers screen (>= 0.13), swap to 3D Studio & scrub continuous story tour
+      const exitSwapped = exitRaw >= 0.13;
       if (exitSwapped) {
         insideEl.style.opacity = "0";
         insideEl.style.visibility = "hidden";
@@ -170,13 +177,32 @@ export default function HomePage() {
       }
 
       zoomProgressRef.current = 1;
-      exitProgressRef.current = clamp01((exitRaw - 0.26) / 0.74);
+      const ep = clamp01((exitRaw - 0.18) / 0.82);
+      exitProgressRef.current = ep;
+
+      const { beat, strength } = evaluateStoryBeat(ep);
+      setActiveStoryBeat((prev) => (prev === beat ? prev : beat));
+
+      if (storyOverlayRef.current) {
+        const s = exitSwapped && beat ? strength : 0;
+        const liftY = (1 - s) * 14;
+        const liftScale = 0.98 + s * 0.02;
+        storyOverlayRef.current.style.opacity = s.toFixed(3);
+        storyOverlayRef.current.style.visibility = s > 0.01 ? "visible" : "hidden";
+        storyOverlayRef.current.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${liftScale.toFixed(4)})`;
+      }
 
       setInsideDevice((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
       setCanvasPaused((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
       setInExitStage((prev) => (prev === exitSwapped ? prev : exitSwapped));
       return;
     }
+
+    if (storyOverlayRef.current) {
+      storyOverlayRef.current.style.opacity = "0";
+      storyOverlayRef.current.style.visibility = "hidden";
+    }
+    setActiveStoryBeat((prev) => (prev === null ? prev : null));
 
     if (exitVeil) {
       exitVeil.style.transform = "translate3d(0, 100%, 0)";
@@ -484,6 +510,7 @@ export default function HomePage() {
         <StudioCanvas
           mode="flow"
           activeView={inExitStage ? "story" : "studio"}
+          activeStoryBeat={activeStoryBeat}
           screenVariant={inExitStage ? "beyond" : "hero"}
           allowWheelReenter={inExitStage}
           zoomProgressRef={zoomProgressRef}
@@ -530,34 +557,50 @@ export default function HomePage() {
         />
       )}
 
-      {/* Seamless Full-Screen Retro Terminal Veil Bridging Final 15% of Monitor Zoom-In */}
+      {/* Seamless Full-Screen Terminal Veil Bridging Final 15% of Monitor Zoom-In */}
       {use3D && (
         <div
           ref={retroBridgeRef}
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[15] bg-[#0E0D0C]"
+          className={`pointer-events-none fixed inset-0 z-[15] ${
+            theme === "darkroom" ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"
+          }`}
           style={{
             opacity: 0,
             visibility: "hidden",
             backgroundImage:
-              "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+              theme === "darkroom"
+                ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
+                : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
           }}
         >
           <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
             <div className="text-center">
               <p
-                className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
+                className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
+                  theme === "darkroom" ? "text-[#171614]" : "text-[#F2ECE2]"
+                }`}
                 style={{
                   fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
                   lineHeight: 1.24,
-                  textShadow: "0 0 18px rgba(242, 236, 226, 0.14)",
+                  textShadow:
+                    theme === "darkroom"
+                      ? "0 0 24px rgba(255, 255, 255, 0.45)"
+                      : "0 0 18px rgba(242, 236, 226, 0.14)",
                 }}
               >
                 <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
                 <span className="block">GREAT DESIGN MOVES HEARTS.</span>
                 <span
-                  className="mt-1 block text-[#E59C68]"
-                  style={{ textShadow: "0 0 22px rgba(229, 156, 104, 0.35)" }}
+                  className={`mt-1 block ${
+                    theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
+                  }`}
+                  style={{
+                    textShadow:
+                      theme === "darkroom"
+                        ? "0 0 20px rgba(158, 82, 37, 0.22)"
+                        : "0 0 22px rgba(229, 156, 104, 0.35)",
+                  }}
                 >
                   I DO BOTH.
                 </span>
@@ -769,13 +812,15 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* Literal Rising Bottom Sticky Sheet -> Continuous 3D Room Scroll Tour */}
+      {/* Literal Rising Bottom Sticky Sheet -> Choreographed Scroll-Driven Studio Story */}
       {use3D && (
         <>
           <div
             ref={exitVeilRef}
             aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center bg-[#0E0D0C] px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)] sm:px-12"
+            className={`pointer-events-none fixed inset-0 z-[25] flex items-center justify-center px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)] sm:px-12 ${
+              theme === "darkroom" ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"
+            }`}
             style={{
               opacity: 0,
               visibility: "hidden",
@@ -783,36 +828,58 @@ export default function HomePage() {
               borderTopLeftRadius: "28px",
               borderTopRightRadius: "28px",
               backgroundImage:
-                "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+                theme === "darkroom"
+                  ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
+                  : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             }}
           >
             <div className="text-center">
               <p
-                className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
+                className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
+                  theme === "darkroom" ? "text-[#171614]" : "text-[#F2ECE2]"
+                }`}
                 style={{
                   fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
                   lineHeight: 1.24,
-                  textShadow: "0 0 18px rgba(242, 236, 226, 0.14)",
+                  textShadow:
+                    theme === "darkroom"
+                      ? "0 0 24px rgba(255, 255, 255, 0.45)"
+                      : "0 0 18px rgba(242, 236, 226, 0.14)",
                 }}
               >
                 <span className="block">LIFE BEYOND</span>
                 <span
-                  className="mt-1 block text-[#E59C68]"
-                  style={{ textShadow: "0 0 22px rgba(229, 156, 104, 0.35)" }}
+                  className={`mt-1 block ${
+                    theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
+                  }`}
+                  style={{
+                    textShadow:
+                      theme === "darkroom"
+                        ? "0 0 20px rgba(158, 82, 37, 0.22)"
+                        : "0 0 22px rgba(229, 156, 104, 0.35)",
+                  }}
                 >
                   THE SCREEN.
                 </span>
               </p>
-              <p className="mt-5 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[#ABA397]">
+              <p
+                className={`mt-5 font-mono-archival text-[11px] uppercase tracking-[0.18em] ${
+                  theme === "darkroom" ? "text-[#5E5A54]" : "text-[#ABA397]"
+                }`}
+              >
                 Keep scrolling to explore the studio ↓
               </p>
             </div>
           </div>
 
+          {!inspectTarget && (
+            <ScrollStoryOverlay beat={activeStoryBeat} overlayRef={storyOverlayRef} />
+          )}
+
           <div
             ref={exitRunwayRef}
             aria-hidden="true"
-            className="pointer-events-none relative z-10 h-[540vh] w-full"
+            className="pointer-events-none relative z-10 h-[760vh] w-full"
           />
         </>
       )}

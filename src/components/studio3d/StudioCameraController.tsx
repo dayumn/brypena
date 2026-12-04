@@ -41,40 +41,105 @@ function interpolateTourPreset(
   };
 }
 
+const STORY_CAMERA_POSES: Record<
+  "corkboardClose" | "corkUxlb" | "corkYses" | "corkOutreach" | "deskPoetry",
+  TourCameraPose
+> = {
+  corkboardClose: {
+    position: [0.64, 0.37, 0.16],
+    target: [0.64, 0.37, -0.45],
+    fov: 35,
+  },
+  corkUxlb: {
+    position: [0.48, 0.39, 0.04],
+    target: [0.48, 0.39, -0.45],
+    fov: 33,
+  },
+  corkYses: {
+    position: [0.625, 0.36, 0.04],
+    target: [0.625, 0.36, -0.45],
+    fov: 33,
+  },
+  corkOutreach: {
+    position: [0.775, 0.38, 0.04],
+    target: [0.775, 0.38, -0.45],
+    fov: 33,
+  },
+  deskPoetry: {
+    position: [0.47, 0.33, 0.48],
+    target: [0.46, 0.01, 0.14],
+    fov: 36,
+  },
+};
+
 function evaluateContinuousTour(progress: number): TourCameraPose {
   const p = Math.max(0, Math.min(1, progress));
-  if (p < 0.24) {
+  // 0.00 -> 0.13: Pull out of dark CRT monitor into wide studio overview
+  if (p < 0.13) {
     return interpolateTourPreset(
       STUDIO_CAMERA_PRESETS.work,
       STUDIO_CAMERA_PRESETS.studio,
-      p / 0.24
+      p / 0.13
     );
   }
-  if (p < 0.5) {
+  // 0.13 -> 0.22: Deep zoom straight into the walnut corkboard
+  if (p < 0.22) {
     return interpolateTourPreset(
       STUDIO_CAMERA_PRESETS.studio,
-      STUDIO_CAMERA_PRESETS.wall,
-      (p - 0.24) / 0.26
+      STORY_CAMERA_POSES.corkboardClose,
+      (p - 0.13) / 0.09
     );
   }
-  if (p < 0.72) {
+  // 0.22 -> 0.25: Focus Pick #1 (UXLB strip), then dwell 0.25..0.38
+  if (p < 0.25) {
     return interpolateTourPreset(
-      STUDIO_CAMERA_PRESETS.wall,
-      STUDIO_CAMERA_PRESETS["desk-left"],
-      (p - 0.5) / 0.22
+      STORY_CAMERA_POSES.corkboardClose,
+      STORY_CAMERA_POSES.corkUxlb,
+      (p - 0.22) / 0.03
     );
   }
-  if (p < 0.9) {
+  if (p < 0.38) {
+    return STORY_CAMERA_POSES.corkUxlb;
+  }
+  // 0.38 -> 0.43: Glide to Pick #2 (YSES strip), then dwell 0.43..0.56
+  if (p < 0.43) {
     return interpolateTourPreset(
-      STUDIO_CAMERA_PRESETS["desk-left"],
-      STUDIO_CAMERA_PRESETS["desk-right"],
-      (p - 0.72) / 0.18
+      STORY_CAMERA_POSES.corkUxlb,
+      STORY_CAMERA_POSES.corkYses,
+      (p - 0.38) / 0.05
     );
   }
+  if (p < 0.56) {
+    return STORY_CAMERA_POSES.corkYses;
+  }
+  // 0.56 -> 0.61: Glide to Pick #3 (Los Baños Outreach), then dwell 0.61..0.75
+  if (p < 0.61) {
+    return interpolateTourPreset(
+      STORY_CAMERA_POSES.corkYses,
+      STORY_CAMERA_POSES.corkOutreach,
+      (p - 0.56) / 0.05
+    );
+  }
+  if (p < 0.75) {
+    return STORY_CAMERA_POSES.corkOutreach;
+  }
+  // 0.75 -> 0.83: Sweep directly from corkboard to right-desk poetry stack (skipping resume!)
+  if (p < 0.83) {
+    return interpolateTourPreset(
+      STORY_CAMERA_POSES.corkOutreach,
+      STORY_CAMERA_POSES.deskPoetry,
+      (p - 0.75) / 0.08
+    );
+  }
+  // 0.83 -> 0.94: Hold gently over fountain pen & poetry papers
+  if (p < 0.94) {
+    return STORY_CAMERA_POSES.deskPoetry;
+  }
+  // 0.94 -> 1.00: Pull gracefully back into wide interactive studio overview
   return interpolateTourPreset(
-    STUDIO_CAMERA_PRESETS["desk-right"],
-    STUDIO_CAMERA_PRESETS.story,
-    (p - 0.9) / 0.1
+    STORY_CAMERA_POSES.deskPoetry,
+    STUDIO_CAMERA_PRESETS.studio,
+    (p - 0.94) / 0.06
   );
 }
 

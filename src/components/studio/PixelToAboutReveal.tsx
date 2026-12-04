@@ -29,11 +29,13 @@ function drawPixelDissolveBand(
   const rows = Math.ceil(h / cell);
   const frontierRow = (1 - progress) * rows;
 
-  const oldBg = "#0E0D0C";
-  const midDark = "#262320";
-  const midWarm = "#6B6359";
+  // Lit mode (darkroom) starts from a luminous warm-white screen (#F6F3EC) and dissolves into #11100F;
+  // Daylight starts from dark CRT (#0E0D0C) and dissolves into #F3EFE8.
+  const oldBg = isDarkReality ? "#F6F3EC" : "#0E0D0C";
+  const midDark = isDarkReality ? "#D8D1C6" : "#262320";
+  const midWarm = isDarkReality ? "#7A7268" : "#6B6359";
   const realityBg = isDarkReality ? "#11100F" : "#F3EFE8";
-  const accentPx = isDarkReality ? "#D98852" : "#9E5225";
+  const accentPx = isDarkReality ? "#C26D3A" : "#9E5225";
 
   for (let c = 0; c < cols; c++) {
     const wave =
@@ -194,15 +196,16 @@ export function PixelToAboutReveal({
         {/* Bottom Reality Layer */}
         <AboutStage onScrollToWork={onScrollToWork} onEnterBeyond={onEnterBeyond} />
 
-        {/* Top Retro Terminal Screen Dissolved by Pixel Wave */}
+        {/* Top Terminal Screen Dissolved by Pixel Wave (Dark CRT in Daylight, Luminous White when Lit) */}
         <div
           ref={oldLayerRef}
           data-testid="old-screen-hero"
           aria-hidden={initialHidden ? "true" : undefined}
-          className="absolute inset-0 z-30 bg-[#0E0D0C]"
+          className={`absolute inset-0 z-30 ${isDark ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"}`}
           style={{
-            backgroundImage:
-              "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+            backgroundImage: isDark
+              ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
+              : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             opacity: initialHidden ? 0 : 1,
             pointerEvents: initialHidden ? "none" : "auto",
             clipPath: initialHidden ? "inset(0% 0% 100% 0%)" : undefined,
@@ -211,19 +214,25 @@ export function PixelToAboutReveal({
           <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
             <div className="text-center">
               <h2
-                className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
+                className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
+                  isDark ? "text-[#171614]" : "text-[#F2ECE2]"
+                }`}
                 style={{
                   fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
                   lineHeight: 1.24,
-                  textShadow: "0 0 18px rgba(242, 236, 226, 0.14)",
+                  textShadow: isDark
+                    ? "0 0 24px rgba(255, 255, 255, 0.45)"
+                    : "0 0 18px rgba(242, 236, 226, 0.14)",
                 }}
               >
                 <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
                 <span className="block">GREAT DESIGN MOVES HEARTS.</span>
                 <span
-                  className="mt-1 block text-[#E59C68]"
+                  className={`mt-1 block ${isDark ? "text-[#9E5225]" : "text-[#E59C68]"}`}
                   style={{
-                    textShadow: "0 0 22px rgba(229, 156, 104, 0.35)",
+                    textShadow: isDark
+                      ? "0 0 20px rgba(158, 82, 37, 0.22)"
+                      : "0 0 22px rgba(229, 156, 104, 0.35)",
                   }}
                 >
                   I DO BOTH.

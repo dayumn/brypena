@@ -7,7 +7,7 @@ import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { DESK_BOUNDS } from "@/lib/studio-camera";
 import {
   createPlasterPBR,
-  createWallEmbossedTexture,
+  createWallEngravedPBR,
   createWoodPBR,
   disposeTextureSet,
 } from "@/lib/studio-textures";
@@ -17,15 +17,15 @@ const noopRaycast = () => null;
 export function StudioRoomGeometry({ theme }: { theme: StudioTheme }) {
   const woodTextures = useMemo(() => createWoodPBR(theme), [theme]);
   const plasterTextures = useMemo(() => createPlasterPBR(theme), [theme]);
-  const wallTypeTexture = useMemo(() => createWallEmbossedTexture(theme), [theme]);
+  const wallEngraved = useMemo(() => createWallEngravedPBR(theme), [theme]);
 
   useEffect(() => {
     return () => {
       disposeTextureSet(woodTextures);
       disposeTextureSet(plasterTextures);
-      wallTypeTexture.dispose();
+      disposeTextureSet(wallEngraved);
     };
-  }, [woodTextures, plasterTextures, wallTypeTexture]);
+  }, [woodTextures, plasterTextures, wallEngraved]);
 
   const legHeight = Math.abs(DESK_BOUNDS.legFloorY) - DESK_BOUNDS.thickness;
   const legCenterY = -DESK_BOUNDS.thickness - legHeight / 2;
@@ -159,14 +159,17 @@ export function StudioRoomGeometry({ theme }: { theme: StudioTheme }) {
         <meshStandardMaterial color={isDark ? "#24201C" : "#DDD4C6"} roughness={0.78} />
       </mesh>
 
-      {/* Subtle Low-Relief Architectural Embossed Wall Typography ("BRYANT PEÑA") */}
-      <mesh position={[0, 0.7, DESK_BOUNDS.wallZ + 0.003]} raycast={noopRaycast}>
-        <planeGeometry args={[1.08, 0.21]} />
+      {/* Full-Width Low-Relief Engraved Wall Typography ("BRYANT PEÑA") */}
+      <mesh position={[0, 0.72, DESK_BOUNDS.wallZ + 0.002]} raycast={noopRaycast}>
+        <planeGeometry args={[2.14, 0.37]} />
         <meshStandardMaterial
-          map={wallTypeTexture}
+          map={wallEngraved.map}
+          bumpMap={wallEngraved.bumpMap}
+          bumpScale={0.012}
           transparent
-          opacity={isDark ? 0.65 : 0.75}
+          opacity={isDark ? 0.76 : 0.88}
           roughness={0.95}
+          metalness={0.0}
           depthWrite={false}
           side={THREE.FrontSide}
         />

@@ -6,7 +6,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
-import type { StudioViewId } from "@/lib/studio-camera";
+import type { StudioStoryBeatId, StudioViewId } from "@/lib/studio-camera";
 import { StudioLighting } from "./StudioLighting";
 import { StudioRoomGeometry } from "./StudioRoomGeometry";
 import { StudioMonitor3D } from "./StudioMonitor3D";
@@ -35,6 +35,7 @@ class CanvasErrorBoundary extends Component<
 export function StudioCanvas({
   mode = "beyond",
   activeView,
+  activeStoryBeat = null,
   screenVariant = "hero",
   allowWheelReenter = false,
   zoomProgressRef,
@@ -49,6 +50,7 @@ export function StudioCanvas({
 }: {
   mode?: "flow" | "beyond";
   activeView: StudioViewId;
+  activeStoryBeat?: StudioStoryBeatId | null;
   screenVariant?: "hero" | "beyond";
   allowWheelReenter?: boolean;
   zoomProgressRef?: MutableRefObject<number>;
@@ -104,7 +106,7 @@ export function StudioCanvas({
             antialias: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.04,
+            toneMappingExposure: 0.96,
           }}
         >
           <PerformanceMonitor
@@ -121,12 +123,17 @@ export function StudioCanvas({
           />
           <StudioLighting theme={theme} />
           <StudioRoomGeometry theme={theme} />
-          <StudioWallProps3D theme={theme} onInspect={onInspectObject ?? (() => {})} />
+          <StudioWallProps3D
+            theme={theme}
+            activeStoryBeat={activeStoryBeat}
+            onInspect={onInspectObject ?? (() => {})}
+          />
           <DeskPeripherals3D theme={theme} />
           <DeskLeftProps3D theme={theme} onInspect={onInspectObject ?? (() => {})} />
           <DeskRightProps3D
             theme={theme}
             isAudioPlaying={isPlaying}
+            activeStoryBeat={activeStoryBeat}
             onInspect={onInspectObject ?? (() => {})}
           />
           <StudioMonitor3D

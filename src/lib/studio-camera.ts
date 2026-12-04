@@ -106,6 +106,49 @@ function interpolatePresets(a: CameraPreset, b: CameraPreset, rawT: number): Cam
   };
 }
 
+export type StudioStoryBeatId =
+  | "cork-intro"
+  | "cork-uxlb"
+  | "cork-yses"
+  | "cork-outreach"
+  | "desk-poetry";
+
+export interface StoryBeatState {
+  beat: StudioStoryBeatId | null;
+  strength: number;
+}
+
+function envelopeStrength(p: number, start: number, fadeInEnd: number, fadeOutStart: number, end: number): number {
+  if (p <= start || p >= end) return 0;
+  if (p < fadeInEnd) return smoothstep01((p - start) / Math.max(0.001, fadeInEnd - start));
+  if (p > fadeOutStart) return 1 - smoothstep01((p - fadeOutStart) / Math.max(0.001, end - fadeOutStart));
+  return 1;
+}
+
+/**
+ * Maps exit-stage progress [0..1] into discrete story pickups matching
+ * the choreographed camera glide across corkboard strips -> desk poetry stack.
+ */
+export function evaluateStoryBeat(exitProgress: number): StoryBeatState {
+  const p = Math.max(0, Math.min(1, exitProgress));
+  if (p >= 0.14 && p < 0.22) {
+    return { beat: "cork-intro", strength: envelopeStrength(p, 0.14, 0.165, 0.195, 0.22) };
+  }
+  if (p >= 0.22 && p < 0.40) {
+    return { beat: "cork-uxlb", strength: envelopeStrength(p, 0.22, 0.25, 0.37, 0.40) };
+  }
+  if (p >= 0.40 && p < 0.58) {
+    return { beat: "cork-yses", strength: envelopeStrength(p, 0.40, 0.43, 0.55, 0.58) };
+  }
+  if (p >= 0.58 && p < 0.76) {
+    return { beat: "cork-outreach", strength: envelopeStrength(p, 0.58, 0.61, 0.73, 0.76) };
+  }
+  if (p >= 0.82 && p < 0.96) {
+    return { beat: "desk-poetry", strength: envelopeStrength(p, 0.82, 0.85, 0.93, 0.96) };
+  }
+  return { beat: null, strength: 0 };
+}
+
 /**
  * Evaluates the exact 3D camera [position, target, fov] for any point along
  * the continuous Studio -> Monitor -> Work -> Wall -> Desk -> Story timeline.

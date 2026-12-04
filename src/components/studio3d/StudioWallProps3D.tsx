@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import { communityClusters } from "@/data/wall";
+import type { StudioStoryBeatId } from "@/lib/studio-camera";
 import { createCorkPBR, createWoodPBR, disposeTextureSet } from "@/lib/studio-textures";
 import type { StudioInspectTarget } from "./StudioObjectModal";
 
@@ -182,6 +183,7 @@ function PhotoboothStripMesh({
   position,
   rotationZ,
   pinColor,
+  isStoryActive = false,
   onInspect,
 }: {
   clusterId: string;
@@ -190,6 +192,7 @@ function PhotoboothStripMesh({
   position: [number, number, number];
   rotationZ: number;
   pinColor: string;
+  isStoryActive?: boolean;
   onInspect: (target: StudioInspectTarget) => void;
 }) {
   const { setCursorLabel } = useStudioCursor();
@@ -198,9 +201,10 @@ function PhotoboothStripMesh({
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
 
   useEffect(() => {
+    const slots = Math.min(4, Math.max(2, photoUrls.length));
     const canvas = document.createElement("canvas");
     canvas.width = 400;
-    canvas.height = 960;
+    canvas.height = slots >= 4 ? 1120 : 960;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 8;
@@ -209,14 +213,13 @@ function PhotoboothStripMesh({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       ctx.fillStyle = "#FAF7F1";
-      ctx.fillRect(0, 0, 400, 960);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const slots = Math.min(3, Math.max(2, photoUrls.length));
       const padX = 28;
       const topY = 34;
-      const boxW = 400 - padX * 2;
-      const boxH = 248;
-      const gap = 22;
+      const boxW = canvas.width - padX * 2;
+      const boxH = slots >= 4 ? 226 : 248;
+      const gap = slots >= 4 ? 18 : 22;
 
       for (let i = 0; i < slots; i++) {
         const y = topY + i * (boxH + gap);
@@ -240,7 +243,7 @@ function PhotoboothStripMesh({
       ctx.fillStyle = "#2E2A26";
       ctx.font = '600 22px "IBM Plex Mono", monospace';
       ctx.textAlign = "center";
-      ctx.fillText(label, 200, 895);
+      ctx.fillText(label, 200, canvas.height - 54);
       texture.needsUpdate = true;
     };
 
@@ -254,7 +257,7 @@ function PhotoboothStripMesh({
     let cancelled = false;
     const images: Array<HTMLImageElement | null> = new Array(photoUrls.length).fill(null);
 
-    photoUrls.slice(0, 3).forEach((url, idx) => {
+    photoUrls.slice(0, 4).forEach((url, idx) => {
       const img = new window.Image();
       img.onload = () => {
         if (cancelled) return;
@@ -272,13 +275,21 @@ function PhotoboothStripMesh({
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    const targetZ = hovered ? position[2] + 0.009 : position[2];
+    const targetZ = isStoryActive
+      ? position[2] + 0.018
+      : hovered
+        ? position[2] + 0.009
+        : position[2];
     groupRef.current.position.z = THREE.MathUtils.lerp(
       groupRef.current.position.z,
       targetZ,
       1 - Math.exp(-10 * delta)
     );
   });
+
+  const isFourUp = photoUrls.length >= 4;
+  const cardHeight = isFourUp ? 0.315 : 0.285;
+  const frontHeight = isFourUp ? 0.312 : 0.282;
 
   return (
     <group
@@ -301,24 +312,26 @@ function PhotoboothStripMesh({
     >
       {/* Cardstock photobooth frame */}
       <mesh castShadow receiveShadow>
-        <boxGeometry args={[0.118, 0.285, 0.0025]} />
+        <boxGeometry args={[0.118, cardHeight, 0.0025]} />
         <meshStandardMaterial color="#FAF7F1" roughness={0.78} />
       </mesh>
       {/* Front photo strip surface */}
       <mesh position={[0, 0, 0.0016]}>
-        <planeGeometry args={[0.116, 0.282]} />
+        <planeGeometry args={[0.116, frontHeight]} />
         <meshStandardMaterial ref={matRef} roughness={0.58} metalness={0.02} />
       </mesh>
-      <PushPin position={[0, 0.128, 0.003]} color={pinColor} />
+      <PushPin position={[0, cardHeight / 2 - 0.014, 0.003]} color={pinColor} />
     </group>
   );
 }
 
 export function StudioWallProps3D({
   theme,
+  activeStoryBeat,
   onInspect,
 }: {
   theme: StudioTheme;
+  activeStoryBeat?: StudioStoryBeatId | null;
   onInspect: (target: StudioInspectTarget) => void;
 }) {
   const { setCursorLabel } = useStudioCursor();
@@ -455,18 +468,25 @@ export function StudioWallProps3D({
         </mesh>
 
         {/* 3 Real-Photo Cardboard Photobooth Strips */}
-        {stripConfigs.map((strip) => (
-          <PhotoboothStripMesh
-            key={strip.id}
-            clusterId={strip.id}
-            label={strip.label}
-            photoUrls={strip.urls}
-            position={strip.pos}
-            rotationZ={strip.rotZ}
-            pinColor={strip.pin}
-            onInspect={onInspect}
-          />
-        ))}
+        {stripConfigs.map((strip) => {
+          const isStoryActive =
+            (activeStoryBeat === "cork-uxlb" && strip.id === "uxlb") ||
+            (activeStoryBeat === "cork-yses" && strip.id === "yses") ||
+            (activeStoryBeat === "cork-outreach" && strip.id === "los-banos");
+          return (
+            <PhotoboothStripMesh
+              key={strip.id}
+              clusterId={strip.id}
+              label={strip.label}
+              photoUrls={strip.urls}
+              position={strip.pos}
+              rotationZ={strip.rotZ}
+              pinColor={strip.pin}
+              isStoryActive={isStoryActive}
+              onInspect={onInspect}
+            />
+          );
+        })}
 
         {/* 3 Handwritten Sticky Notes on Right Side of Corkboard */}
         {[

@@ -8,52 +8,6 @@ import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import type { StudioInspectTarget } from "./StudioObjectModal";
 
-function createResumeSheetTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 688;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#FBF9F4";
-    ctx.fillRect(0, 0, 512, 688);
-
-    ctx.fillStyle = "#171614";
-    ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText("JUSTIN DAYNE BRYANT PEÑA", 38, 62);
-
-    ctx.fillStyle = "#7D3E19";
-    ctx.font = '500 13px "IBM Plex Mono", monospace';
-    ctx.fillText("ENGINEER · DESIGNER · AI", 38, 88);
-
-    ctx.fillStyle = "rgba(23, 22, 20, 0.16)";
-    ctx.fillRect(38, 108, 436, 2);
-
-    const sections = [
-      { y: 140, heading: "EXPERIENCE", lines: [164, 182, 204, 222] },
-      { y: 268, heading: "LEADERSHIP & FOUNDING", lines: [292, 310, 332, 350] },
-      { y: 396, heading: "EDUCATION · UPLB BS CS", lines: [420, 438, 460] },
-      { y: 508, heading: "STACK & HONORS", lines: [532, 550, 568, 586, 604] },
-    ];
-
-    for (const sec of sections) {
-      ctx.fillStyle = "#7D3E19";
-      ctx.font = '600 12px "IBM Plex Mono", monospace';
-      ctx.fillText(sec.heading, 38, sec.y);
-
-      ctx.fillStyle = "rgba(23, 22, 20, 0.72)";
-      sec.lines.forEach((ly, idx) => {
-        const w = idx % 2 === 0 ? 410 : 340;
-        ctx.fillRect(38, ly, w, 6);
-      });
-    }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 const RUBIKS_PALETTE = [
   "#C26D3A",
   "#E6DFD3",
@@ -105,8 +59,8 @@ export function DeskLeftProps3D({
   const { setCursorLabel } = useStudioCursor();
   const [resumeHovered, setResumeHovered] = useState(false);
   const resumeGroupRef = useRef<THREE.Group>(null);
+  const resumeMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  const resumeTex = useMemo(() => createResumeSheetTexture(), []);
   const paperclipGeom = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.0, 0.0, 0.0),
@@ -121,11 +75,30 @@ export function DeskLeftProps3D({
   const rubiksTiles = useMemo(() => createRubiksCube(), []);
 
   useEffect(() => {
+    let cancelled = false;
+    let loadedTex: THREE.Texture | null = null;
+    const loader = new THREE.TextureLoader();
+    loader.load("/images/resume-sheet-render.png", (tex) => {
+      if (cancelled) {
+        tex.dispose();
+        return;
+      }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 16;
+      tex.needsUpdate = true;
+      loadedTex = tex;
+      if (resumeMatRef.current) {
+        resumeMatRef.current.map = tex;
+        resumeMatRef.current.needsUpdate = true;
+      }
+    });
+
     return () => {
-      resumeTex.dispose();
+      cancelled = true;
+      loadedTex?.dispose();
       paperclipGeom.dispose();
     };
-  }, [resumeTex, paperclipGeom]);
+  }, [paperclipGeom]);
 
   useFrame((_, delta) => {
     if (!resumeGroupRef.current) return;
@@ -205,7 +178,7 @@ export function DeskLeftProps3D({
         </mesh>
         <mesh position={[0, 0.0035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.196, 0.266]} />
-          <meshStandardMaterial map={resumeTex} roughness={0.84} />
+          <meshStandardMaterial ref={resumeMatRef} color="#FFFFFF" roughness={0.86} />
         </mesh>
         {/* Bent Steel Paperclip */}
         <mesh geometry={paperclipGeom} position={[-0.078, 0.0045, -0.12]} castShadow>
