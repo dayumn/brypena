@@ -5,7 +5,7 @@ import {
   FramelessBookViewer,
   FramelessBooksAndCassette,
   FramelessResumePdf,
-  FramelessUxPlusPin,
+  FramelessUpIdCard,
   StackedPoetryPapers,
 } from "./FramelessArtifacts";
 
@@ -15,7 +15,7 @@ export type StudioInspectTarget =
   | { kind: "poetry" }
   | { kind: "books"; bookId?: string }
   | { kind: "cassette" }
-  | { kind: "ux-plus" }
+  | { kind: "up-id" }
   | null;
 
 export function StudioObjectModal({
@@ -72,7 +72,7 @@ export function StudioObjectModal({
           target.kind === "books" && target.bookId ? "max-w-[1160px]" : "max-w-5xl"
         }`}
       >
-        {target.kind === "ux-plus" && <FramelessUxPlusPin />}
+        {target.kind === "up-id" && <FramelessUpIdCard />}
 
         {target.kind === "resume" && <FramelessResumePdf />}
 

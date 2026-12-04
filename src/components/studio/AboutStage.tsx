@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowDown, ArrowUpRight, Check, FileDown, Mail } from "lucide-react";
+import { Check, FileDown, Mail } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { publicResume } from "@/data/resume";
 import { useStudioAudio } from "./AudioProvider";
@@ -67,63 +67,227 @@ const TELEMETRY_MATRIX = Array.from({ length: 14 * 4 }, (_, idx) => {
   return MATRIX_PALETTE[0];
 });
 
-interface PersonalNote {
-  id: string;
-  tag: string;
-  title: string;
-  body: string;
-  surfaceClass: string;
+interface AboutPaperSlipData {
+  id: "education" | "honors" | "internships" | "leadership";
+  ariaLabel: string;
+  paperClass: string;
   openPositionClass: string;
   closedTransformClass: string;
   delayMs: number;
 }
 
-const PERSONAL_NOTES: PersonalNote[] = [
+const ABOUT_PAPER_SLIPS: AboutPaperSlipData[] = [
   {
-    id: "row-is-a-person",
-    tag: "NOTE 01",
-    title: "A row is a person.",
-    body: "Data is only a model of reality. Working across design files and live code taught me how fast a clean mockup still trips someone on their phone.",
-    surfaceClass:
-      "bg-[#FAF6EE] text-[#1D1B18] border-[#D9CFC0] [[data-theme='darkroom']_&]:bg-[#221F1C] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#3C362E]",
-    openPositionClass: "lg:-top-36 lg:left-[18%] lg:-rotate-[4.2deg] lg:w-[258px]",
-    closedTransformClass: "lg:translate-x-28 lg:translate-y-24 lg:rotate-0",
+    id: "education",
+    ariaLabel: "Education — University of the Philippines Los Baños",
+    paperClass:
+      "bg-[#FBF8F1] text-[#1D1B18] border-[#DBD1C2] [[data-theme='darkroom']_&]:bg-[#24201C] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#3C352D]",
+    openPositionClass:
+      "lg:-top-[96px] lg:-left-6 lg:w-[274px] lg:-rotate-[2.4deg] lg:px-4 lg:pt-3.5 lg:pb-8",
+    closedTransformClass: "lg:translate-x-10 lg:translate-y-24 lg:rotate-0",
     delayMs: 0,
   },
   {
-    id: "poetry-lifeline",
-    tag: "NOTE 02",
-    title: "Poetry as lifeline.",
-    body: "Whenever my head gets loud, I grab a pen first. I want anything I make to feel genuine, not just relatable — words and space shape how people see.",
-    surfaceClass:
-      "bg-[#F6F1E6] text-[#1D1B18] border-[#D6CBB8] [[data-theme='darkroom']_&]:bg-[#1F1C19] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#39332C]",
-    openPositionClass: "lg:-top-36 lg:right-[18%] lg:rotate-[3.8deg] lg:w-[258px]",
-    closedTransformClass: "lg:-translate-x-28 lg:translate-y-24 lg:rotate-0",
-    delayMs: 65,
+    id: "honors",
+    ariaLabel: "Scholarship and honors — DOST-SEI Scholar",
+    paperClass:
+      "bg-[#F6F1E6] text-[#1D1B18] border-[#D6CBB8] [[data-theme='darkroom']_&]:bg-[#211E1A] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#39332C]",
+    openPositionClass:
+      "lg:-top-[96px] lg:-right-6 lg:w-[278px] lg:rotate-[2.2deg] lg:px-4 lg:pt-3.5 lg:pb-8",
+    closedTransformClass: "lg:-translate-x-10 lg:translate-y-24 lg:rotate-0",
+    delayMs: 55,
   },
   {
-    id: "responses-matter",
-    tag: "NOTE 03",
-    title: "Respond, then build.",
-    body: "Computer Science at UP Los Baños and DOST-SEI scholar. Most hard things sit outside our control — what matters is how steadily we respond.",
-    surfaceClass:
+    id: "internships",
+    ariaLabel: "Past internships — Ten X Development Corporation and QE 360",
+    paperClass:
       "bg-[#EFE6D7] text-[#1D1B18] border-[#CFC1AC] [[data-theme='darkroom']_&]:bg-[#26221D] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#423B32]",
-    openPositionClass: "lg:-bottom-32 lg:left-[10%] lg:rotate-[2.8deg] lg:w-[262px]",
-    closedTransformClass: "lg:translate-x-28 lg:-translate-y-24 lg:rotate-0",
-    delayMs: 120,
+    openPositionClass:
+      "lg:-bottom-[114px] lg:-left-7 lg:w-[292px] lg:rotate-[2deg] lg:px-4 lg:pt-8 lg:pb-3.5",
+    closedTransformClass: "lg:translate-x-10 lg:-translate-y-24 lg:rotate-0",
+    delayMs: 110,
   },
   {
-    id: "rooms-for-craft",
-    tag: "NOTE 04",
-    title: "Rooms where craft grows.",
-    body: "From co-founding UX Los Baños and HR at YSES to reaching 10,000+ kids in outreach — I care about building rooms where people learn openly.",
-    surfaceClass:
-      "bg-[#FBF8F2] text-[#1D1B18] border-[#DCD2C3] [[data-theme='darkroom']_&]:bg-[#201D1A] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#3A342D]",
-    openPositionClass: "lg:-bottom-32 lg:right-[10%] lg:-rotate-[3.2deg] lg:w-[262px]",
-    closedTransformClass: "lg:-translate-x-28 lg:-translate-y-24 lg:rotate-0",
-    delayMs: 175,
+    id: "leadership",
+    ariaLabel: "Student leadership — YSES and UX Los Baños",
+    paperClass:
+      "bg-[#F4EDE0] text-[#1D1B18] border-[#D4C8B4] [[data-theme='darkroom']_&]:bg-[#221E1A] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#3B342D]",
+    openPositionClass:
+      "lg:-bottom-[114px] lg:-right-7 lg:w-[292px] lg:-rotate-[2.2deg] lg:px-4 lg:pt-8 lg:pb-3.5",
+    closedTransformClass: "lg:-translate-x-10 lg:-translate-y-24 lg:rotate-0",
+    delayMs: 165,
   },
 ];
+
+function renderPaperSlipContent(id: AboutPaperSlipData["id"], interactive: boolean) {
+  const linkTabIndex = interactive ? undefined : -1;
+
+  if (id === "education") {
+    return (
+      <div className="flex items-center gap-3.5">
+        <Image
+          src="/images/stickers/uplb.png"
+          alt="University of the Philippines Los Baños seal"
+          width={52}
+          height={52}
+          unoptimized
+          className="sticker-diecut h-12 w-12 shrink-0 -rotate-[6deg] object-contain select-none"
+        />
+        <div className="min-w-0">
+          <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
+            Education
+          </span>
+          <p className="mt-0.5 text-[13px] font-semibold leading-tight tracking-[-0.01em]">
+            BS Computer Science
+          </p>
+          <p className="mt-0.5 text-[11px] leading-snug opacity-80">
+            UP Los Baños
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (id === "honors") {
+    return (
+      <div className="flex items-center gap-3.5">
+        <Image
+          src="/images/stickers/dost.png"
+          alt="DOST-SEI seal"
+          width={48}
+          height={48}
+          unoptimized
+          className="sticker-diecut h-11 w-11 shrink-0 rotate-[6deg] object-contain select-none"
+        />
+        <div className="min-w-0">
+          <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
+            Scholarship & Honors
+          </span>
+          <p className="mt-0.5 text-[13px] font-semibold leading-tight tracking-[-0.01em]">
+            DOST-SEI Scholar
+          </p>
+          <p className="mt-0.5 text-[11px] leading-snug opacity-80">
+            President&apos;s & Dean&apos;s Lister
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (id === "internships") {
+    return (
+      <div>
+        <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
+          Past Internships
+        </span>
+        <div className="mt-2 flex items-center gap-3.5">
+          <a
+            href="https://txd.dev/"
+            target="_blank"
+            rel="noreferrer"
+            tabIndex={linkTabIndex}
+            data-cursor="OPEN LINK"
+            aria-label="Ten X Development Corporation (opens in new tab)"
+            className="group inline-flex items-center gap-2 focus:outline-none"
+          >
+            <span className="sticker-badge inline-flex h-11 w-14 shrink-0 -rotate-[3.5deg] items-center justify-center bg-[#090A0C] p-1.5">
+              <Image
+                src="/images/stickers/txd.jpg"
+                alt="Ten X Development Corporation logo"
+                width={90}
+                height={60}
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </span>
+            <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
+              Ten X Dev ↗
+            </span>
+          </a>
+
+          <a
+            href="https://www.linkedin.com/company/qe360/home/"
+            target="_blank"
+            rel="noreferrer"
+            tabIndex={linkTabIndex}
+            data-cursor="OPEN LINK"
+            aria-label="QE 360 on LinkedIn (opens in new tab)"
+            className="group inline-flex items-center gap-2 focus:outline-none"
+          >
+            <span className="sticker-badge inline-flex h-11 w-11 shrink-0 rotate-[3.5deg] items-center justify-center bg-white p-1">
+              <Image
+                src="/images/stickers/qe360.jpg"
+                alt="QE 360 logo"
+                width={64}
+                height={64}
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </span>
+            <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
+              QE 360 ↗
+            </span>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
+        Student Leadership
+      </span>
+      <div className="mt-2 flex items-center gap-4">
+        <a
+          href="https://yses.org"
+          target="_blank"
+          rel="noreferrer"
+          tabIndex={linkTabIndex}
+          data-cursor="OPEN LINK"
+          aria-label="Young Software Engineers' Society (opens in new tab)"
+          className="group inline-flex items-center gap-2 focus:outline-none"
+        >
+          <Image
+            src="/images/stickers/yses.png"
+            alt="Young Software Engineers' Society logo"
+            width={44}
+            height={44}
+            unoptimized
+            className="sticker-diecut h-11 w-11 shrink-0 -rotate-[3.5deg] object-contain"
+          />
+          <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
+            YSES ↗
+          </span>
+        </a>
+
+        <a
+          href="https://www.facebook.com/uxelbi/"
+          target="_blank"
+          rel="noreferrer"
+          tabIndex={linkTabIndex}
+          data-cursor="OPEN LINK"
+          aria-label="UX Los Baños on Facebook (opens in new tab)"
+          className="group inline-flex items-center gap-2 focus:outline-none"
+        >
+          <span className="sticker-badge inline-flex h-11 w-11 shrink-0 rotate-[4deg] items-center justify-center bg-[#09278C]">
+            <Image
+              src="/images/stickers/uxlb.jpg"
+              alt="UX Los Baños logo"
+              width={64}
+              height={64}
+              unoptimized
+              className="h-full w-full object-cover"
+            />
+          </span>
+          <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
+            UXLB ↗
+          </span>
+        </a>
+      </div>
+    </div>
+  );
+}
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
@@ -163,12 +327,13 @@ function LinkedInIcon({ className }: { className?: string }) {
 }
 
 export function AboutStage({
-  onScrollToWork,
+  onScrollToWork: _onScrollToWork,
   onEnterBeyond,
 }: {
-  onScrollToWork: () => void;
+  onScrollToWork?: () => void;
   onEnterBeyond: () => void;
 }) {
+  void _onScrollToWork;
   const { playFoley } = useStudioAudio();
   const [bioOpen, setBioOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -218,67 +383,11 @@ export function AboutStage({
       className="relative flex min-h-dvh w-full items-center justify-center overflow-x-clip px-6 pb-16 pt-24 sm:px-10"
     >
       <div className="relative z-10 flex w-full max-w-[1180px] flex-col items-center justify-center gap-6 lg:flex-row lg:items-center lg:gap-0">
-        {/* Pop-out Tactile Personal Notes (Spring out from behind center postcard on lg+) */}
-        {PERSONAL_NOTES.map((note) => (
-          <aside
-            key={note.id}
-            aria-label={note.title}
-            aria-hidden={!bioOpen}
-            style={{
-              transitionTimingFunction: "cubic-bezier(0.22, 1.28, 0.36, 1)",
-              transitionDelay: bioOpen ? `${note.delayMs}ms` : "0ms",
-            }}
-            className={`hidden rounded-xl border p-4 shadow-[var(--shadow-lifted)] transition-[transform,opacity] duration-500 lg:absolute lg:block ${note.surfaceClass} ${note.openPositionClass} ${
-              bioOpen
-                ? "pointer-events-auto z-[25] opacity-100 scale-100"
-                : `pointer-events-none z-[5] opacity-0 scale-[0.76] ${note.closedTransformClass}`
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
-                {note.tag}
-              </span>
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-6 rounded-full bg-current/15"
-              />
-            </div>
-            <h3 className="mt-1.5 font-handwritten text-[15px] font-semibold leading-snug">
-              {note.title}
-            </h3>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed opacity-85">
-              {note.body}
-            </p>
-            {note.id === "rooms-for-craft" && (
-              <div className="mt-2.5 flex items-center justify-between border-t border-current/15 pt-2 font-mono-archival text-[9.5px] uppercase tracking-[0.1em]">
-                <button
-                  type="button"
-                  tabIndex={bioOpen ? 0 : -1}
-                  onClick={onScrollToWork}
-                  className="inline-flex items-center gap-1 text-[#9E5225] transition hover:opacity-75 [[data-theme='darkroom']_&]:text-[#E59C68]"
-                >
-                  <span>Work</span>
-                  <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  tabIndex={bioOpen ? 0 : -1}
-                  onClick={onEnterBeyond}
-                  className="inline-flex items-center gap-1 opacity-80 transition hover:opacity-100"
-                >
-                  <span>Studio</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </aside>
-        ))}
-
         {/* Left Raised & Tilted Time & Git Activity Card */}
         <aside
           aria-label="Local time and studio location"
           className={`relative z-10 order-2 hidden w-56 shrink-0 -rotate-[5.5deg] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] py-4 pl-4 pr-5 font-mono-archival text-[10px] shadow-[var(--shadow-resting)] backdrop-blur-md transition-[transform,opacity] duration-500 md:block lg:order-1 lg:-mr-2 lg:-translate-y-12 ${
-            bioOpen ? "lg:-translate-x-5 lg:opacity-80" : ""
+            bioOpen ? "lg:-translate-x-8 lg:opacity-85" : ""
           }`}
         >
           <div className="flex items-center justify-between text-[var(--ink-primary)]">
@@ -302,14 +411,35 @@ export function AboutStage({
           </div>
         </aside>
 
-        {/* Center Tactile Postcard */}
+        {/* Center Tactile Postcard + Underneath Paper Slips */}
         <div className="relative z-20 order-1 w-full max-w-xl shrink-0 -rotate-[0.8deg] lg:order-2">
-          {/* Metallic SVG Paperclip hooked over top-left edge */}
+          {/* Paper Slips Tucked Underneath the Main Postcard (z-10 < center z-20) */}
+          {ABOUT_PAPER_SLIPS.map((slip) => (
+            <aside
+              key={slip.id}
+              data-testid="about-paper-slip"
+              aria-label={slip.ariaLabel}
+              aria-hidden={!bioOpen}
+              style={{
+                transitionTimingFunction: "cubic-bezier(0.22, 1.24, 0.36, 1)",
+                transitionDelay: bioOpen ? `${slip.delayMs}ms` : "0ms",
+              }}
+              className={`hidden rounded-[4px] border bg-[image:var(--grain-cotton)] shadow-[var(--shadow-resting)] transition-[transform,opacity] duration-500 lg:absolute lg:z-10 lg:block ${slip.paperClass} ${slip.openPositionClass} ${
+                bioOpen
+                  ? "pointer-events-auto opacity-100 scale-100"
+                  : `pointer-events-none opacity-0 scale-95 ${slip.closedTransformClass}`
+              }`}
+            >
+              {renderPaperSlipContent(slip.id, bioOpen)}
+            </aside>
+          ))}
+
+          {/* Metallic SVG Paperclip hooked over top center-left seam (clear of top slips) */}
           <svg
             viewBox="0 0 36 72"
             fill="none"
             aria-hidden="true"
-            className="pointer-events-none absolute -top-6 left-7 z-30 h-16 w-8 drop-shadow-[0_3px_4px_rgba(0,0,0,0.22)]"
+            className="pointer-events-none absolute -top-6 left-[268px] z-30 h-16 w-8 drop-shadow-[0_3px_4px_rgba(0,0,0,0.22)]"
           >
             <defs>
               <linearGradient id="paperclip-steel" x1="0" y1="0" x2="36" y2="72" gradientUnits="userSpaceOnUse">
@@ -326,7 +456,10 @@ export function AboutStage({
             />
           </svg>
 
-          <article className="relative rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] p-6 shadow-[var(--shadow-lifted)] backdrop-blur-md sm:p-7">
+          <article
+            data-testid="about-center-card"
+            className="relative z-20 rounded-2xl border border-[var(--border-paper-edge)] bg-[#FAF7F2] p-6 shadow-[var(--shadow-lifted)] [[data-theme='darkroom']_&]:bg-[#1D1A17] sm:p-7"
+          >
             <div className="grid items-stretch gap-6 sm:grid-cols-[0.88fr_1.12fr]">
               {/* Left: Perforated Postage Stamp Frame with Real Studio Portrait */}
               <div className="relative mx-auto w-full max-w-[260px] sm:max-w-none">
@@ -411,7 +544,7 @@ export function AboutStage({
                       rel="noreferrer"
                       aria-label="Open GitHub profile"
                       data-cursor="OPEN LINK"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/65 text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
                     >
                       <GitHubIcon className="h-4 w-4" />
                     </a>
@@ -422,7 +555,7 @@ export function AboutStage({
                       rel="noreferrer"
                       aria-label="Open LinkedIn profile"
                       data-cursor="OPEN LINK"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/65 text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
                     >
                       <LinkedInIcon className="h-4 w-4" />
                     </a>
@@ -431,7 +564,7 @@ export function AboutStage({
                       type="button"
                       onClick={handleCopyEmail}
                       aria-label={`Copy email ${publicResume.email}`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/65 px-2.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-2.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
                     >
                       {copied ? (
                         <>
@@ -450,7 +583,7 @@ export function AboutStage({
                       href={publicResume.pdfPath}
                       download
                       aria-label="Download Resume PDF"
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-wall)]/65 px-2.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-2.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
                     >
                       <FileDown className="h-3.5 w-3.5" />
                       <span>CV</span>
@@ -463,7 +596,7 @@ export function AboutStage({
                       type="button"
                       onClick={handleToggleBio}
                       aria-expanded={bioOpen}
-                      className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-2 rounded-[6px] px-4 py-1.5 text-xs font-medium transition ${
                         bioOpen
                           ? "bg-[var(--accent-brand)] text-[#FAF8F4]"
                           : "border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
@@ -480,22 +613,18 @@ export function AboutStage({
             </div>
           </article>
 
-          {/* Responsive Small-Viewport Fallback for Personal Notes (< lg) */}
+          {/* Responsive Small-Viewport Fallback for Paper Slips (< lg) */}
           {bioOpen && (
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:hidden">
-              {PERSONAL_NOTES.map((note, idx) => (
+              {ABOUT_PAPER_SLIPS.map((slip, idx) => (
                 <aside
-                  key={`mobile-${note.id}`}
-                  aria-label={note.title}
-                  className={`rounded-xl border p-4 shadow-[var(--shadow-resting)] ${note.surfaceClass} ${
+                  key={`mobile-${slip.id}`}
+                  aria-label={slip.ariaLabel}
+                  className={`rounded-[4px] border bg-[image:var(--grain-cotton)] p-4 shadow-[var(--shadow-resting)] ${slip.paperClass} ${
                     idx % 2 === 0 ? "-rotate-[1deg]" : "rotate-[1deg]"
                   }`}
                 >
-                  <span className="font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
-                    {note.tag}
-                  </span>
-                  <h3 className="mt-1 font-handwritten text-sm font-semibold">{note.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed opacity-85">{note.body}</p>
+                  {renderPaperSlipContent(slip.id, true)}
                 </aside>
               ))}
             </div>
@@ -506,7 +635,7 @@ export function AboutStage({
         <aside
           aria-label="Studio sound deck"
           className={`relative z-10 order-3 hidden w-60 shrink-0 rotate-[5.2deg] rounded-xl border border-[var(--border-hairline)] bg-[#191715] py-4 pl-5 pr-4 text-[#F2ECE2] shadow-[var(--shadow-lifted)] transition-[transform,opacity] duration-500 md:block lg:order-3 lg:-ml-2 lg:-translate-y-10 ${
-            bioOpen ? "lg:translate-x-5 lg:opacity-80" : ""
+            bioOpen ? "lg:translate-x-8 lg:opacity-85" : ""
           }`}
         >
           <div className="flex items-center gap-3.5">

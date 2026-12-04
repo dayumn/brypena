@@ -47,25 +47,25 @@ const STORY_CAMERA_POSES: Record<
   TourCameraPose
 > = {
   corkboardClose: {
-    position: [0.64, 0.37, 0.2],
-    target: [0.64, 0.37, -0.45],
+    position: [0.77, 0.37, 0.2],
+    target: [0.77, 0.37, -0.45],
     fov: 35,
   },
   // Camera is offset right of each strip so the picked card sits inside the
   // spotlight hole (25.5%..50.5%), leaving the right half free for prose.
   corkUxlb: {
-    position: [0.55, 0.395, 0.14],
-    target: [0.55, 0.395, -0.45],
+    position: [0.66, 0.395, 0.14],
+    target: [0.66, 0.395, -0.45],
     fov: 33,
   },
   corkYses: {
-    position: [0.695, 0.358, 0.14],
-    target: [0.695, 0.358, -0.45],
+    position: [0.797, 0.358, 0.14],
+    target: [0.797, 0.358, -0.45],
     fov: 33,
   },
   corkOutreach: {
-    position: [0.845, 0.386, 0.14],
-    target: [0.845, 0.386, -0.45],
+    position: [0.935, 0.386, 0.14],
+    target: [0.935, 0.386, -0.45],
     fov: 33,
   },
   deskPoetry: {

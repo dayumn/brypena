@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Copy, FileDown, Mail } from "lucide-react";
 import Lenis from "lenis";
 import { DeviceNav } from "@/components/studio/DeviceNav";
 import { CommandPalette } from "@/components/studio/CommandPalette";
@@ -88,15 +89,20 @@ export default function HomePage() {
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const zoomRunwayRef = useRef<HTMLDivElement>(null);
+  const studioCueWrapRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
   const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
   const insideContainerRef = useRef<HTMLDivElement>(null);
+  const retroBridgeRef = useRef<HTMLDivElement>(null);
   const exitRunwayRef = useRef<HTMLDivElement>(null);
   const exitVeilRef = useRef<HTMLDivElement>(null);
   const storyOverlayRef = useRef<HTMLDivElement>(null);
   const zoomProgressRef = useRef(1);
   const exitProgressRef = useRef(0);
   const pendingStoryEpRef = useRef<number | null>(null);
+  const hasInitializedLandingRef = useRef(false);
+  const hasLandedLenisRef = useRef(false);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
@@ -135,10 +141,12 @@ export default function HomePage() {
       return;
     }
 
+    const runway = zoomRunwayRef.current;
     const insideEl = insideContainerRef.current;
+    const bridgeEl = retroBridgeRef.current;
     const exitRunway = exitRunwayRef.current;
     const exitVeil = exitVeilRef.current;
-    if (!insideEl) return;
+    if (!runway || !insideEl) return;
 
     const exitRect = exitRunway?.getBoundingClientRect();
     const exitTotal = exitRect ? Math.max(1, exitRect.height) : 1;
@@ -149,6 +157,14 @@ export default function HomePage() {
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = "0";
         scrollCueRef.current.style.visibility = "hidden";
+      }
+      if (studioCueWrapRef.current) {
+        studioCueWrapRef.current.style.opacity = "0";
+        studioCueWrapRef.current.style.visibility = "hidden";
+      }
+      if (bridgeEl) {
+        bridgeEl.style.opacity = "0";
+        bridgeEl.style.visibility = "hidden";
       }
 
       // Phase A: literal rising bottom sheet (0..0.12), fullscreen hold (0.12..0.18), dissolve into 3D room (0.18..0.24)
@@ -218,23 +234,59 @@ export default function HomePage() {
       exitVeil.style.opacity = "0";
       exitVeil.style.visibility = "hidden";
     }
-
     exitProgressRef.current = 0;
-    zoomProgressRef.current = 1;
     setInExitStage((prev) => (prev ? false : prev));
-    setInsideDevice((prev) => (prev ? prev : true));
-    setCanvasPaused((prev) => (prev ? prev : true));
 
-    insideEl.style.opacity = "1";
-    insideEl.style.visibility = "visible";
-    insideEl.style.pointerEvents = "auto";
+    // Bidirectional top 3D Studio <-> CRT Monitor scroll runway
+    const rect = runway.getBoundingClientRect();
+    const total = Math.max(1, rect.height);
+    const raw = clamp01(-rect.top / total);
+    const zp = clamp01((raw - 0.06) / 0.88);
+    zoomProgressRef.current = zp;
 
-    const cueOpacity = clamp01(1 - window.scrollY / 160);
+    const docked = rect.bottom <= 2;
+    const bridgeOpacity = docked ? 0 : zp >= 0.85 ? clamp01((zp - 0.85) / 0.14) : 0;
+    if (bridgeEl) {
+      bridgeEl.style.opacity = bridgeOpacity.toFixed(3);
+      bridgeEl.style.visibility = bridgeOpacity > 0.01 ? "visible" : "hidden";
+    }
+
+    insideEl.style.opacity = docked ? "1" : "0";
+    insideEl.style.visibility = docked ? "visible" : "hidden";
+    insideEl.style.pointerEvents = docked ? "auto" : "none";
+
+    const isIn = docked || zp >= 0.92;
+    setInsideDevice((prev) => (prev === isIn ? prev : isIn));
+
+    const shouldPauseCanvas = rect.bottom <= -40;
+    setCanvasPaused((prev) => (prev === shouldPauseCanvas ? prev : shouldPauseCanvas));
+
+    const studioCueOpacity = docked ? 0 : clamp01(1 - raw / 0.16);
+    if (studioCueWrapRef.current) {
+      studioCueWrapRef.current.style.opacity = studioCueOpacity.toFixed(3);
+      studioCueWrapRef.current.style.visibility = studioCueOpacity > 0.01 ? "visible" : "hidden";
+    }
+
+    const heroCueOpacity = docked ? clamp01(1 - Math.abs(rect.bottom) / 160) : 0;
     if (scrollCueRef.current) {
-      scrollCueRef.current.style.opacity = cueOpacity.toFixed(3);
-      scrollCueRef.current.style.visibility = cueOpacity > 0.01 ? "visible" : "hidden";
+      scrollCueRef.current.style.opacity = heroCueOpacity.toFixed(3);
+      scrollCueRef.current.style.visibility = heroCueOpacity > 0.01 ? "visible" : "hidden";
     }
   }, [use3D]);
+
+  // Ensure first load and every page reload start docked directly on the CRT hero screen
+  useLayoutEffect(() => {
+    if (!isMounted || mode !== "flow" || !use3D || hasInitializedLandingRef.current) return;
+    hasInitializedLandingRef.current = true;
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    if (!window.location.hash && pendingStoryEpRef.current === null && zoomRunwayRef.current) {
+      const dockedY = zoomRunwayRef.current.offsetHeight;
+      zoomProgressRef.current = 1;
+      window.scrollTo(0, dockedY);
+    }
+  }, [isMounted, mode, use3D]);
 
   // Wire smooth Lenis scroll in flow mode
   useEffect(() => {
@@ -257,6 +309,15 @@ export default function HomePage() {
     lenis.on("scroll", syncFlowZoom);
     window.addEventListener("scroll", syncFlowZoom, { passive: true });
     window.addEventListener("resize", syncFlowZoom);
+
+    if (!hasLandedLenisRef.current) {
+      hasLandedLenisRef.current = true;
+      if (!window.location.hash && pendingStoryEpRef.current === null && zoomRunwayRef.current) {
+        const dockedY = zoomRunwayRef.current.offsetHeight;
+        zoomProgressRef.current = 1;
+        lenis.scrollTo(dockedY, { immediate: true });
+      }
+    }
 
     if (pendingStoryEpRef.current !== null && exitRunwayRef.current) {
       const targetEp = pendingStoryEpRef.current;
@@ -452,12 +513,18 @@ export default function HomePage() {
         if (beyondView !== "studio") setBeyondView("studio");
         else returnToFlowScreen();
       } else if (mode === "flow" && !anyModalOpen) {
-        enterBeyond("studio");
+        if (!insideDevice && !inExitStage) {
+          scrollToY(zoomRunwayRef.current?.offsetHeight ?? 0, 0.95);
+        } else if (insideDevice && !aboutRevealed && !inExitStage) {
+          scrollToY(0, 0.95);
+        } else {
+          enterBeyond("studio");
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [anyModalOpen, beyondView, enterBeyond, inspectTarget, mode, returnToFlowScreen]);
+  }, [aboutRevealed, anyModalOpen, beyondView, enterBeyond, inExitStage, insideDevice, inspectTarget, mode, returnToFlowScreen, scrollToY]);
 
   const handleToggleLamp = useCallback(() => {
     playFoley("lamp");
@@ -627,14 +694,103 @@ export default function HomePage() {
         onOpenCaseStudy={setOpenCaseStudySlug}
       />
 
-      {/* Opening CRT Hero Cues (Esc -> Studio + Scroll Signifier, both visible before Pixel Dissolve) */}
-      {use3D && !aboutRevealed && !inExitStage && !anyModalOpen && (
+      {/* Bidirectional 3D Studio <-> Monitor Entry Runway (above CRT Hero) */}
+      {use3D && (
+        <>
+          <div
+            ref={zoomRunwayRef}
+            aria-hidden="true"
+            className="pointer-events-none relative z-10 h-[145vh] w-full"
+          />
+
+          {/* Zoomed-Out Studio Cues (visible when scrolled up to y = 0) */}
+          <div
+            ref={studioCueWrapRef}
+            className="pointer-events-none fixed inset-0 z-[18]"
+            style={{ opacity: 0, visibility: "hidden" }}
+          >
+            <button
+              type="button"
+              onClick={() => scrollToY(zoomRunwayRef.current?.offsetHeight ?? 0, 0.95)}
+              data-testid="studio-esc-screen"
+              aria-label="Press Esc to enter inside the screen"
+              className="pointer-events-auto group fixed left-6 top-6 inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] drop-shadow-sm transition-colors hover:text-[var(--ink-primary)]"
+            >
+              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/40 bg-[var(--bg-wall)]/45 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
+                Esc
+              </kbd>
+              <span>Inside Screen</span>
+            </button>
+
+            <div className="fixed bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[var(--ink-secondary)]">
+              <span className="scroll-cue-bob inline-block text-[var(--accent-ink)]" aria-hidden="true">
+                ↓
+              </span>
+              <span>Scroll to enter</span>
+            </div>
+          </div>
+
+          {/* Seamless CRT Terminal Veil Bridging Zoom-In & Zoom-Out */}
+          <div
+            ref={retroBridgeRef}
+            aria-hidden="true"
+            className={`pointer-events-none fixed inset-0 z-[15] ${
+              theme === "darkroom" ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"
+            }`}
+            style={{
+              opacity: 0,
+              visibility: "hidden",
+              backgroundImage:
+                theme === "darkroom"
+                  ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
+                  : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+            }}
+          >
+            <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
+              <div className="text-center">
+                <p
+                  className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
+                    theme === "darkroom" ? "text-[#171614]" : "text-[#F2ECE2]"
+                  }`}
+                  style={{
+                    fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
+                    lineHeight: 1.24,
+                    textShadow:
+                      theme === "darkroom"
+                        ? "0 0 24px rgba(255, 255, 255, 0.45)"
+                        : "0 0 18px rgba(242, 236, 226, 0.14)",
+                  }}
+                >
+                  <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
+                  <span className="block">GREAT DESIGN MOVES HEARTS.</span>
+                  <span
+                    className={`mt-1 block ${
+                      theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
+                    }`}
+                    style={{
+                      textShadow:
+                        theme === "darkroom"
+                          ? "0 0 20px rgba(158, 82, 37, 0.22)"
+                          : "0 0 22px rgba(229, 156, 104, 0.35)",
+                    }}
+                  >
+                    I DO BOTH.
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Opening CRT Hero Cues (Esc -> Zoom Out to Studio + Scroll Signifier) */}
+      {use3D && insideDevice && !aboutRevealed && !inExitStage && !anyModalOpen && (
         <>
           <button
             type="button"
-            onClick={() => enterBeyond("studio")}
+            onClick={() => scrollToY(0, 0.95)}
             data-testid="hero-esc-studio"
-            aria-label="Press Esc to step out into the studio"
+            aria-label="Press Esc to zoom out to the studio"
             className={`group fixed left-6 top-6 z-[35] inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] transition-colors ${
               theme === "darkroom"
                 ? "text-[#171614]/60 hover:text-[#171614]"
@@ -708,8 +864,9 @@ export default function HomePage() {
           className="flex min-h-dvh items-center justify-center px-6 py-24 sm:px-12"
         >
           <div className="mx-auto max-w-4xl text-center">
-            <div aria-hidden="true" className="mx-auto mb-14 h-px w-24 bg-[var(--border-hairline)]" />
+            <div aria-hidden="true" className="mx-auto mb-12 h-px w-20 bg-[var(--border-hairline)]" />
 
+            {/* Tier 1: Display Headline */}
             <h2
               className="font-light tracking-[-0.03em] text-[var(--ink-primary)]"
               style={{ fontSize: "clamp(2rem, 4.5vw, 3.6rem)", lineHeight: 1.08 }}
@@ -717,62 +874,88 @@ export default function HomePage() {
               Let&apos;s build a story, together
             </h2>
 
-            {/* Minimal centered email with simple text actions */}
-            <button
-              type="button"
-              onClick={() => handleCopyEmail()}
-              aria-label={`Copy email ${publicResume.email}`}
-              className="mt-10 border-b border-[var(--ink-muted)]/50 pb-1 font-light tracking-[-0.02em] text-[var(--ink-primary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-              style={{ fontSize: "clamp(1.35rem, 3vw, 2.2rem)" }}
-            >
-              {publicResume.email}
-            </button>
-
-            <div className="mt-6 flex items-center justify-center gap-6 text-sm font-medium text-[var(--ink-secondary)]">
+            {/* Tier 2: Direct Email + Icon-Only Copy & Mail Controls */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => handleCopyEmail()}
-                aria-live="polite"
-                className="underline-offset-4 transition hover:text-[var(--ink-primary)] hover:underline"
+                aria-label={`Copy email ${publicResume.email}`}
+                className="cursor-pointer border-b border-[var(--ink-muted)]/40 pb-0.5 font-light tracking-[-0.02em] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+                style={{ fontSize: "clamp(1.3rem, 2.7vw, 2rem)" }}
               >
-                {copied ? "Copied" : "Copy"}
+                {publicResume.email}
               </button>
-              <a
-                href={`mailto:${publicResume.email}`}
-                className="underline-offset-4 transition hover:text-[var(--ink-primary)] hover:underline"
-              >
-                Email
-              </a>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleCopyEmail()}
+                  data-testid="contact-copy-email"
+                  aria-label={copied ? "Email copied" : "Copy email address"}
+                  aria-live="polite"
+                  title={copied ? "Copied!" : "Copy email"}
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-secondary)] hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-[var(--accent-ink)]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span className="sr-only">{copied ? "Copied" : "Copy email"}</span>
+                </button>
+
+                <a
+                  href={`mailto:${publicResume.email}`}
+                  data-testid="contact-mailto"
+                  aria-label="Send email"
+                  title="Open in mail app"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-secondary)] hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            {/* Tier 3: Primary Resume Call-to-Action */}
+            <div className="mt-9 flex justify-center">
               <a
                 href={publicResume.pdfPath}
                 download
-                className="underline-offset-4 transition hover:text-[var(--ink-primary)] hover:underline"
+                data-testid="contact-resume-cta"
+                className="group inline-flex cursor-pointer items-center gap-3 rounded-[6px] bg-[var(--accent-brand)] px-6 py-3 text-sm font-medium tracking-[-0.01em] text-[#FAF8F4] shadow-[var(--shadow-resting)] hover:brightness-110"
               >
-                Resume
+                <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Download Resume</span>
+                <span className="rounded-[4px] bg-black/15 px-1.5 py-0.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[#FAF8F4]/90">
+                  PDF
+                </span>
               </a>
             </div>
 
-            <div className="mt-5 flex items-center justify-center gap-5 text-xs text-[var(--ink-muted)]">
-              {publicResume.links.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="transition hover:text-[var(--ink-primary)]"
-                >
-                  {link.label}
-                </a>
+            {/* Tier 4: Quiet Secondary Social Links & Studio Exit */}
+            <div className="mt-7 flex items-center justify-center gap-3 text-xs text-[var(--ink-muted)]">
+              {publicResume.links.map((link, idx) => (
+                <span key={link.href} className="inline-flex items-center gap-3">
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[var(--ink-primary)]"
+                  >
+                    {link.label}
+                  </a>
+                </span>
               ))}
             </div>
 
-            <div className="mt-12 pt-4">
+            <div className="mt-14 pt-2">
               <button
                 type="button"
                 onClick={() => enterBeyond("studio")}
-                className="group inline-flex cursor-pointer items-center gap-2.5 font-mono-archival text-xs uppercase tracking-[0.12em] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
+                className="group inline-flex cursor-pointer items-center gap-2.5 font-mono-archival text-xs uppercase tracking-[0.12em] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               >
-                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/35 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] transition-colors group-hover:border-[var(--accent-brand)] group-hover:text-[var(--accent-ink)]">
+                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/35 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] group-hover:border-[var(--accent-brand)] group-hover:text-[var(--accent-ink)]">
                   Esc
                 </kbd>
                 <span>Step Outside to Studio</span>

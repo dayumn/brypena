@@ -8,8 +8,9 @@ import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import { communityClusters } from "@/data/wall";
 import type { StudioStoryBeatId } from "@/lib/studio-camera";
-import { createCorkPBR, createWoodPBR, disposeTextureSet } from "@/lib/studio-textures";
+import { createCorkPBR, disposeTextureSet } from "@/lib/studio-textures";
 import type { StudioInspectTarget } from "./StudioObjectModal";
+import { StudioWindow3D } from "./StudioWindow3D";
 
 function paintStickyTexture(
   bg: string,
@@ -42,51 +43,130 @@ function paintStickyTexture(
   return tex;
 }
 
-function createStudioPrintTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 680;
+function paintUpIdCard(canvas: HTMLCanvasElement, sealImg?: HTMLImageElement | null, portraitImg?: HTMLImageElement | null) {
   const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#FAF7F1";
-    ctx.fillRect(0, 0, 512, 680);
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
 
-    // Bauhaus geometric composition matching Warm Architectural Realism
-    ctx.fillStyle = "#EAE2D4";
-    ctx.fillRect(46, 52, 420, 576);
+  // Crisp PVC ID card surface
+  ctx.fillStyle = "#FAF8F4";
+  ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = "#C26D3A";
+  // Authentic UP Maroon & Forest Green header band
+  ctx.fillStyle = "#7B1113";
+  ctx.fillRect(0, 0, w, 132);
+  ctx.fillStyle = "#014421";
+  ctx.fillRect(0, 132, w, 16);
+
+  // UP seal top-left
+  if (sealImg && sealImg.complete && sealImg.naturalWidth > 0) {
+    ctx.drawImage(sealImg, 22, 22, 86, 86);
+  } else {
+    ctx.fillStyle = "#E5B94B";
     ctx.beginPath();
-    ctx.arc(256, 260, 118, 0, Math.PI * 2);
+    ctx.arc(65, 65, 38, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.fillStyle = "#1E1C1A";
-    ctx.beginPath();
-    ctx.arc(256, 420, 92, Math.PI, 0);
-    ctx.fill();
-
-    ctx.fillStyle = "#FAF7F1";
-    ctx.beginPath();
-    ctx.arc(256, 260, 38, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "#1E1C1A";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(92, 492);
-    ctx.lineTo(420, 492);
-    ctx.stroke();
-
-    ctx.fillStyle = "#5E5A54";
-    ctx.font = '500 18px "IBM Plex Mono", monospace';
-    ctx.textAlign = "center";
-    ctx.fillText("DESIGN · FORM · CARE", 256, 545);
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
+
+  // Header Typography
+  ctx.fillStyle = "#FAF8F4";
+  ctx.textBaseline = "top";
+  ctx.textAlign = "left";
+  ctx.font = '700 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("UNIVERSITY OF THE", 122, 34);
+  ctx.fillText("PHILIPPINES", 122, 58);
+  ctx.fillStyle = "#F5D98B";
+  ctx.font = '600 18px "IBM Plex Mono", monospace';
+  ctx.fillText("LOS BAÑOS", 122, 88);
+
+  // Portrait frame centered
+  const pW = 196;
+  const pH = 228;
+  const pX = (w - pW) / 2;
+  const pY = 176;
+  ctx.fillStyle = "#E6DFD3";
+  ctx.fillRect(pX, pY, pW, pH);
+
+  if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
+    const scale = Math.max(pW / portraitImg.naturalWidth, pH / portraitImg.naturalHeight);
+    const sw = pW / scale;
+    const sh = pH / scale;
+    const sx = (portraitImg.naturalWidth - sw) / 2;
+    const sy = Math.max(0, (portraitImg.naturalHeight - sh) * 0.28);
+    ctx.drawImage(portraitImg, sx, sy, sw, sh, pX, pY, pW, pH);
+  }
+
+  ctx.strokeStyle = "#7B1113";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(pX, pY, pW, pH);
+
+  // Student Details (No private student ID numbers exposed)
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#1A1816";
+  ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("PEÑA, JUSTIN DAYNE", w / 2, 434);
+  ctx.fillText("BRYANT L.", w / 2, 466);
+
+  ctx.fillStyle = "#7B1113";
+  ctx.font = '600 19px "IBM Plex Mono", monospace';
+  ctx.fillText("BS COMPUTER SCIENCE", w / 2, 518);
+
+  ctx.fillStyle = "#014421";
+  ctx.font = '600 17px "IBM Plex Mono", monospace';
+  ctx.fillText("CAS · UPLB", w / 2, 550);
+
+  // Subtle decorative barcode bars at bottom
+  ctx.fillStyle = "#2A2622";
+  const barWidths = [4, 2, 6, 3, 2, 5, 4, 2, 3, 6, 2, 4, 3, 5, 2, 4, 6, 2, 3, 4, 2, 5, 3, 2, 4, 5, 2, 3];
+  let bx = 78;
+  for (const bw of barWidths) {
+    ctx.fillRect(bx, 610, bw, 46);
+    bx += bw + 4;
+  }
+
+  ctx.fillStyle = "#6B645B";
+  ctx.font = '500 14px "IBM Plex Mono", monospace';
+  ctx.fillText("STUDENT CREDENTIAL", w / 2, 672);
+}
+
+function createUpIdTexture(): {
+  texture: THREE.CanvasTexture;
+  loadAssets: (cancelledRef: { current: boolean }) => void;
+} {
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = 560;
+  paintUpIdCard(canvas, null, null);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+
+  const loadAssets = (cancelledRef: { current: boolean }) => {
+    let seal: HTMLImageElement | null = null;
+    let portrait: HTMLImageElement | null = null;
+
+    const sealImg = new window.Image();
+    sealImg.onload = () => {
+      if (cancelledRef.current) return;
+      seal = sealImg;
+      paintUpIdCard(canvas, seal, portrait);
+      texture.needsUpdate = true;
+    };
+    sealImg.src = "/images/stickers/uplb.png";
+
+    const portImg = new window.Image();
+    portImg.onload = () => {
+      if (cancelledRef.current) return;
+      portrait = portImg;
+      paintUpIdCard(canvas, seal, portrait);
+      texture.needsUpdate = true;
+    };
+    portImg.src = "/images/bry-portrait.jpg";
+  };
+
+  return { texture, loadAssets };
 }
 
 function createMiniSketchTexture(variant: "curves" | "grid"): THREE.CanvasTexture {
@@ -119,35 +199,6 @@ function createMiniSketchTexture(variant: "curves" | "grid"): THREE.CanvasTextur
       ctx.fillStyle = "#1E1C1A";
       ctx.fillRect(96, 68, 64, 54);
     }
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function createBadgeTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 360;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#FAF8F4";
-    ctx.fillRect(0, 0, 256, 360);
-    ctx.fillStyle = "#1A1816";
-    ctx.fillRect(0, 0, 256, 94);
-    ctx.fillStyle = "#E59C68";
-    ctx.font = '700 44px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText("UX+", 24, 64);
-
-    ctx.fillStyle = "#1A1816";
-    ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText("BRYANT PEÑA", 24, 158);
-    ctx.fillStyle = "#6B645B";
-    ctx.font = '500 16px "IBM Plex Mono", monospace';
-    ctx.fillText("2025 · CERTIFIED", 24, 194);
-    ctx.fillRect(24, 240, 208, 3);
-    ctx.fillText("MANILA", 24, 286);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -346,9 +397,8 @@ export function StudioWallProps3D({
   const lanyardPivotRef = useRef<THREE.Group>(null);
 
   const corkTextures = useMemo(() => createCorkPBR(), []);
-  const shelfWoodTextures = useMemo(() => createWoodPBR(theme), [theme]);
-  const studioPrintTex = useMemo(() => createStudioPrintTexture(), []);
-  const badgeTex = useMemo(() => createBadgeTexture(), []);
+  const upIdAsset = useMemo(() => createUpIdTexture(), []);
+  const upIdTex = upIdAsset.texture;
   const sketchCurvesTex = useMemo(() => createMiniSketchTexture("curves"), []);
   const sketchGridTex = useMemo(() => createMiniSketchTexture("grid"), []);
 
@@ -366,11 +416,13 @@ export function StudioWallProps3D({
   );
 
   useEffect(() => {
+    const cancelledRef = { current: false };
+    upIdAsset.loadAssets(cancelledRef);
+
     return () => {
+      cancelledRef.current = true;
       disposeTextureSet(corkTextures);
-      disposeTextureSet(shelfWoodTextures);
-      studioPrintTex.dispose();
-      badgeTex.dispose();
+      upIdTex.dispose();
       sketchCurvesTex.dispose();
       sketchGridTex.dispose();
       stickyTex1.dispose();
@@ -379,9 +431,8 @@ export function StudioWallProps3D({
     };
   }, [
     corkTextures,
-    shelfWoodTextures,
-    studioPrintTex,
-    badgeTex,
+    upIdAsset,
+    upIdTex,
     sketchCurvesTex,
     sketchGridTex,
     stickyTex1,
@@ -413,7 +464,7 @@ export function StudioWallProps3D({
         id: "uxlb",
         label: "UXLB",
         urls: communityClusters[0]?.photos.map((p) => p.src) ?? [],
-        pos: [-0.21, 0.025, 0.014],
+        pos: [-0.195, 0.025, 0.014],
         rotZ: 0.048,
         pin: "#C26D3A",
       },
@@ -421,7 +472,7 @@ export function StudioWallProps3D({
         id: "yses",
         label: "YSES",
         urls: communityClusters[1]?.photos.map((p) => p.src) ?? [],
-        pos: [-0.065, -0.012, 0.015],
+        pos: [-0.058, -0.012, 0.015],
         rotZ: -0.035,
         pin: "#4E6E58",
       },
@@ -429,7 +480,7 @@ export function StudioWallProps3D({
         id: "los-banos",
         label: "LOS BAÑOS",
         urls: communityClusters[2]?.photos.map((p) => p.src) ?? [],
-        pos: [0.085, 0.016, 0.014],
+        pos: [0.08, 0.016, 0.014],
         rotZ: 0.028,
         pin: "#8F4A2B",
       },
@@ -442,11 +493,11 @@ export function StudioWallProps3D({
 
   return (
     <group>
-      {/* RIGHT WALL: Dark-Walnut Framed Corkboard + 3 Photobooth Strips + Sticky Notes */}
-      <group position={[0.69, 0.37, -0.452]}>
+      {/* RIGHT WALL: Dark-Walnut Framed Corkboard (shifted right to breathe from monitor) */}
+      <group position={[0.785, 0.37, -0.452]}>
         {/* Cork Backing Surface */}
         <mesh position={[0, 0, 0.005]} receiveShadow castShadow>
-          <boxGeometry args={[0.64, 0.44, 0.01]} />
+          <boxGeometry args={[0.6, 0.44, 0.01]} />
           <meshStandardMaterial
             map={corkTextures.map}
             bumpMap={corkTextures.bumpMap}
@@ -458,18 +509,18 @@ export function StudioWallProps3D({
 
         {/* Mitered Walnut Frame Perimeter */}
         <mesh position={[0, 0.228, 0.009]} castShadow>
-          <boxGeometry args={[0.672, 0.018, 0.02]} />
+          <boxGeometry args={[0.632, 0.018, 0.02]} />
           <meshStandardMaterial color={frameColor} roughness={0.55} />
         </mesh>
         <mesh position={[0, -0.228, 0.009]} castShadow>
-          <boxGeometry args={[0.672, 0.018, 0.02]} />
+          <boxGeometry args={[0.632, 0.018, 0.02]} />
           <meshStandardMaterial color={frameColor} roughness={0.55} />
         </mesh>
-        <mesh position={[-0.328, 0, 0.009]} castShadow>
+        <mesh position={[-0.308, 0, 0.009]} castShadow>
           <boxGeometry args={[0.018, 0.44, 0.02]} />
           <meshStandardMaterial color={frameColor} roughness={0.55} />
         </mesh>
-        <mesh position={[0.328, 0, 0.009]} castShadow>
+        <mesh position={[0.308, 0, 0.009]} castShadow>
           <boxGeometry args={[0.018, 0.44, 0.02]} />
           <meshStandardMaterial color={frameColor} roughness={0.55} />
         </mesh>
@@ -497,9 +548,9 @@ export function StudioWallProps3D({
 
         {/* 3 Handwritten Sticky Notes on Right Side of Corkboard */}
         {[
-          { tex: stickyTex1, pos: [0.225, 0.125, 0.014] as [number, number, number], rotZ: -0.05, pin: "#C26D3A" },
-          { tex: stickyTex2, pos: [0.232, 0.005, 0.014] as [number, number, number], rotZ: 0.06, pin: "#4E6E58" },
-          { tex: stickyTex3, pos: [0.218, -0.118, 0.014] as [number, number, number], rotZ: -0.03, pin: "#D98852" },
+          { tex: stickyTex1, pos: [0.212, 0.125, 0.014] as [number, number, number], rotZ: -0.05, pin: "#C26D3A" },
+          { tex: stickyTex2, pos: [0.218, 0.005, 0.014] as [number, number, number], rotZ: 0.06, pin: "#4E6E58" },
+          { tex: stickyTex3, pos: [0.205, -0.118, 0.014] as [number, number, number], rotZ: -0.03, pin: "#D98852" },
         ].map((note, idx) => (
           <group key={idx} position={note.pos} rotation={[-0.04, 0, note.rotZ]}>
             <mesh castShadow>
@@ -511,14 +562,14 @@ export function StudioWallProps3D({
         ))}
 
         {/* Monochrome Studio Line-Art Prints Tucked Left/Lower Edge */}
-        <group position={[-0.28, -0.155, 0.013]} rotation={[0, 0, 0.04]}>
+        <group position={[-0.258, -0.155, 0.013]} rotation={[0, 0, 0.04]}>
           <mesh castShadow>
             <planeGeometry args={[0.072, 0.058]} />
             <meshStandardMaterial map={sketchCurvesTex} roughness={0.8} />
           </mesh>
           <PushPin position={[0, 0.022, 0.002]} color="#2E2A26" />
         </group>
-        <group position={[0.08, -0.165, 0.013]} rotation={[0, 0, -0.05]}>
+        <group position={[0.075, -0.165, 0.013]} rotation={[0, 0, -0.05]}>
           <mesh castShadow>
             <planeGeometry args={[0.068, 0.054]} />
             <meshStandardMaterial map={sketchGridTex} roughness={0.8} />
@@ -527,74 +578,11 @@ export function StudioWallProps3D({
         </group>
       </group>
 
-      {/* LEFT WALL: Framed Studio Print, Oak Wall Shelf, Trailing Pothos & UX+ Lanyard */}
-      {/* Framed Bauhaus Studio Print */}
-      <group position={[-0.72, 0.44, -0.452]}>
-        <RoundedBox args={[0.27, 0.35, 0.018]} radius={0.003} smoothness={2} castShadow receiveShadow>
-          <meshStandardMaterial color="#1E1C1A" roughness={0.48} />
-        </RoundedBox>
-        <mesh position={[0, 0, 0.01]}>
-          <planeGeometry args={[0.244, 0.324]} />
-          <meshStandardMaterial map={studioPrintTex} roughness={0.76} />
-        </mesh>
-      </group>
+      {/* LEFT WALL: Window Overlooking Philippine Terrain + Seasonal Anik-Anik */}
+      <StudioWindow3D theme={theme} />
 
-      {/* Floating Oak Wall Shelf + Pothos Plant + Stoneware Vase */}
-      <group position={[-0.71, 0.21, -0.395]}>
-        <RoundedBox args={[0.36, 0.018, 0.115]} radius={0.003} smoothness={2} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={shelfWoodTextures.map}
-            bumpMap={shelfWoodTextures.bumpMap}
-            bumpScale={0.002}
-            roughness={0.65}
-          />
-        </RoundedBox>
-
-        {/* Potted Trailing Pothos */}
-        <group position={[-0.1, 0.009, 0.005]}>
-          <mesh position={[0, 0.036, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.036, 0.026, 0.072, 20]} />
-            <meshStandardMaterial color="#B56743" roughness={0.82} />
-          </mesh>
-          <mesh position={[0, 0.068, 0]}>
-            <cylinderGeometry args={[0.033, 0.033, 0.008, 16]} />
-            <meshStandardMaterial color="#2C221A" roughness={0.95} />
-          </mesh>
-          {/* Rosette Leaves */}
-          {[
-            [0.015, 0.088, 0.01, 0.4, 0.2, 0.2],
-            [-0.022, 0.094, -0.01, -0.3, 1.2, 0.3],
-            [0.0, 0.105, -0.02, -0.5, 2.4, -0.2],
-            [0.026, 0.082, -0.012, 0.35, -1.1, 0.2],
-            [-0.014, 0.086, 0.024, 0.55, 0.5, -0.15],
-            [0.008, 0.112, 0.005, 0.15, 0.8, 0.3],
-            // Trailing vine leaves over shelf edge
-            [0.024, 0.056, 0.044, 1.05, 0.3, 0.2],
-            [0.038, 0.022, 0.058, 1.28, 0.1, 0.3],
-            [0.045, -0.018, 0.064, 1.42, -0.15, 0.15],
-          ].map(([x, y, z, rx, ry, rz], idx) => (
-            <mesh key={idx} position={[x, y, z]} rotation={[rx, ry, rz]} scale={[1.2, 0.35, 1.8]} castShadow>
-              <sphereGeometry args={[0.014, 10, 10]} />
-              <meshStandardMaterial color={idx % 2 === 0 ? "#4D734F" : "#5D875E"} roughness={0.62} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Matte Cream Stoneware Vase */}
-        <group position={[0.1, 0.009, -0.008]}>
-          <mesh position={[0, 0.045, 0]} castShadow>
-            <cylinderGeometry args={[0.018, 0.026, 0.09, 20]} />
-            <meshStandardMaterial color="#E6DFD3" roughness={0.78} />
-          </mesh>
-          <mesh position={[0, 0.094, 0]} castShadow>
-            <cylinderGeometry args={[0.012, 0.018, 0.014, 16]} />
-            <meshStandardMaterial color="#E6DFD3" roughness={0.78} />
-          </mesh>
-        </group>
-      </group>
-
-      {/* UX+ Conference 2025 Woven Lanyard & Badge on Brass Peg */}
-      <group position={[-0.45, 0.51, -0.448]}>
+      {/* University of the Philippines Los Baños Woven Lanyard & Student ID on Brass Peg */}
+      <group position={[-0.44, 0.5, -0.448]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.0045, 0.0045, 0.018, 12]} />
           <meshStandardMaterial color="#C89B5B" roughness={0.28} metalness={0.84} />
@@ -604,7 +592,7 @@ export function StudioWallProps3D({
           onPointerOver={(e) => {
             e.stopPropagation();
             setLanyardHover(true);
-            setCursorLabel("UX+ 2025 · LANYARD");
+            setCursorLabel("UP LOS BAÑOS · STUDENT ID");
           }}
           onPointerOut={() => {
             setLanyardHover(false);
@@ -612,31 +600,31 @@ export function StudioWallProps3D({
           }}
           onClick={(e) => {
             e.stopPropagation();
-            onInspect({ kind: "ux-plus" });
+            onInspect({ kind: "up-id" });
           }}
         >
-          {/* Left & Right Woven V-Straps */}
+          {/* UP Maroon & Forest Green V-Straps */}
           <mesh position={[-0.012, -0.088, 0.004]} rotation={[0, 0, -0.13]} castShadow>
             <boxGeometry args={[0.01, 0.175, 0.002]} />
-            <meshStandardMaterial color="#A85732" roughness={0.85} />
+            <meshStandardMaterial color="#7B1113" roughness={0.84} />
           </mesh>
           <mesh position={[0.012, -0.088, 0.004]} rotation={[0, 0, 0.13]} castShadow>
             <boxGeometry args={[0.01, 0.175, 0.002]} />
-            <meshStandardMaterial color="#A85732" roughness={0.85} />
+            <meshStandardMaterial color="#014421" roughness={0.84} />
           </mesh>
           {/* Brass Clasp */}
           <mesh position={[0, -0.178, 0.005]}>
             <boxGeometry args={[0.012, 0.014, 0.005]} />
             <meshStandardMaterial color="#C89B5B" roughness={0.25} metalness={0.86} />
           </mesh>
-          {/* Accredited Credential Card */}
+          {/* UP Los Baños Student PVC Card */}
           <group position={[0, -0.228, 0.006]}>
-            <RoundedBox args={[0.062, 0.086, 0.003]} radius={0.001} smoothness={2} castShadow>
-              <meshStandardMaterial color="#FAF8F4" roughness={0.5} />
+            <RoundedBox args={[0.064, 0.089, 0.003]} radius={0.0015} smoothness={2} castShadow>
+              <meshStandardMaterial color="#FAF8F4" roughness={0.48} />
             </RoundedBox>
             <mesh position={[0, 0, 0.002]}>
-              <planeGeometry args={[0.058, 0.082]} />
-              <meshStandardMaterial map={badgeTex} roughness={0.45} />
+              <planeGeometry args={[0.06, 0.085]} />
+              <meshStandardMaterial map={upIdTex} roughness={0.44} />
             </mesh>
           </group>
         </group>

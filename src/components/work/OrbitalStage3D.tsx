@@ -319,9 +319,15 @@ function imgHasPixels(img: HTMLImageElement) {
   return img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
 }
 
+function wrappedDelta(index: number, activeFloat: number, count: number): number {
+  const raw = index - activeFloat;
+  return ((((raw + count / 2) % count) + count) % count) - count / 2;
+}
+
 function LeftOrbitalScreenMesh({
   project,
   index,
+  count,
   activeIdx,
   smoothFloatRef,
   velocityRef,
@@ -331,6 +337,7 @@ function LeftOrbitalScreenMesh({
 }: {
   project: FlagshipProject;
   index: number;
+  count: number;
   activeIdx: number;
   smoothFloatRef: MutableRefObject<number>;
   velocityRef: MutableRefObject<number>;
@@ -414,19 +421,19 @@ function LeftOrbitalScreenMesh({
     const mat = matRef.current;
     if (!mesh || !mat) return;
 
-    const d = index - smoothFloatRef.current;
+    const d = wrappedDelta(index, smoothFloatRef.current, count);
     const absD = Math.abs(d);
-    const theta = d * 0.66;
+    const theta = d * 0.84;
 
-    const x = -2.16 - (1 - Math.cos(theta)) * 1.05;
-    const y = Math.sin(theta) * 2.15;
+    const x = -2.18 - (1 - Math.cos(theta)) * 0.85;
+    const y = Math.sin(theta) * 2.48;
     const z = -absD * 0.42;
-    const scale = Math.max(0.66, 1 - absD * 0.22);
+    const scale = Math.max(0.6, 1 - absD * 0.25);
     const focus = Math.max(0, 1 - absD * 1.15);
-    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.85) * 1.15);
+    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.9) * 1.15);
 
     mesh.position.set(x, y, z);
-    mesh.rotation.set(0, hoveredRef.current ? (cursorUvRef.current.x - 0.5) * 0.08 : 0.05, -d * 0.36);
+    mesh.rotation.set(0, hoveredRef.current ? (cursorUvRef.current.x - 0.5) * 0.08 : 0.05, -d * 0.26);
     mesh.scale.setScalar(scale);
     mesh.visible = opacity > 0.02;
 
@@ -490,6 +497,7 @@ function LeftOrbitalScreenMesh({
 function RightOrbitalEmblemMesh({
   project,
   index,
+  count,
   activeIdx,
   smoothFloatRef,
   onFocusIndex,
@@ -497,6 +505,7 @@ function RightOrbitalEmblemMesh({
 }: {
   project: FlagshipProject;
   index: number;
+  count: number;
   activeIdx: number;
   smoothFloatRef: MutableRefObject<number>;
   onFocusIndex: (idx: number) => void;
@@ -545,15 +554,15 @@ function RightOrbitalEmblemMesh({
     const group = groupRef.current;
     if (!group) return;
 
-    const d = index - smoothFloatRef.current;
+    const d = wrappedDelta(index, smoothFloatRef.current, count);
     const absD = Math.abs(d);
-    const theta = d * 0.66;
+    const theta = d * 0.84;
 
-    const x = 1.54 + (1 - Math.cos(theta)) * 2.95;
-    const y = Math.sin(theta) * 2.18;
+    const x = 1.54 + (1 - Math.cos(theta)) * 2.15;
+    const y = Math.sin(theta) * 2.42;
     const z = -absD * 0.45;
-    const scale = Math.max(0.64, 1 - absD * 0.22);
-    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.85) * 1.15);
+    const scale = Math.max(0.6, 1 - absD * 0.25);
+    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.9) * 1.15);
 
     group.position.set(x, y, z);
     group.visible = opacity > 0.02;
@@ -671,6 +680,7 @@ export function OrbitalStage3D({
             key={`left-${project.slug}`}
             project={project}
             index={idx}
+            count={projects.length}
             activeIdx={activeIdx}
             smoothFloatRef={smoothFloatRef}
             velocityRef={velocityRef}
@@ -685,6 +695,7 @@ export function OrbitalStage3D({
             key={`right-${project.slug}`}
             project={project}
             index={idx}
+            count={projects.length}
             activeIdx={activeIdx}
             smoothFloatRef={smoothFloatRef}
             onFocusIndex={onFocusIndex}

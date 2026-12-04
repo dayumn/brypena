@@ -1,6 +1,36 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import type { StudioTheme } from "./StudioThemeProvider";
+
+const subscribeShortcut = (cb: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mqWidth = window.matchMedia("(max-width: 767px)");
+  const mqCoarse = window.matchMedia("(pointer: coarse)");
+  mqWidth.addEventListener("change", cb);
+  mqCoarse.addEventListener("change", cb);
+  return () => {
+    mqWidth.removeEventListener("change", cb);
+    mqCoarse.removeEventListener("change", cb);
+  };
+};
+
+function getCommandShortcutSnapshot(): "⌘K" | "Ctrl+K" | null {
+  if (typeof window === "undefined") return null;
+  const isNarrowPhone = window.matchMedia("(max-width: 767px)").matches;
+  const isTouchOnlyPhone =
+    window.matchMedia("(pointer: coarse)").matches &&
+    !window.matchMedia("(pointer: fine)").matches;
+  const isMobileUa = /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
+  if (isNarrowPhone || isTouchOnlyPhone || isMobileUa) return null;
+
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
+      ?.platform ??
+    navigator.platform ??
+    navigator.userAgent;
+  return /Mac|iPad/i.test(platform) ? "⌘K" : "Ctrl+K";
+}
 
 export function DeviceNav({
   visible,
@@ -17,6 +47,11 @@ export function DeviceNav({
   onOpenPalette: () => void;
   onToggleLamp: () => void;
 }) {
+  const shortcutLabel = useSyncExternalStore(
+    subscribeShortcut,
+    getCommandShortcutSnapshot,
+    () => null
+  );
   const interactiveClass = visible ? "pointer-events-auto" : "pointer-events-none";
   const tabIndex = visible ? undefined : -1;
   const isDark = theme === "darkroom";
@@ -28,41 +63,35 @@ export function DeviceNav({
           visible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
         }`}
       >
-        {/* Left: Frameless Typographic Esc Studio Signifier (zero pill box / distinct from center nav) */}
-        <div className={`${interactiveClass} absolute left-6 top-1/2 -translate-y-1/2`}>
+        {/* Left: Frameless Typographic Esc Studio Signifier (desktop only) */}
+        <div
+          className={`${interactiveClass} absolute left-6 top-1/2 hidden -translate-y-1/2 md:block`}
+        >
           <button
             type="button"
             onClick={onEnterBeyond}
             tabIndex={tabIndex}
             data-testid="nav-esc-studio"
             aria-label="Press Esc to go back to the studio"
-            className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)]"
+            className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
           >
-            <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/35 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)] transition-colors group-hover:border-[var(--ink-primary)] group-hover:text-[var(--ink-primary)]">
+            <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--border-paper-edge)] px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)] group-hover:border-[var(--accent-brand)] group-hover:text-[var(--ink-primary)]">
               Esc
             </kbd>
-            <span className="hidden sm:inline">Studio</span>
+            <span>Studio</span>
           </button>
         </div>
 
-        {/* Center: Distinct High-Contrast Architectural Capsule Navbar */}
+        {/* Center: Seamless Tonal Box Navbar (pure navigation links) */}
         <nav
           aria-label="Primary navigation"
-          className={`${interactiveClass} flex items-center gap-0.5 rounded-full px-2 py-1.5 backdrop-blur-md transition-colors ${
-            isDark
-              ? "bg-[#EFEAE1]/92 text-[#171614]/75 ring-1 ring-white/15 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.5)]"
-              : "bg-[#171614]/92 text-[#F2ECE2]/75 ring-1 ring-black/10 shadow-[0_12px_30px_-10px_rgba(23,22,20,0.34)]"
-          }`}
+          className={`${interactiveClass} flex items-center gap-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-1.5 py-1 text-[var(--ink-secondary)] backdrop-blur-md`}
         >
           <button
             type="button"
             onClick={() => onScrollToSection("about-stage")}
             tabIndex={tabIndex}
-            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-[13px] ${
-              isDark
-                ? "hover:bg-black/8 hover:text-[#171614]"
-                : "hover:bg-white/10 hover:text-[#F2ECE2]"
-            }`}
+            className="cursor-pointer whitespace-nowrap rounded-[4px] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
             About
           </button>
@@ -70,11 +99,7 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("work-showcase")}
             tabIndex={tabIndex}
-            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-[13px] ${
-              isDark
-                ? "hover:bg-black/8 hover:text-[#171614]"
-                : "hover:bg-white/10 hover:text-[#F2ECE2]"
-            }`}
+            className="cursor-pointer whitespace-nowrap rounded-[4px] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
             Work
           </button>
@@ -82,35 +107,30 @@ export function DeviceNav({
             type="button"
             onClick={() => onScrollToSection("contact-stage")}
             tabIndex={tabIndex}
-            className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 sm:text-[13px] ${
-              isDark
-                ? "hover:bg-black/8 hover:text-[#171614]"
-                : "hover:bg-white/10 hover:text-[#F2ECE2]"
-            }`}
+            className="cursor-pointer whitespace-nowrap rounded-[4px] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--ink-primary)] sm:px-3.5 sm:text-[13px]"
           >
             Contact
           </button>
-          <span
-            aria-hidden="true"
-            className={`mx-1 h-3.5 w-px ${isDark ? "bg-black/15" : "bg-white/15"}`}
-          />
-          <button
-            type="button"
-            onClick={onOpenPalette}
-            tabIndex={tabIndex}
-            aria-label="Open command palette"
-            className={`cursor-pointer rounded-full px-2.5 py-1.5 font-mono-archival text-xs transition ${
-              isDark
-                ? "text-[#171614]/65 hover:bg-black/8 hover:text-[#171614]"
-                : "text-[#F2ECE2]/65 hover:bg-white/10 hover:text-[#F2ECE2]"
-            }`}
-          >
-            ⌘K
-          </button>
         </nav>
 
-        {/* Right: Seamless Frameless Morphing Theme Toggle (no segmented pill container) */}
-        <div className={`${interactiveClass} absolute right-6 top-1/2 -translate-y-1/2`}>
+        {/* Right: Dynamic Command Keycap (desktop only) + Frameless Theme Toggle */}
+        <div
+          className={`${interactiveClass} absolute right-6 top-1/2 flex -translate-y-1/2 items-center gap-2.5`}
+        >
+          {shortcutLabel && (
+            <button
+              type="button"
+              onClick={onOpenPalette}
+              tabIndex={tabIndex}
+              data-testid="nav-cmd-shortcut"
+              aria-label={`Open command palette (${shortcutLabel})`}
+              className="group hidden cursor-pointer items-center md:inline-flex"
+            >
+              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--border-paper-edge)] px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)] group-hover:border-[var(--accent-brand)] group-hover:text-[var(--ink-primary)]">
+                {shortcutLabel}
+              </kbd>
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleLamp}
@@ -118,7 +138,7 @@ export function DeviceNav({
             data-cursor="LIGHT"
             aria-label={`Toggle studio lighting (${isDark ? "switch to daylight" : "switch to darkroom"})`}
             aria-pressed={isDark}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--ink-primary)]/[0.07] hover:text-[var(--ink-primary)]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--ink-primary)]"
           >
             <span className="relative h-[18px] w-[18px]" aria-hidden="true">
               {/* Sun */}

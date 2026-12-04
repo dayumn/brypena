@@ -5,7 +5,6 @@ import { useState } from "react";
 import { ArrowUpRight, FileDown } from "lucide-react";
 import { deskPoems } from "@/data/poetry";
 import { publicResume } from "@/data/resume";
-import { personalPins } from "@/data/wall";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
 import { BookStack } from "@/components/desk/BookStack";
 import { CassettePlayer } from "@/components/desk/CassettePlayer";
@@ -182,25 +181,71 @@ export function FramelessBookViewer({ bookId }: { bookId: string }) {
   );
 }
 
-export function FramelessUxPlusPin() {
-  const uxPlusPin = personalPins.find((p) => p.id === "ux-plus-badge");
-  if (!uxPlusPin) return null;
+export function FramelessUpIdCard() {
   return (
-    <div className="mx-auto max-w-md -rotate-[1.4deg] rounded-sm bg-[#FAF7F1] p-3 pb-6 text-[#171614] shadow-[0_28px_72px_rgba(0,0,0,0.58)]">
-      {uxPlusPin.src && (
-        <div className="relative h-[320px] w-full overflow-hidden bg-[#141312]">
+    <div className="mx-auto w-[280px] -rotate-[1.2deg] overflow-hidden rounded-[12px] border border-[#D8CFC0] bg-[#FAF8F4] text-[#1A1816] shadow-[0_28px_72px_rgba(0,0,0,0.58)]">
+      {/* Lanyard Slot Punch */}
+      <div className="flex justify-center bg-[#7B1113] pt-2.5">
+        <span aria-hidden="true" className="h-2 w-10 rounded-full bg-[#1A1816]/55" />
+      </div>
+
+      {/* UP Maroon + Forest Green Header */}
+      <div className="flex items-center gap-3 bg-[#7B1113] px-4 pb-3.5 pt-2 text-[#FAF8F4]">
+        <Image
+          src="/images/stickers/uplb.png"
+          alt="University of the Philippines seal"
+          width={48}
+          height={48}
+          unoptimized
+          className="h-11 w-11 shrink-0 object-contain"
+        />
+        <div className="min-w-0 leading-tight">
+          <p className="text-[10px] font-bold tracking-[0.04em]">
+            UNIVERSITY OF THE PHILIPPINES
+          </p>
+          <p className="mt-0.5 font-mono-archival text-[10px] tracking-[0.14em] text-[#F5D98B]">
+            LOS BAÑOS
+          </p>
+        </div>
+      </div>
+      <div className="h-2 w-full bg-[#014421]" />
+
+      {/* Photo & Student Metadata */}
+      <div className="px-5 pb-5 pt-4 text-center">
+        <div className="relative mx-auto h-36 w-32 overflow-hidden rounded-[3px] border-2 border-[#7B1113] bg-[#E6DFD3]">
           <Image
-            src={uxPlusPin.src}
-            alt={uxPlusPin.title}
+            src="/images/bry-portrait.jpg"
+            alt="Bryant Peña student ID portrait"
             fill
-            sizes="420px"
+            sizes="128px"
             unoptimized
-            className="object-cover"
+            className="object-cover object-[56%_28%]"
           />
         </div>
-      )}
-      <p className="mt-3 font-mono-archival text-xs font-semibold">{uxPlusPin.title}</p>
-      <p className="mt-1 text-xs text-[#5E5A54]">{uxPlusPin.note}</p>
+
+        <p className="mt-3.5 text-sm font-bold leading-snug tracking-[-0.01em] text-[#1A1816]">
+          PEÑA, JUSTIN DAYNE BRYANT L.
+        </p>
+        <p className="mt-1 font-mono-archival text-[10.5px] font-semibold tracking-[0.06em] text-[#7B1113]">
+          BS COMPUTER SCIENCE
+        </p>
+        <p className="mt-0.5 font-mono-archival text-[10px] tracking-[0.08em] text-[#014421]">
+          COLLEGE OF ARTS AND SCIENCES
+        </p>
+
+        {/* Decorative PVC Barcode */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-4 flex h-6 w-40 items-stretch justify-center gap-[2px] opacity-80"
+        >
+          {[3, 1, 4, 2, 1, 3, 2, 1, 2, 4, 1, 3, 2, 3, 1, 2, 4, 1, 2, 3, 1].map((w, idx) => (
+            <span key={idx} className="bg-[#1A1816]" style={{ width: `${w}px` }} />
+          ))}
+        </div>
+        <p className="mt-1.5 font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#6B645B]">
+          STUDENT CREDENTIAL · UPLB
+        </p>
+      </div>
     </div>
   );
 }

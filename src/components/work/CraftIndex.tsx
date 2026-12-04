@@ -18,7 +18,10 @@ export function CraftIndex() {
         {craftIndexItems.map((item) => {
           const isOpen = openId === item.id;
           return (
-            <div key={item.id} className="py-4">
+            <div
+              key={item.id}
+              className="-mx-3 rounded-lg px-3 py-4 transition-colors hover:bg-[var(--ink-primary)]/[0.028]"
+            >
               <button
                 type="button"
                 aria-expanded={isOpen}

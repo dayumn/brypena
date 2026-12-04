@@ -105,7 +105,7 @@ function OrbitalCenterColumn({
       <button
         type="button"
         onClick={() => onOpenCaseStudy(active.slug)}
-        className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+        className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-5 py-2 text-xs font-medium text-[var(--ink-primary)] backdrop-blur-sm hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
       >
         Read Case Study
       </button>

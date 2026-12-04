@@ -59,8 +59,8 @@ export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart", CameraPre
     fov: 38,
   },
   wall: {
-    position: [0.22, 0.43, 0.66],
-    target: [0.28, 0.38, -0.45],
+    position: [0.3, 0.43, 0.66],
+    target: [0.36, 0.38, -0.45],
     fov: 40,
   },
   "desk-left": {
