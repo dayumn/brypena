@@ -226,7 +226,7 @@ function CommandPaletteDialog({
         if (e.target === e.currentTarget) onClose();
       }}
       onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-[80] flex items-start justify-center bg-[#0E0D0C]/55 px-4 pt-[14vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[80] flex items-start justify-center bg-[#0E0D0C]/24 px-4 pt-[14vh] backdrop-blur-[2px]"
     >
       <div
         role="dialog"

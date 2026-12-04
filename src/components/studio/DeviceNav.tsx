@@ -82,7 +82,7 @@ export function DeviceNav({
           </button>
         </div>
 
-        {/* Center: Seamless Tonal Box Navbar (pure navigation links) */}
+        {/* Center: Seamless Tonal Box Navbar (navigation links + flush command trigger) */}
         <nav
           aria-label="Primary navigation"
           className={`${interactiveClass} flex items-center gap-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-1.5 py-1 text-[var(--ink-secondary)] backdrop-blur-md`}
@@ -111,26 +111,27 @@ export function DeviceNav({
           >
             Contact
           </button>
+          {shortcutLabel && (
+            <>
+              <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-[var(--border-hairline)]" />
+              <button
+                type="button"
+                onClick={onOpenPalette}
+                tabIndex={tabIndex}
+                data-testid="nav-cmd-shortcut"
+                aria-label={`Open command palette (${shortcutLabel})`}
+                className="cursor-pointer whitespace-nowrap rounded-[4px] px-2.5 py-1.5 font-mono-archival text-[11px] font-medium tracking-[0.04em] text-[var(--ink-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--ink-primary)]"
+              >
+                {shortcutLabel}
+              </button>
+            </>
+          )}
         </nav>
 
-        {/* Right: Dynamic Command Keycap (desktop only) + Frameless Theme Toggle */}
+        {/* Right: Seamless Frameless Morphing Theme Toggle */}
         <div
-          className={`${interactiveClass} absolute right-6 top-1/2 flex -translate-y-1/2 items-center gap-2.5`}
+          className={`${interactiveClass} absolute right-6 top-1/2 -translate-y-1/2`}
         >
-          {shortcutLabel && (
-            <button
-              type="button"
-              onClick={onOpenPalette}
-              tabIndex={tabIndex}
-              data-testid="nav-cmd-shortcut"
-              aria-label={`Open command palette (${shortcutLabel})`}
-              className="group hidden cursor-pointer items-center md:inline-flex"
-            >
-              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--border-paper-edge)] px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)] group-hover:border-[var(--accent-brand)] group-hover:text-[var(--ink-primary)]">
-                {shortcutLabel}
-              </kbd>
-            </button>
-          )}
           <button
             type="button"
             onClick={onToggleLamp}
