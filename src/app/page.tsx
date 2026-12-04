@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Lenis from "lenis";
+import { DeviceNav } from "@/components/studio/DeviceNav";
+import { CommandPalette } from "@/components/studio/CommandPalette";
+import { PixelToAboutReveal } from "@/components/studio/PixelToAboutReveal";
 import { RoomNav } from "@/components/studio/RoomNav";
-import { PixelHeroReveal } from "@/components/studio/PixelHeroReveal";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
@@ -46,6 +47,10 @@ function getUse3DSnapshot(): boolean {
   return isDesktop && !reduced;
 }
 
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
 export default function HomePage() {
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const use3D = useSyncExternalStore(subscribeViewport, getUse3DSnapshot, () => false);
@@ -54,11 +59,18 @@ export default function HomePage() {
   const { playFoley } = useStudioAudio();
   const { setCursorLabel } = useStudioCursor();
 
-  const [mode, setMode] = useState<"screen" | "beyond">("screen");
+  const [mode, setMode] = useState<"flow" | "beyond">("flow");
   const [beyondView, setBeyondView] = useState<StudioViewId>("studio");
   const [enteringScreen, setEnteringScreen] = useState(false);
+  const [insideDevice, setInsideDevice] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const zoomRunwayRef = useRef<HTMLDivElement>(null);
+  const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
+  const insideContainerRef = useRef<HTMLDivElement>(null);
+  const retroBridgeRef = useRef<HTMLDivElement>(null);
+  const zoomProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
@@ -70,9 +82,61 @@ export default function HomePage() {
     };
   }, []);
 
-  // Wire smooth Lenis scrolling while inside the Screen portfolio
+  // Global Cmd+K / Ctrl+K shortcut for inside-device Command Palette
   useEffect(() => {
-    if (!isMounted || mode !== "screen") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const syncFlowZoom = useCallback(() => {
+    if (!use3D) {
+      zoomProgressRef.current = 1;
+      if (insideContainerRef.current) {
+        insideContainerRef.current.style.opacity = "1";
+        insideContainerRef.current.style.visibility = "visible";
+        insideContainerRef.current.style.pointerEvents = "auto";
+      }
+      setInsideDevice(true);
+      return;
+    }
+
+    const runway = zoomRunwayRef.current;
+    const insideEl = insideContainerRef.current;
+    const bridgeEl = retroBridgeRef.current;
+    if (!runway || !insideEl) return;
+
+    const rect = runway.getBoundingClientRect();
+    // 0 -> 0.36 of runway stays zoomed out at 3D Desk; 0.36 -> 1.00 scrubs camera smoothly into monitor
+    const total = Math.max(1, rect.height);
+    const raw = clamp01(-rect.top / total);
+    const zp = clamp01((raw - 0.36) / 0.64);
+    zoomProgressRef.current = zp;
+
+    const docked = rect.bottom <= 2;
+    const bridgeOpacity = docked ? 0 : zp >= 0.85 ? clamp01((zp - 0.85) / 0.14) : 0;
+
+    if (bridgeEl) {
+      bridgeEl.style.opacity = bridgeOpacity.toFixed(3);
+      bridgeEl.style.visibility = bridgeOpacity > 0.01 ? "visible" : "hidden";
+    }
+
+    insideEl.style.opacity = docked ? "1" : "0";
+    insideEl.style.visibility = docked ? "visible" : "hidden";
+    insideEl.style.pointerEvents = docked ? "auto" : "none";
+
+    const isIn = docked || zp >= 0.92;
+    setInsideDevice((prev) => (prev === isIn ? prev : isIn));
+  }, [use3D]);
+
+  // Wire smooth Lenis scroll in flow mode
+  useEffect(() => {
+    if (!isMounted || mode !== "flow") return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lenis = new Lenis({
@@ -88,31 +152,65 @@ export default function HomePage() {
     };
     rafId = requestAnimationFrame(raf);
 
+    lenis.on("scroll", syncFlowZoom);
+    window.addEventListener("scroll", syncFlowZoom, { passive: true });
+    window.addEventListener("resize", syncFlowZoom);
+
+    // Handle deep links back from /work/[slug]
     const hash = window.location.hash;
     if (hash === "#act-work" || hash === "#work-showcase") {
       const target = document.getElementById("work-showcase");
-      if (target) target.scrollIntoView({ behavior: "auto" });
+      if (target) {
+        window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY);
+      }
+    } else if (hash === "#about-stage" && pixelRevealWrapperRef.current) {
+      const w = pixelRevealWrapperRef.current;
+      const targetY = w.offsetTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
+      window.scrollTo(0, targetY);
     }
 
+    const initRaf = requestAnimationFrame(syncFlowZoom);
+
     return () => {
+      cancelAnimationFrame(initRaf);
       cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", syncFlowZoom);
+      window.removeEventListener("resize", syncFlowZoom);
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [isMounted, mode]);
+  }, [isMounted, mode, syncFlowZoom]);
 
-  const scrollToSection = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (!el) return;
+  const scrollToY = useCallback((top: number, duration = 0.95) => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { duration: 0.9 });
+      lenisRef.current.scrollTo(top, { duration });
     } else {
-      el.scrollIntoView({ behavior: "smooth" });
+      window.scrollTo({ top, behavior: "smooth" });
     }
   }, []);
 
+  const scrollToSection = useCallback(
+    (id: string) => {
+      if (id === "about-stage" && pixelRevealWrapperRef.current) {
+        const w = pixelRevealWrapperRef.current;
+        const targetY = use3D
+          ? w.offsetTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94
+          : w.offsetTop;
+        scrollToY(targetY, 1.0);
+        return;
+      }
+      const el = document.getElementById(id);
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        scrollToY(top, 1.0);
+      }
+    },
+    [scrollToY, use3D]
+  );
+
   const enterBeyond = useCallback(
     (initialView: StudioViewId = "studio") => {
+      setPaletteOpen(false);
       setCursorLabel(null);
       setEnteringScreen(false);
       setBeyondView(initialView);
@@ -122,10 +220,10 @@ export default function HomePage() {
     [setCursorLabel]
   );
 
-  const returnToScreen = useCallback(() => {
+  const returnToFlowScreen = useCallback(() => {
     setCursorLabel(null);
     if (!use3D) {
-      setMode("screen");
+      setMode("flow");
       return;
     }
     setEnteringScreen(true);
@@ -133,18 +231,21 @@ export default function HomePage() {
     enterTimerRef.current = window.setTimeout(() => {
       enterTimerRef.current = null;
       setEnteringScreen(false);
-      setMode("screen");
-    }, 480);
-  }, [setCursorLabel, use3D]);
+      setMode("flow");
+      requestAnimationFrame(() => {
+        scrollToSection("about-stage");
+      });
+    }, 460);
+  }, [scrollToSection, setCursorLabel, use3D]);
 
   useEffect(() => {
     if (mode !== "beyond") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") returnToScreen();
+      if (e.key === "Escape") returnToFlowScreen();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, returnToScreen]);
+  }, [mode, returnToFlowScreen]);
 
   const handleToggleLamp = useCallback(() => {
     playFoley("lamp");
@@ -165,7 +266,7 @@ export default function HomePage() {
     return <div className="min-h-screen w-full bg-[var(--bg-wall)]" />;
   }
 
-  // MODE: LIFE BEYOND THE SCREEN (Real 3D Studio Desk or Mobile Architectural Fallback)
+  // MODE: LIFE BEYOND THE SCREEN (Free 3D Studio Desk Exploration)
   if (mode === "beyond") {
     if (!use3D) {
       return (
@@ -173,7 +274,7 @@ export default function HomePage() {
           <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-5 py-3 backdrop-blur-md">
             <button
               type="button"
-              onClick={returnToScreen}
+              onClick={returnToFlowScreen}
               className="font-mono-archival text-xs text-[var(--accent-ink)]"
             >
               ← Back Into Screen
@@ -188,7 +289,7 @@ export default function HomePage() {
           </div>
           <WallStage />
           <DeskStage />
-          <MonitorFinale onBackToTop={returnToScreen} />
+          <MonitorFinale onBackToTop={returnToFlowScreen} />
         </main>
       );
     }
@@ -200,10 +301,11 @@ export default function HomePage() {
         }`}
       >
         <StudioCanvas
+          mode="beyond"
           activeView={beyondView}
           enteringScreen={enteringScreen}
           startFromScreen={true}
-          onEnterScreen={returnToScreen}
+          onEnterScreen={returnToFlowScreen}
           onSelectView={setBeyondView}
           fallback={
             <div className="p-8">
@@ -216,7 +318,7 @@ export default function HomePage() {
         <div className="fixed left-5 top-4 z-40 flex items-center gap-2">
           <button
             type="button"
-            onClick={returnToScreen}
+            onClick={returnToFlowScreen}
             data-cursor="ENTER MONITOR"
             className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-1.5 font-mono-archival text-[11px] text-[var(--ink-primary)] shadow-[var(--shadow-resting)] backdrop-blur-md transition hover:border-[var(--accent-brand)]"
           >
@@ -227,11 +329,8 @@ export default function HomePage() {
         <RoomNav
           activeView={beyondView}
           onSelectView={(view) => {
-            if (view === "work") {
-              returnToScreen();
-            } else {
-              setBeyondView(view);
-            }
+            if (view === "work") returnToFlowScreen();
+            else setBeyondView(view);
           }}
           theme={theme}
           onToggleLamp={handleToggleLamp}
@@ -240,142 +339,180 @@ export default function HomePage() {
     );
   }
 
-  // MODE: INSIDE THE COMPUTER SCREEN (Default Landing Portfolio)
+  // MODE: FLOW (Zoomed-Out 3D Wow Opening -> Zoom Into Screen -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Sign-Off)
   return (
     <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-wall)] text-[var(--ink-primary)]">
-      {/* Minimalist Top Bar Inside the Screen */}
-      <header className="fixed left-1/2 top-4 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 items-center justify-between gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 py-1.5 shadow-[var(--shadow-resting)] backdrop-blur-md sm:px-4">
-        <button
-          type="button"
-          onClick={() => {
-            if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 0.8 });
-            else window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          data-cursor="TOP"
-          className="rounded-full px-2.5 py-1 font-mono-archival text-xs font-medium tracking-[0.08em] text-[var(--ink-primary)]"
-        >
-          BP
-        </button>
+      {use3D && (
+        <StudioCanvas
+          mode="flow"
+          activeView="studio"
+          zoomProgressRef={zoomProgressRef}
+          enteringScreen={false}
+          startFromScreen={false}
+          onEnterScreen={() => scrollToSection("about-stage")}
+          onSelectView={(view) => enterBeyond(view)}
+          fallback={null}
+        />
+      )}
 
-        <nav aria-label="Portfolio navigation" className="flex items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => scrollToSection("work-showcase")}
-            data-cursor="WORK"
-            className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
-          >
-            Work
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection("craft-lab")}
-            data-cursor="CRAFT"
-            className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
-          >
-            Craft
-          </button>
-          <Link
-            href="/resume"
-            data-cursor="RESUME"
-            className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
-          >
-            Resume
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => enterBeyond("studio")}
-            data-cursor="STEP OUTSIDE"
-            className="rounded-full bg-[var(--accent-soft)] px-3 py-1 font-mono-archival text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--accent-ink)] transition hover:opacity-85 sm:text-[11px]"
-          >
-            Life Beyond the Screen ↗
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleLamp}
-            data-cursor="LIGHT"
-            aria-label={`Toggle studio lighting (${theme === "daylight" ? "switch to darkroom" : "switch to daylight"})`}
-            className="hidden rounded-full border border-[var(--border-hairline)] px-2.5 py-1 font-mono-archival text-[10px] text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] sm:inline-block"
-          >
-            {theme === "daylight" ? "Day · L" : "Warm · L"}
-          </button>
-        </div>
-      </header>
-
-      {/* 1. Digital Panda-Inspired Value Hero + Pixel-Wave Dissolve */}
-      <PixelHeroReveal
-        onScrollToWork={() => scrollToSection("work-showcase")}
+      {/* Inside-Device Floating Header & Cmd+K Palette */}
+      <DeviceNav
+        visible={!use3D || insideDevice}
+        theme={theme}
+        onScrollTop={() => scrollToY(0, 1.1)}
+        onScrollToSection={scrollToSection}
         onEnterBeyond={() => enterBeyond("studio")}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onToggleLamp={handleToggleLamp}
       />
 
-      {/* 2. Carter-Inspired 3-Zone Orbital Work Showcase */}
-      <section id="work-showcase" aria-label="Selected Flagship Work">
-        <OrbitalWorkShowcase />
-      </section>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onScrollToSection={scrollToSection}
+        onEnterBeyond={() => enterBeyond("studio")}
+        onToggleLamp={handleToggleLamp}
+      />
 
-      {/* 3. Craft & Engineering Index */}
-      <section id="craft-lab" className="px-6 py-20 sm:px-12">
-        <CraftIndex />
-      </section>
+      {/* Transparent 3D Entry Runway (Desktop 3D Zoomed-Out Opening -> Scrubs Smoothly Into Monitor) */}
+      {use3D && (
+        <div
+          ref={zoomRunwayRef}
+          aria-hidden="true"
+          className="pointer-events-none relative z-10 h-[175vh] w-full"
+        />
+      )}
 
-      {/* 4. Minimalist Closing Band + Life Beyond the Screen Invitation */}
-      <footer className="studio-grid-bg border-t border-[var(--border-hairline)] px-6 py-24 sm:px-12">
-        <div className="mx-auto max-w-4xl text-center">
-          <p className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-            Bryant Peña · Los Baños
-          </p>
-          <h2
-            className="mt-4 font-light tracking-[-0.03em] text-[var(--ink-primary)]"
-            style={{ fontSize: "clamp(2rem, 4.5vw, 3.6rem)", lineHeight: 1.08 }}
-          >
-            Let&apos;s build a story, together
-          </h2>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs font-medium">
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              data-cursor="COPY EMAIL"
-              className="rounded-full bg-[#9E5225] px-5 py-2.5 text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
-            >
-              {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
-            </button>
-            <a
-              href={publicResume.pdfPath}
-              download
-              data-cursor="DOWNLOAD PDF"
-              className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
-            >
-              Resume PDF
-            </a>
-            {publicResume.links.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                data-cursor="OPEN LINK"
-                className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+      {/* Seamless Full-Screen Retro Terminal Veil Bridging Final 15% of Monitor Zoom-In */}
+      {use3D && (
+        <div
+          ref={retroBridgeRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-15 bg-[#0E0D0C]"
+          style={{
+            opacity: 0,
+            visibility: "hidden",
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+          }}
+        >
+          <div className="mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-6 pb-12 pt-24 sm:px-12 sm:pt-28">
+            <div className="flex flex-wrap items-center justify-between gap-4 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#9A9185] sm:text-[11px]">
+              <span>LOS BAÑOS · PH · SYSTEMS · INTERFACES · AI · BS CS &apos;27</span>
+            </div>
+            <div className="my-auto text-center">
+              <p
+                className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
+                style={{
+                  fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
+                  lineHeight: 1.24,
+                  textShadow: "0 0 18px rgba(242, 236, 226, 0.14)",
+                }}
               >
-                {link.label}
-              </a>
-            ))}
-          </div>
-
-          <div className="mt-12 border-t border-[var(--border-hairline)] pt-10">
-            <button
-              type="button"
-              onClick={() => enterBeyond("studio")}
-              data-cursor="STEP OUTSIDE"
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-6 py-3 font-mono-archival text-xs uppercase tracking-[0.1em] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-            >
-              Step Outside — Life Beyond the Screen ↗
-            </button>
+                <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
+                <span className="block">GREAT DESIGN MOVES HEARTS.</span>
+                <span
+                  className="mt-1 block text-[#E59C68]"
+                  style={{ textShadow: "0 0 22px rgba(229, 156, 104, 0.35)" }}
+                >
+                  I DO BOTH.
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#7A7268] sm:text-[11px]">
+              <span>SCROLL TO DISSOLVE ↓</span>
+              <span>SOFTWARE · HCI · APPLIED AI</span>
+            </div>
           </div>
         </div>
-      </footer>
+      )}
+
+      {/* Inside-the-Screen Content Container (Hides cleanly until 3D camera docks edge-to-edge) */}
+      <div
+        ref={insideContainerRef}
+        className="relative z-20"
+        style={
+          use3D
+            ? { opacity: 0, visibility: "hidden", pointerEvents: "none" }
+            : undefined
+        }
+      >
+        {/* 1. Black Retro Screen -> Blocky Pixel-Wave Dissolve Directly Into Carter-Style About Me */}
+        <div ref={pixelRevealWrapperRef} id="about-stage">
+          <PixelToAboutReveal
+            initialHidden={!use3D}
+            onScrollToWork={() => scrollToSection("work-showcase")}
+            onEnterBeyond={() => enterBeyond("studio")}
+          />
+        </div>
+
+        {/* 2. True Continuous Scroll-Driven Orbital Work Showcase (Stack & Methods Parallel Beside Logo) */}
+        <section id="work-showcase" aria-label="Selected Flagship Work">
+          <OrbitalWorkShowcase />
+        </section>
+
+        {/* 3. Craft & Engineering Index */}
+        <section id="craft-lab" className="px-6 py-24 sm:px-12">
+          <CraftIndex />
+        </section>
+
+        {/* 4. Architectural Sign-Off + Life Beyond the Screen Entry */}
+        <footer className="studio-grid-bg border-t border-[var(--border-hairline)] px-6 py-24 sm:px-12">
+          <div className="mx-auto max-w-4xl text-center">
+            <p className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
+              Bryant Peña · Los Baños
+            </p>
+            <h2
+              className="mt-4 font-light tracking-[-0.03em] text-[var(--ink-primary)]"
+              style={{ fontSize: "clamp(2rem, 4.5vw, 3.6rem)", lineHeight: 1.08 }}
+            >
+              Let&apos;s build a story, together
+            </h2>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs font-medium">
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                data-cursor="COPY EMAIL"
+                className="rounded-full bg-[#9E5225] px-5 py-2.5 text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
+              >
+                {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
+              </button>
+              <a
+                href={publicResume.pdfPath}
+                download
+                data-cursor="DOWNLOAD PDF"
+                className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
+              >
+                Resume PDF
+              </a>
+              {publicResume.links.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-cursor="OPEN LINK"
+                  className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-2.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+
+            <div className="mt-12 border-t border-[var(--border-hairline)] pt-10">
+              <button
+                type="button"
+                onClick={() => enterBeyond("studio")}
+                data-cursor="STEP OUTSIDE"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-6 py-3 font-mono-archival text-xs uppercase tracking-[0.1em] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+              >
+                Step Outside — Life Beyond the Screen ↗
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 }

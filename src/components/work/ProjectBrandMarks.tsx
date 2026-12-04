@@ -9,8 +9,8 @@ export function ProjectAppEmblem({
 }) {
   const isSmall = size === "sm";
   const boxCls = isSmall
-    ? "h-16 w-16 rounded-2xl p-3"
-    : "h-28 w-28 rounded-[26px] p-5 sm:h-32 sm:w-32";
+    ? "h-16 w-16 shrink-0 rounded-2xl p-3"
+    : "h-24 w-24 shrink-0 rounded-[22px] p-4 sm:h-28 sm:w-28 sm:rounded-[26px] sm:p-5";
 
   const surfaceBySlug: Record<FlagshipProject["slug"], { bg: string; glow: string }> = {
     kubo: {
@@ -156,13 +156,21 @@ function StackGlyph({ label }: { label: string }) {
   );
 }
 
-export function StackLogoStrip({ tools }: { tools: string[] }) {
+export function StackLogoStrip({
+  tools,
+  align = "start",
+}: {
+  tools: string[];
+  align?: "start" | "center";
+}) {
+  const justifyCls = align === "center" ? "justify-center" : "justify-start";
+
   return (
-    <div className="flex flex-wrap justify-center gap-1.5 lg:justify-start">
+    <div className={`flex flex-wrap gap-1.5 ${justifyCls}`}>
       {tools.slice(0, 5).map((tool) => (
         <span
           key={tool}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2.5 py-1 font-mono-archival text-[10px] text-[var(--ink-secondary)]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2.5 py-1 font-mono-archival text-[10px] leading-tight text-[var(--ink-secondary)]"
         >
           <span className="text-[var(--accent-ink)]">
             <StackGlyph label={tool} />

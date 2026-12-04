@@ -1,0 +1,231 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { AboutStage } from "./AboutStage";
+import { useStudioTheme } from "./StudioThemeProvider";
+
+function hashCell(col: number, row: number): number {
+  let n = col * 374761393 + row * 668265263;
+  n = (n ^ (n >> 13)) * 1274126177;
+  return ((n ^ (n >> 16)) >>> 0) / 4294967296;
+}
+
+function drawPixelDissolveBand(
+  canvas: HTMLCanvasElement,
+  progress: number,
+  isDarkReality: boolean
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (progress <= 0.01 || progress >= 0.99) return;
+
+  const cell = Math.max(24, Math.min(36, Math.round(Math.min(w, h) / 26)));
+  const cols = Math.ceil(w / cell);
+  const rows = Math.ceil(h / cell);
+  const frontierRow = (1 - progress) * rows;
+
+  const oldBg = "#0E0D0C";
+  const midDark = "#262320";
+  const midWarm = "#6B6359";
+  const realityBg = isDarkReality ? "#11100F" : "#F3EFE8";
+  const accentPx = isDarkReality ? "#D98852" : "#9E5225";
+
+  for (let c = 0; c < cols; c++) {
+    const wave =
+      Math.sin(c * 0.42 + progress * 4.5) * 1.15 +
+      (hashCell(c, 7) - 0.5) * 2.2;
+    const colEdge = frontierRow + wave;
+
+    for (let r = 0; r < rows; r++) {
+      const dist = r - colEdge;
+      if (dist < -3.2 || dist > 3.2) continue;
+
+      const jitter = hashCell(c, r);
+      const x = c * cell;
+      const y = r * cell;
+
+      if (dist < -1.1) {
+        if (jitter > 0.35) {
+          ctx.fillStyle = jitter > 0.78 ? midDark : oldBg;
+          ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+        }
+      } else if (dist < 0.4) {
+        if (jitter > 0.78) {
+          ctx.fillStyle = realityBg;
+        } else if (jitter > 0.55) {
+          ctx.fillStyle = midWarm;
+        } else if (jitter > 0.12) {
+          ctx.fillStyle = midDark;
+        } else {
+          ctx.fillStyle = accentPx;
+        }
+        ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+      } else {
+        if (jitter > 0.48) {
+          ctx.fillStyle = jitter > 0.88 ? midWarm : realityBg;
+          ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+        }
+      }
+    }
+  }
+}
+
+export function PixelToAboutReveal({
+  onScrollToWork,
+  onEnterBeyond,
+  initialHidden = false,
+}: {
+  onScrollToWork: () => void;
+  onEnterBeyond: () => void;
+  initialHidden?: boolean;
+}) {
+  const { theme } = useStudioTheme();
+  const isDark = theme === "darkroom";
+
+  const runwayRef = useRef<HTMLDivElement>(null);
+  const oldLayerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const progressRef = useRef(initialHidden ? 1 : 0);
+
+  useEffect(() => {
+    const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const hideCurtain = () => {
+      if (oldLayerRef.current) {
+        oldLayerRef.current.style.opacity = "0";
+        oldLayerRef.current.style.pointerEvents = "none";
+        oldLayerRef.current.style.clipPath = "inset(0% 0% 100% 0%)";
+      }
+      if (canvasRef.current) {
+        canvasRef.current.style.opacity = "0";
+        const ctx = canvasRef.current.getContext("2d");
+        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      }
+    };
+
+    const resizeCanvas = () => {
+      const c = canvasRef.current;
+      if (!c) return;
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      if (initialHidden || mqReduced.matches) {
+        hideCurtain();
+      } else {
+        drawPixelDissolveBand(c, progressRef.current, isDark);
+      }
+    };
+
+    const sync = () => {
+      if (initialHidden || mqReduced.matches) {
+        hideCurtain();
+        return;
+      }
+      const runway = runwayRef.current;
+      const oldLayer = oldLayerRef.current;
+      const canvas = canvasRef.current;
+      if (!runway || !oldLayer || !canvas) return;
+
+      const rect = runway.getBoundingClientRect();
+      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const raw = Math.max(0, Math.min(1, -rect.top / scrollable));
+      const p = Math.max(0, Math.min(1, (raw - 0.06) / 0.78));
+      progressRef.current = p;
+
+      const clipBottomPct = (p * 100).toFixed(2);
+      oldLayer.style.clipPath = `inset(0% 0% ${clipBottomPct}% 0%)`;
+      oldLayer.style.pointerEvents = p >= 0.86 ? "none" : "auto";
+      oldLayer.style.opacity = p >= 0.96 ? "0" : "1";
+
+      canvas.style.opacity = p >= 0.99 ? "0" : "1";
+      drawPixelDissolveBand(canvas, p, isDark);
+    };
+
+    resizeCanvas();
+    sync();
+
+    if (initialHidden) return;
+
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", resizeCanvas);
+    mqReduced.addEventListener("change", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", resizeCanvas);
+      mqReduced.removeEventListener("change", sync);
+    };
+  }, [initialHidden, isDark]);
+
+  return (
+    <section
+      ref={runwayRef}
+      aria-label="Design philosophy and studio introduction"
+      className="relative h-[185vh] w-full"
+    >
+      <div className="sticky top-0 h-dvh w-full overflow-hidden">
+        {/* Bottom Reality Layer */}
+        <AboutStage onScrollToWork={onScrollToWork} onEnterBeyond={onEnterBeyond} />
+
+        {/* Top Retro Terminal Screen Dissolved by Pixel Wave */}
+        <div
+          ref={oldLayerRef}
+          data-testid="old-screen-hero"
+          aria-hidden={initialHidden ? "true" : undefined}
+          className="absolute inset-0 z-30 bg-[#0E0D0C]"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+            opacity: initialHidden ? 0 : 1,
+            pointerEvents: initialHidden ? "none" : "auto",
+            clipPath: initialHidden ? "inset(0% 0% 100% 0%)" : undefined,
+          }}
+        >
+          <div className="mx-auto flex h-full w-full max-w-6xl flex-col justify-between px-6 pb-12 pt-24 sm:px-12 sm:pt-28">
+            <div className="flex flex-wrap items-center justify-between gap-4 font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#9A9185] sm:text-[11px]">
+              <span>LOS BAÑOS · PH · SYSTEMS · INTERFACES · AI · BS CS &apos;27</span>
+            </div>
+
+            <div className="my-auto text-center">
+              <h2
+                className="font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] text-[#F2ECE2]"
+                style={{
+                  fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
+                  lineHeight: 1.24,
+                  textShadow: "0 0 18px rgba(242, 236, 226, 0.14)",
+                }}
+              >
+                <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
+                <span className="block">GREAT DESIGN MOVES HEARTS.</span>
+                <span
+                  className="mt-1 block text-[#E59C68]"
+                  style={{
+                    textShadow: "0 0 22px rgba(229, 156, 104, 0.35)",
+                  }}
+                >
+                  I DO BOTH.
+                </span>
+              </h2>
+            </div>
+
+            <div className="flex items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#7A7268] sm:text-[11px]">
+              <span>SCROLL TO DISSOLVE ↓</span>
+              <span>SOFTWARE · HCI · APPLIED AI</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Jagged Pixel-Block Dissolve Curtain */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-40 h-full w-full"
+          style={{ opacity: initialHidden ? 0 : 1 }}
+        />
+      </div>
+    </section>
+  );
+}

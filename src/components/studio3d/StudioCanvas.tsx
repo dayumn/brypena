@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, type ReactNode, useEffect, useRef, useState } from "react";
+import { Component, type MutableRefObject, type ReactNode, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
@@ -28,14 +28,18 @@ class CanvasErrorBoundary extends Component<
 }
 
 export function StudioCanvas({
+  mode = "beyond",
   activeView,
+  zoomProgressRef,
   enteringScreen,
   startFromScreen,
   onEnterScreen,
   onSelectView,
   fallback,
 }: {
+  mode?: "flow" | "beyond";
   activeView: StudioViewId;
+  zoomProgressRef?: MutableRefObject<number>;
   enteringScreen: boolean;
   startFromScreen: boolean;
   onEnterScreen: () => void;
@@ -66,7 +70,12 @@ export function StudioCanvas({
         <Canvas
           shadows
           dpr={dpr}
-          camera={{ position: [0, 0.33, 0.285], fov: 38, near: 0.05, far: 25 }}
+          camera={{
+            position: startFromScreen ? [0, 0.33, 0.285] : [0, 0.41, 1.14],
+            fov: 38,
+            near: 0.05,
+            far: 25,
+          }}
           gl={{
             antialias: true,
             powerPreference: "high-performance",
@@ -79,7 +88,9 @@ export function StudioCanvas({
             onIncline={() => setDpr(1.75)}
           />
           <StudioCameraController
+            mode={mode}
             activeView={activeView}
+            zoomProgressRef={zoomProgressRef}
             enteringScreen={enteringScreen}
             startFromScreen={startFromScreen}
           />

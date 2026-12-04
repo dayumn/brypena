@@ -32,9 +32,9 @@ interface HitRect {
 }
 
 const STUDIO_HITBOXES: HitRect[] = [
-  { id: "open-work", x: 148, y: 966, w: 376, h: 104 },
-  { id: "printed-resume", x: 568, y: 978, w: 372, h: 82 },
-  { id: "look-wall", x: 1542, y: 978, w: 358, h: 82 },
+  { id: "open-work", x: 110, y: 1068, w: 340, h: 84 },
+  { id: "printed-resume", x: 600, y: 1068, w: 320, h: 84 },
+  { id: "look-wall", x: 1520, y: 1068, w: 410, h: 84 },
 ];
 
 const STORY_HITBOXES: HitRect[] = [
@@ -88,7 +88,6 @@ function paintMonitorScreen(
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
   const inkPrimary = isDark ? "#F2ECE2" : "#171614";
-  const inkSecondary = isDark ? "#BFB7AA" : "#4A453E";
   const inkMuted = isDark ? "#8D857A" : "#6B645B";
   const hairline = isDark ? "rgba(242, 236, 226, 0.14)" : "rgba(23, 22, 20, 0.12)";
   const accentFill = isDark ? "#D98852" : "#9E5225";
@@ -162,67 +161,53 @@ function paintMonitorScreen(
     return;
   }
 
-  // STUDIO DEFAULT VIEW (Crisp 2048px Value Statement Matching Inside-Screen Portfolio)
+  // STUDIO DEFAULT VIEW (Dark Retro Terminal Matching PixelToAboutReveal Old-Screen 1:1)
+  ctx.fillStyle = "#0E0D0C";
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+  // Subtle horizontal scanlines
+  ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+  for (let y = 0; y < SCREEN_H; y += 8) {
+    ctx.fillRect(0, y, SCREEN_W, 2);
+  }
+
   ctx.textBaseline = "middle";
+  ctx.font = `400 26px ${monoFont}`;
+  ctx.fillStyle = "#9A9185";
   ctx.textAlign = "left";
-  ctx.font = `500 32px ${monoFont}`;
-  ctx.fillStyle = inkMuted;
-  ctx.fillText("LOS BAÑOS · PH", 148, 174);
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = inkSecondary;
-  ctx.fillText("BRYANT PEÑA", SCREEN_W - 148, 174);
-  const nameWidth = ctx.measureText("BRYANT PEÑA").width;
-  ctx.fillStyle = "#D98852";
-  ctx.beginPath();
-  ctx.arc(SCREEN_W - 148 - nameWidth - 30, 172, 9, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = inkPrimary;
-  ctx.font = `400 112px ${sansFont}`;
-  ctx.fillText("Good design solves problems.", 148, 420);
-  ctx.fillText("Great design moves hearts.", 148, 548);
-  ctx.fillStyle = accentFill;
-  ctx.fillText("I do both.", 148, 676);
-
-  ctx.strokeStyle = hairline;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(148, 908);
-  ctx.lineTo(SCREEN_W - 148, 908);
-  ctx.stroke();
-
-  const openWorkBox = STUDIO_HITBOXES[0];
-  drawRoundedRect(ctx, openWorkBox.x, openWorkBox.y, openWorkBox.w, openWorkBox.h, 51);
-  ctx.fillStyle = accentFill;
-  ctx.globalAlpha = hoveredId === "open-work" ? 0.88 : 1;
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.fillText("LOS BAÑOS · PH", 128, 134);
   ctx.textAlign = "center";
-  ctx.font = `600 35px ${sansFont}`;
-  ctx.fillStyle = accentText;
-  ctx.fillText(
-    "Enter Screen →",
-    openWorkBox.x + openWorkBox.w / 2,
-    openWorkBox.y + openWorkBox.h / 2 + 2
-  );
+  ctx.fillText("SYSTEMS · INTERFACES · AI", SCREEN_W / 2, 134);
+  ctx.textAlign = "right";
+  ctx.fillText("BS CS '27", SCREEN_W - 128, 134);
 
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#F2ECE2";
+  ctx.font = `500 84px ${monoFont}`;
+  ctx.shadowColor = "rgba(242, 236, 226, 0.18)";
+  ctx.shadowBlur = 18;
+  ctx.fillText("GOOD DESIGN SOLVES PROBLEMS.", SCREEN_W / 2, 480);
+  ctx.fillText("GREAT DESIGN MOVES HEARTS.", SCREEN_W / 2, 594);
+
+  ctx.fillStyle = "#E59C68";
+  ctx.shadowColor = "rgba(229, 156, 104, 0.35)";
+  ctx.shadowBlur = 24;
+  ctx.fillText("I DO BOTH.", SCREEN_W / 2, 708);
+  ctx.shadowBlur = 0;
+
+  // Bottom bar matching PixelToAboutReveal
+  ctx.font = `400 24px ${monoFont}`;
   ctx.textAlign = "left";
-  ctx.font = `500 38px ${sansFont}`;
-  ctx.fillStyle = hoveredId === "printed-resume" ? accentFill : inkPrimary;
-  ctx.fillText("Printed Resume", 582, 1018);
-  ctx.strokeStyle = hoveredId === "printed-resume" ? accentFill : hairline;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(582, 1050);
-  ctx.lineTo(876, 1050);
-  ctx.stroke();
+  ctx.fillStyle = hoveredId === "open-work" ? "#E59C68" : "#7A7268";
+  ctx.fillText("SCROLL TO ENTER ↓", 128, 1110);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = hoveredId === "printed-resume" ? "#F2ECE2" : "#7A7268";
+  ctx.fillText("PRINTED RESUME", 760, 1110);
 
   ctx.textAlign = "right";
-  ctx.font = `500 33px ${monoFont}`;
-  ctx.fillStyle = hoveredId === "look-wall" ? inkPrimary : inkMuted;
-  ctx.fillText("Look Up at Wall ↑", SCREEN_W - 148, 1018);
+  ctx.fillStyle = hoveredId === "look-wall" ? "#F2ECE2" : "#7A7268";
+  ctx.fillText("LOOK UP AT WALL ↑", SCREEN_W - 128, 1110);
 }
 
 function cursorLabelForHit(hit: HitRegionId | null, isStory: boolean): string {

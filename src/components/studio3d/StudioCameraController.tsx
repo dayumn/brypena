@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type MutableRefObject, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { STUDIO_CAMERA_PRESETS, type StudioViewId } from "@/lib/studio-camera";
+import {
+  evaluateStudioCamera,
+  STUDIO_CAMERA_PRESETS,
+  type StudioViewId,
+} from "@/lib/studio-camera";
 
 export function StudioCameraController({
+  mode,
   activeView,
+  zoomProgressRef,
   enteringScreen,
   startFromScreen,
 }: {
+  mode: "flow" | "beyond";
   activeView: StudioViewId;
+  zoomProgressRef?: MutableRefObject<number>;
   enteringScreen: boolean;
   startFromScreen: boolean;
 }) {
@@ -34,7 +42,7 @@ export function StudioCameraController({
       cam.fov = init.fov;
       cam.updateProjectionMatrix();
     }
-    // Initialize mount pose once when 3D scene appears
+    // Mount pose initialization
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getThree]);
 
@@ -50,11 +58,22 @@ export function StudioCameraController({
 
   useFrame((state, delta) => {
     const cam = state.camera;
-    const targetPreset = enteringScreen
-      ? STUDIO_CAMERA_PRESETS.work
-      : STUDIO_CAMERA_PRESETS[activeView];
+    const zp = zoomProgressRef?.current ?? 0;
 
-    const allowParallax = !enteringScreen && activeView === "studio";
+    const targetPreset =
+      mode === "flow"
+        ? evaluateStudioCamera({
+            segment: zp > 0.005 ? "zoom-in" : "studio",
+            progress: zp,
+            activeView: zp > 0.85 ? "work" : "studio",
+          })
+        : enteringScreen
+          ? STUDIO_CAMERA_PRESETS.work
+          : STUDIO_CAMERA_PRESETS[activeView];
+
+    const allowParallax =
+      (mode === "flow" && zp < 0.06) ||
+      (mode === "beyond" && !enteringScreen && activeView === "studio");
 
     desiredPos.current.set(
       targetPreset.position[0] + (allowParallax ? pointerOffset.current.x : 0),
@@ -63,7 +82,7 @@ export function StudioCameraController({
     );
     desiredTarget.current.set(...targetPreset.target);
 
-    const dampLambda = enteringScreen ? 6.8 : 4.2;
+    const dampLambda = mode === "flow" ? 9.5 : enteringScreen ? 6.8 : 4.2;
     const alpha = 1 - Math.exp(-dampLambda * Math.min(delta, 0.05));
 
     cam.position.lerp(desiredPos.current, alpha);
