@@ -37,7 +37,7 @@ describe("Portfolio data modules & confidentiality guardrails", () => {
     expect(serialized).not.toMatch(forbiddenPattern);
   });
 
-  it("enforces honest lifecycle statuses across the Flagship 5 and 6 Craft Index entries", () => {
+  it("enforces honest lifecycle statuses across the Flagship 5 and 5 Craft Index entries", () => {
     expect(flagshipProjects.map((p) => p.slug)).toEqual([
       "kubo",
       "tara",
@@ -49,7 +49,7 @@ describe("Portfolio data modules & confidentiality guardrails", () => {
     const agap = flagshipProjects.find((p) => p.slug === "agap-ckd");
     expect(justifui?.status).toBe("RESEARCH PoC · IN PROGRESS");
     expect(agap?.status).toBe("SYSTEMS CONCEPT · PJDSC 2026");
-    expect(craftIndexItems).toHaveLength(6);
+    expect(craftIndexItems).toHaveLength(5);
   });
 
   it("uses online.pubhtml5.com embed endpoints for published books and omits private poem 'hope'", () => {

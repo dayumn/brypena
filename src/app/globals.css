@@ -224,3 +224,63 @@ body {
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 3px);
   animation: screen-grain-shift 420ms steps(2) infinite;
 }
+
+@keyframes kinetic-char-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--kinetic-dir, 1) * 115%), 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kinetic-char-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--kinetic-dir, 1) * -115%), 0);
+  }
+}
+
+@keyframes reader-window-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reader-window-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+}
+
+.kinetic-char-enter {
+  animation: kinetic-char-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kinetic-char-exit {
+  animation: kinetic-char-out 240ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
+}
+
+.reader-window-enter {
+  animation: reader-window-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.reader-window-exit {
+  animation: reader-window-out 200ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
+}

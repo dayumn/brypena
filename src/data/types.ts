@@ -32,6 +32,7 @@ export interface FlagshipProject {
   hindsightLine: string;
   poeticClosing: string;
   images: { src: string; alt: string; caption: string }[];
+  logoSrc?: string;
   externalLinks?: { label: string; href: string }[];
   miniatureId: "kubo" | "tara" | "binhi" | "justifui" | "agap-ckd";
 }
@@ -42,6 +43,7 @@ export interface CraftIndexItem {
   role: string;
   summary: string;
   tags: string[];
+  logoSrc?: string;
   image?: { src: string; alt: string };
   link?: { label: string; href: string };
 }

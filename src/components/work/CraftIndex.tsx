@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { craftIndexItems } from "@/data/craft-index";
 
@@ -25,7 +26,19 @@ export function CraftIndex() {
                 onClick={() => setOpenId(isOpen ? null : item.id)}
                 className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-left transition-opacity hover:opacity-80"
               >
-                <span className="font-medium text-[var(--ink-primary)]">{item.title}</span>
+                <span className="flex items-center gap-2.5 font-medium text-[var(--ink-primary)]">
+                  {item.logoSrc && (
+                    <Image
+                      src={item.logoSrc}
+                      alt=""
+                      width={22}
+                      height={22}
+                      unoptimized
+                      className="h-[22px] w-[22px] rounded-md border border-[var(--border-hairline)] bg-[var(--surface-popover)] object-contain p-0.5"
+                    />
+                  )}
+                  {item.title}
+                </span>
                 <span className="font-mono-archival text-[11px] text-[var(--accent-ink)]">
                   {item.tags.join(" · ")} {isOpen ? "−" : "+"}
                 </span>

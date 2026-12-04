@@ -1,11 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flagshipProjects } from "@/data/projects";
 import type { FlagshipProject } from "@/data/types";
+import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { ProjectAppEmblem, StackLogoStrip } from "./ProjectBrandMarks";
+import { KineticProjectText } from "./KineticProjectText";
+
+const OrbitalStage3D = dynamic(
+  () => import("./OrbitalStage3D").then((m) => m.OrbitalStage3D),
+  { ssr: false }
+);
 
 function modIndex(i: number, len: number): number {
   return ((i % len) + len) % len;
@@ -31,105 +38,76 @@ function getDesktopOrbitSnapshot(): boolean {
   );
 }
 
-/** Shared curved screen bezel with animated film grain and inner glass vignette. */
-function GrainyScreenFrame({
-  project,
-  sizes,
-  hoverZoom = false,
-}: {
-  project: FlagshipProject;
-  sizes: string;
-  hoverZoom?: boolean;
-}) {
-  const image = project.images[0];
-
-  return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-[#181614] p-2">
-      {image && (
-        <Image
-          src={image.src}
-          alt={image.alt}
-          fill
-          sizes={sizes}
-          unoptimized
-          className={
-            hoverZoom
-              ? "object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-              : "object-contain"
-          }
-        />
-      )}
-      <div
-        aria-hidden="true"
-        className="screen-grain-overlay pointer-events-none absolute inset-0 mix-blend-overlay"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[12px]"
-        style={{
-          boxShadow:
-            "inset 0 0 36px rgba(17, 16, 15, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
-        }}
-      />
-    </div>
-  );
+function getQuietMeta(project: FlagshipProject): string {
+  if (project.slug === "justifui") return `${project.displayDate} · RESEARCH PoC`;
+  if (project.slug === "agap-ckd") return `${project.displayDate} · CONCEPT`;
+  return project.displayDate.toUpperCase();
 }
 
-/** Minimalist center project identity, status pills, CTA, and navigation controls. */
 function OrbitalCenterColumn({
   active,
   activeIdx,
+  direction,
   count,
   onPrev,
   onNext,
   onSelect,
+  onOpenCaseStudy,
   disablePrev = false,
   disableNext = false,
 }: {
   active: FlagshipProject;
   activeIdx: number;
+  direction: 1 | -1;
   count: number;
   onPrev: () => void;
   onNext: () => void;
   onSelect: (index: number) => void;
+  onOpenCaseStudy: (slug: FlagshipProject["slug"]) => void;
   disablePrev?: boolean;
   disableNext?: boolean;
 }) {
-  const quietMeta =
-    active.slug === "justifui"
-      ? `${active.displayDate} · Research PoC`
-      : active.slug === "agap-ckd"
-        ? `${active.displayDate} · Concept`
-        : active.displayDate;
-
   return (
-    <div className="relative z-30 flex flex-col items-center px-2 text-center">
-      <span className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
-        {active.index} / 0{count}
-      </span>
+    <div className="pointer-events-auto relative z-30 flex max-w-[335px] flex-col items-center px-2 text-center">
+      <KineticProjectText
+        text={`${active.index} / 0${count}`}
+        direction={direction}
+        scramble
+        as="span"
+        className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]"
+      />
 
-      <h3
+      <KineticProjectText
+        text={active.title}
+        direction={direction}
+        as="h3"
         className="mt-3 font-medium tracking-[-0.03em] text-[var(--ink-primary)]"
-        style={{ fontSize: "clamp(1.85rem, 3vw, 2.65rem)", lineHeight: 1.08 }}
-      >
-        {active.title}
-      </h3>
+        style={{ fontSize: "clamp(1.75rem, 2.75vw, 2.5rem)", lineHeight: 1.08 }}
+      />
 
-      <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--ink-secondary)]">
-        {active.tagline}
-      </p>
+      <KineticProjectText
+        text={active.tagline}
+        direction={direction}
+        as="p"
+        className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
+      />
 
-      <p className="mt-4 font-mono-archival text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
-        {quietMeta}
-      </p>
+      <KineticProjectText
+        text={getQuietMeta(active)}
+        direction={direction}
+        scramble
+        as="p"
+        className="mt-4 font-mono-archival text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]"
+      />
 
-      <Link
-        href={`/work/${active.slug}`}
+      <button
+        type="button"
+        onClick={() => onOpenCaseStudy(active.slug)}
         data-cursor="READ CASE STUDY"
         className="mt-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] px-5 py-2.5 text-xs font-medium text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
       >
         Read Case Study →
-      </Link>
+      </button>
 
       <div className="mt-7 flex items-center gap-2.5">
         <button
@@ -175,33 +153,43 @@ function OrbitalCenterColumn({
 
 export function OrbitalWorkShowcase({
   onScrollToY,
+  onOpenCaseStudy,
 }: {
   onScrollToY?: (top: number, duration?: number) => void;
+  onOpenCaseStudy?: (slug: FlagshipProject["slug"]) => void;
 } = {}) {
   const isDesktopOrbit = useSyncExternalStore(
     subscribeDesktopOrbit,
     getDesktopOrbitSnapshot,
     () => false
   );
+  const { theme } = useStudioTheme();
 
   const [activeIdx, setActiveIdx] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const count = flagshipProjects.length;
   const active = flagshipProjects[activeIdx];
 
   const runwayRef = useRef<HTMLDivElement | null>(null);
-  const leftRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const rightRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const stackRefs = useRef<(HTMLDivElement | null)[]>([]);
-
   const smoothFloatRef = useRef(0);
+  const velocityRef = useRef(0);
   const lastRoundedRef = useRef(0);
   const rafIdRef = useRef<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
+
+  const handleOpenCaseStudy = useCallback(
+    (slug: FlagshipProject["slug"]) => {
+      if (onOpenCaseStudy) onOpenCaseStudy(slug);
+    },
+    [onOpenCaseStudy]
+  );
 
   const scrollToProject = useCallback(
     (targetIndex: number) => {
       const clamped = Math.max(0, Math.min(count - 1, targetIndex));
       if (!isDesktopOrbit) {
+        setDirection(clamped >= lastRoundedRef.current ? 1 : -1);
+        lastRoundedRef.current = clamped;
         setActiveIdx(clamped);
         return;
       }
@@ -214,7 +202,7 @@ export function OrbitalWorkShowcase({
       const ratio = count > 1 ? clamped / (count - 1) : 0;
       const targetTop = runwayDocTop + ratio * scrollable;
       if (onScrollToY) {
-        onScrollToY(targetTop, 0.75);
+        onScrollToY(targetTop, 0.78);
       } else {
         window.scrollTo({ top: targetTop, behavior: "smooth" });
       }
@@ -235,61 +223,16 @@ export function OrbitalWorkShowcase({
       return clampedProgress * Math.max(0, count - 1);
     };
 
-    const applyOrbitalTransforms = (smoothFloat: number) => {
-      for (let i = 0; i < count; i += 1) {
-        const d = i - smoothFloat;
-        const absD = Math.abs(d);
-        const theta = d * 0.56;
-
-        const leftEl = leftRefs.current[i];
-        if (leftEl) {
-          const tx = (Math.cos(theta) - 1) * 230;
-          const ty = Math.sin(theta) * 390;
-          const rot = d * 15;
-          const scale = Math.max(0.56, 1 - absD * 0.24);
-          const opacity = Math.max(0, 1 - absD * 0.62);
-          const zIndex = 20 - Math.round(absD * 5);
-
-          leftEl.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px), 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-          leftEl.style.opacity = opacity.toFixed(4);
-          leftEl.style.zIndex = String(zIndex);
-          leftEl.style.pointerEvents = opacity > 0.08 ? "auto" : "none";
-          leftEl.tabIndex = opacity > 0.08 ? 0 : -1;
-        }
-
-        const rightEl = rightRefs.current[i];
-        if (rightEl) {
-          const rTx = (1 - Math.cos(theta)) * 180;
-          const rTy = Math.sin(theta) * 330;
-          const rRot = -d * 13;
-          const rScale = Math.max(0.54, 1 - absD * 0.26);
-          const rOpacity = Math.max(0, 1 - absD * 0.62);
-          const rZIndex = 20 - Math.round(absD * 5);
-
-          rightEl.style.transform = `translate3d(${rTx.toFixed(2)}px, calc(-50% + ${rTy.toFixed(2)}px), 0) rotate(${rRot.toFixed(2)}deg) scale(${rScale.toFixed(4)})`;
-          rightEl.style.opacity = rOpacity.toFixed(4);
-          rightEl.style.zIndex = String(rZIndex);
-          rightEl.style.pointerEvents = rOpacity > 0.08 ? "auto" : "none";
-        }
-
-        const stackEl = stackRefs.current[i];
-        if (stackEl) {
-          const stackOpacity = Math.max(0, 1 - absD * 1.6);
-          stackEl.style.opacity = stackOpacity.toFixed(4);
-          stackEl.style.pointerEvents = stackOpacity > 0.08 ? "auto" : "none";
-        }
-      }
-    };
-
     const tick = () => {
       const targetFloat = computeTargetFloat();
       const diff = targetFloat - smoothFloatRef.current;
 
-      if (Math.abs(diff) < 0.0005) {
+      if (Math.abs(diff) < 0.0005 && Math.abs(velocityRef.current) < 0.001) {
         smoothFloatRef.current = targetFloat;
-        applyOrbitalTransforms(targetFloat);
+        velocityRef.current = 0;
         const rounded = Math.round(targetFloat);
         if (rounded !== lastRoundedRef.current) {
+          setDirection(rounded >= lastRoundedRef.current ? 1 : -1);
           lastRoundedRef.current = rounded;
           setActiveIdx(rounded);
         }
@@ -297,11 +240,14 @@ export function OrbitalWorkShowcase({
         return;
       }
 
+      const prevFloat = smoothFloatRef.current;
       smoothFloatRef.current += diff * 0.16;
-      applyOrbitalTransforms(smoothFloatRef.current);
+      const instVel = (smoothFloatRef.current - prevFloat) * 18;
+      velocityRef.current = velocityRef.current * 0.72 + instVel * 0.28;
 
       const rounded = Math.round(smoothFloatRef.current);
       if (rounded !== lastRoundedRef.current) {
+        setDirection(rounded >= lastRoundedRef.current ? 1 : -1);
         lastRoundedRef.current = rounded;
         setActiveIdx(rounded);
       }
@@ -317,7 +263,6 @@ export function OrbitalWorkShowcase({
 
     const initialTarget = computeTargetFloat();
     smoothFloatRef.current = initialTarget;
-    applyOrbitalTransforms(initialTarget);
     scheduleTick();
 
     window.addEventListener("scroll", scheduleTick, { passive: true });
@@ -334,6 +279,7 @@ export function OrbitalWorkShowcase({
   }, [count, isDesktopOrbit]);
 
   const stepFallback = (dir: -1 | 1) => {
+    setDirection(dir);
     setActiveIdx((i) => modIndex(i + dir, count));
   };
 
@@ -351,111 +297,44 @@ export function OrbitalWorkShowcase({
             scrollToProject(activeIdx + 1);
           }
         }}
-        className="studio-grid-bg relative h-[440vh] border-y border-[var(--border-hairline)] bg-[var(--bg-wall)] outline-none"
+        className="studio-grid-bg relative h-[460vh] border-y border-[var(--border-hairline)] bg-[var(--bg-wall)] outline-none"
       >
-        <div className="sticky top-0 flex h-dvh w-full flex-col overflow-hidden px-6 pt-20 pb-8 sm:px-10 lg:px-12">
-          {/* 3-Zone Sticky Orbital Stage */}
-          <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-[1.15fr_0.85fr_1fr] items-center gap-6 xl:gap-10">
-            {/* LEFT ARC: Curved Grainy Project Screens */}
-            <div className="relative h-full min-h-[440px]">
-              {flagshipProjects.map((project, i) => {
-                const isCentered = i === activeIdx;
-                return (
-                  <Link
-                    key={project.slug}
-                    ref={(el) => {
-                      leftRefs.current[i] = el;
-                    }}
-                    href={`/work/${project.slug}`}
-                    onClick={(e) => {
-                      if (!isCentered) {
-                        e.preventDefault();
-                        scrollToProject(i);
-                      }
-                    }}
-                    data-cursor={isCentered ? "READ CASE STUDY" : "FOCUS PROJECT"}
-                    aria-label={
-                      isCentered
-                        ? `Read Case Study: ${project.title}`
-                        : `Focus project: ${project.title}`
-                    }
-                    style={{
-                      transformOrigin: "center center",
-                      willChange: "transform, opacity",
-                    }}
-                    className="group absolute top-1/2 left-1/2 block w-[min(100%,440px)] overflow-hidden rounded-2xl border border-[var(--border-paper-edge)] bg-[#141312] p-1.5 shadow-[var(--shadow-lifted)] transition-colors duration-300 hover:border-[var(--accent-brand)]"
-                  >
-                    <GrainyScreenFrame
-                      project={project}
-                      sizes="(max-width: 1280px) 36vw, 440px"
-                      hoverZoom
-                    />
-                  </Link>
-                );
-              })}
-            </div>
+        <div className="sticky top-0 relative h-dvh w-full overflow-hidden">
+          {/* Layer 1: Dual-Wheel Three.js WebGL Curved Grainy Screens + 3D Beveled Emblem Slabs */}
+          <OrbitalStage3D
+            projects={flagshipProjects}
+            activeIdx={activeIdx}
+            smoothFloatRef={smoothFloatRef}
+            velocityRef={velocityRef}
+            theme={theme}
+            onFocusIndex={scrollToProject}
+            onOpenCaseStudy={handleOpenCaseStudy}
+          />
 
-            {/* CENTER COLUMN: Pure Minimalism */}
+          {/* Layer 2: Center Kinetic Text + CTA */}
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
             <OrbitalCenterColumn
               active={active}
               activeIdx={activeIdx}
+              direction={direction}
               count={count}
               onPrev={() => scrollToProject(activeIdx - 1)}
               onNext={() => scrollToProject(activeIdx + 1)}
               onSelect={scrollToProject}
+              onOpenCaseStudy={handleOpenCaseStudy}
               disablePrev={activeIdx === 0}
               disableNext={activeIdx === count - 1}
             />
+          </div>
 
-            {/* RIGHT ARC: Beveled App Emblem + Parallel Stack & Methods */}
-            <div className="relative h-full min-h-[440px]">
-              {flagshipProjects.map((project, i) => {
-                const isCentered = i === activeIdx;
-                return (
-                  <div
-                    key={project.slug}
-                    ref={(el) => {
-                      rightRefs.current[i] = el;
-                    }}
-                    // Pivot around the emblem center so adjacent items orbit without swinging into the center column.
-                    style={{
-                      transformOrigin: "56px 50%",
-                      willChange: "transform, opacity",
-                    }}
-                    className="absolute top-1/2 left-0 flex w-full max-w-[390px] flex-row items-center gap-4 sm:gap-5"
-                  >
-                    <Link
-                      href={`/work/${project.slug}`}
-                      onClick={(e) => {
-                        if (!isCentered) {
-                          e.preventDefault();
-                          scrollToProject(i);
-                        }
-                      }}
-                      data-cursor={isCentered ? "READ CASE STUDY" : "FOCUS PROJECT"}
-                      aria-label={
-                        isCentered
-                          ? `Read Case Study: ${project.title}`
-                          : `Focus project: ${project.title}`
-                      }
-                      tabIndex={isCentered ? 0 : -1}
-                      className="block shrink-0 transition-transform duration-300 hover:scale-[1.03]"
-                    >
-                      <ProjectAppEmblem slug={project.slug} size="lg" />
-                    </Link>
-
-                    <div
-                      ref={(el) => {
-                        stackRefs.current[i] = el;
-                      }}
-                      style={{ willChange: "opacity" }}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <StackLogoStrip tools={project.methodsOrStack} align="start" />
-                    </div>
-                  </div>
-                );
-              })}
+          {/* Layer 3: Parallel Stack & Methods beside the Centered Right Emblem */}
+          <div
+            key={active.slug}
+            className="pointer-events-none absolute top-1/2 z-20 hidden w-[16vw] max-w-[240px] -translate-y-1/2 xl:block"
+            style={{ left: "calc(50% + 27.5%)" }}
+          >
+            <div className="kinetic-char-enter">
+              <StackLogoStrip tools={active.methodsOrStack} align="start" />
             </div>
           </div>
         </div>
@@ -463,7 +342,9 @@ export function OrbitalWorkShowcase({
     );
   }
 
-  // Responsive Fallback (< 1024px or prefers-reduced-motion: reduce)
+  // Responsive Mobile / Reduced-Motion Fallback
+  const image = active.images[0];
+
   return (
     <div
       tabIndex={0}
@@ -493,38 +374,50 @@ export function OrbitalWorkShowcase({
     >
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-col items-center gap-10">
-          <Link
-            href={`/work/${active.slug}`}
+          <button
+            type="button"
+            onClick={() => handleOpenCaseStudy(active.slug)}
             aria-label={`Read Case Study: ${active.title}`}
             data-cursor="READ CASE STUDY"
-            className="group relative block w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-paper-edge)] bg-[#141312] p-1.5 shadow-[var(--shadow-lifted)]"
+            className="group relative block aspect-[16/10] w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-paper-edge)] bg-[#141312] p-2 shadow-[var(--shadow-lifted)]"
           >
-            <GrainyScreenFrame
-              key={active.slug}
-              project={active}
-              sizes="(max-width: 1024px) 100vw, 576px"
+            {image && (
+              <Image
+                src={image.src}
+                alt={image.alt}
+                fill
+                sizes="(max-width: 1024px) 100vw, 576px"
+                unoptimized
+                className="object-contain p-2 transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            )}
+            <div
+              aria-hidden="true"
+              className="screen-grain-overlay pointer-events-none absolute inset-0 mix-blend-overlay"
             />
-          </Link>
+          </button>
 
           <OrbitalCenterColumn
             active={active}
             activeIdx={activeIdx}
+            direction={direction}
             count={count}
             onPrev={() => stepFallback(-1)}
             onNext={() => stepFallback(1)}
             onSelect={setActiveIdx}
+            onOpenCaseStudy={handleOpenCaseStudy}
           />
 
-          {/* Horizontal Side-by-Side Emblem + Stack & Methods */}
           <div className="flex w-full max-w-md flex-row items-center gap-4 sm:gap-5">
-            <Link
-              href={`/work/${active.slug}`}
+            <button
+              type="button"
+              onClick={() => handleOpenCaseStudy(active.slug)}
               data-cursor="READ CASE STUDY"
               aria-label={`Read Case Study: ${active.title}`}
               className="block shrink-0"
             >
               <ProjectAppEmblem slug={active.slug} size="lg" />
-            </Link>
+            </button>
 
             <div className="min-w-0 flex-1 text-left">
               <StackLogoStrip tools={active.methodsOrStack} align="start" />

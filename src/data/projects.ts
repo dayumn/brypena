@@ -45,6 +45,7 @@ export const flagshipProjects: FlagshipProject[] = [
       { src: "/images/kubo-admin-dorm-details.webp", alt: "Kubo dorm detail specification view", caption: "Verified amenities and transparent pricing layout." },
       { src: "/images/kubo-room-type-selection.webp", alt: "Kubo room type selector", caption: "Simplified room-tier filtering tuned from telemetry." },
     ],
+    logoSrc: "/images/logo-kubo.jpg",
     miniatureId: "kubo",
   },
   {
@@ -86,6 +87,7 @@ export const flagshipProjects: FlagshipProject[] = [
       { src: "/images/tara-app-3.webp", alt: "tarâ! meal match feed", caption: "Context-matched recommendations." },
       { src: "/images/tara-app-4.webp", alt: "tarâ! budget breakdown detail", caption: "Transparent price-and-prep clarity." },
     ],
+    logoSrc: "/images/logo-tara.png",
     externalLinks: [{ label: "Prototype", href: "https://tinywebs.site/l9JMqF" }],
     miniatureId: "tara",
   },
@@ -123,10 +125,12 @@ export const flagshipProjects: FlagshipProject[] = [
     hindsightLine: "Designing for ten-year-olds strips away every excuse for clever, confusing UI.",
     poeticClosing: "Children always notice first where a system's heart went missing.",
     images: [
+      { src: "/images/binhi-mockup.png", alt: "Binhi multi-screen mobile learning prototype", caption: "Story-driven agricultural learning interface." },
       { src: "/images/binhi-app-preview.webp", alt: "Binhi mobile learning prototype", caption: "Story-driven agricultural learning interface." },
       { src: "/images/binhi-pitch-presentation.webp", alt: "Bryant presenting Binhi", caption: "Presenting Binhi findings on stage." },
       { src: "/images/binhi-pitch-slide.webp", alt: "Binhi pitch summary slide", caption: "UX University 2025 finalist presentation." },
     ],
+    logoSrc: "/images/logo-binhi.png",
     miniatureId: "binhi",
   },
   {
@@ -166,6 +170,7 @@ export const flagshipProjects: FlagshipProject[] = [
       { src: "/images/justifui-overlay.webp", alt: "JustifUI inline live-page critique overlay", caption: "Live page overlay flagging 18×18px target size and control semantics." },
       { src: "/images/justifui-workspace.webp", alt: "JustifUI three-pane inspection workspace", caption: "3-pane workspace linking DOM/CSS metrics, live viewport, and WCAG 2.2 SC 2.5.8 proof." },
     ],
+    logoSrc: "/images/logo-justifui.png",
     miniatureId: "justifui",
   },
   {

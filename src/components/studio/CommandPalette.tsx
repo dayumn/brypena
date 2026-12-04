@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flagshipProjects } from "@/data/projects";
+import type { FlagshipProject } from "@/data/types";
 import { publicResume } from "@/data/resume";
 
 type CommandGroup = "Navigate" | "Work" | "Actions";
@@ -23,11 +24,13 @@ function CommandPaletteDialog({
   onScrollToSection,
   onEnterBeyond,
   onToggleLamp,
+  onOpenCaseStudy,
 }: {
   onClose: () => void;
   onScrollToSection: (sectionId: string) => void;
   onEnterBeyond: () => void;
   onToggleLamp: () => void;
+  onOpenCaseStudy?: (slug: FlagshipProject["slug"]) => void;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -94,11 +97,12 @@ function CommandPaletteDialog({
       id: `work-${project.slug}`,
       group: "Work",
       label: project.title,
-      meta: `/work/${project.slug}`,
+      meta: "Reader",
       keywords: `${project.title} ${project.tagline} ${project.status} ${project.methodsOrStack.join(" ")}`,
       run: () => {
         onClose();
-        router.push(`/work/${project.slug}`);
+        if (onOpenCaseStudy) onOpenCaseStudy(project.slug);
+        else router.push(`/work/${project.slug}`);
       },
     }));
 
@@ -144,7 +148,7 @@ function CommandPaletteDialog({
     ];
 
     return [...pages, ...caseStudies, ...actions];
-  }, [onClose, onEnterBeyond, onScrollToSection, onToggleLamp, router]);
+  }, [onClose, onEnterBeyond, onOpenCaseStudy, onScrollToSection, onToggleLamp, router]);
 
   const filteredItems = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -334,12 +338,14 @@ export function CommandPalette({
   onScrollToSection,
   onEnterBeyond,
   onToggleLamp,
+  onOpenCaseStudy,
 }: {
   open: boolean;
   onClose: () => void;
   onScrollToSection: (sectionId: string) => void;
   onEnterBeyond: () => void;
   onToggleLamp: () => void;
+  onOpenCaseStudy?: (slug: FlagshipProject["slug"]) => void;
 }) {
   if (!open) return null;
 
@@ -349,6 +355,7 @@ export function CommandPalette({
       onScrollToSection={onScrollToSection}
       onEnterBeyond={onEnterBeyond}
       onToggleLamp={onToggleLamp}
+      onOpenCaseStudy={onOpenCaseStudy}
     />
   );
 }

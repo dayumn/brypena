@@ -30,18 +30,19 @@ describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
     expect(links[4]).toHaveAttribute("href", "/work/agap-ckd");
   });
 
-  it("expands Craft Index rows on click without hiding Tuklas or QE 360", () => {
+  it("expands Craft Index rows on click without hiding other builds or listing QE 360 internship", () => {
     render(<CraftIndex />);
-    const qeBtn = screen.getByRole("button", { name: /QE 360/i });
-    expect(qeBtn).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(qeBtn);
-    expect(qeBtn).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText(/uncovering 5\+ critical bugs/i)).toBeInTheDocument();
-    expect(screen.getByText("Tuklas")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /QE 360/i })).not.toBeInTheDocument();
+    const tuklasBtn = screen.getByRole("button", { name: /Tuklas/i });
+    expect(tuklasBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(tuklasBtn);
+    expect(tuklasBtn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(/buddy similarity-search algorithm/i)).toBeInTheDocument();
+    expect(screen.getByText("Anico")).toBeInTheDocument();
 
-    fireEvent.click(qeBtn);
-    expect(qeBtn).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(/uncovering 5\+ critical bugs/i)).not.toBeInTheDocument();
+    fireEvent.click(tuklasBtn);
+    expect(tuklasBtn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/buddy similarity-search algorithm/i)).not.toBeInTheDocument();
   });
 
   it("renders interactive JustifUI citation contrast miniature and Back to Studio link inside CaseStudySpine", () => {

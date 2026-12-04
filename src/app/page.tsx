@@ -11,12 +11,14 @@ import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import { OrbitalWorkShowcase } from "@/components/work/OrbitalWorkShowcase";
+import { CaseStudyReaderOverlay } from "@/components/work/CaseStudyReaderOverlay";
 import { CraftIndex } from "@/components/work/CraftIndex";
 import { WallStage } from "@/components/wall/WallStage";
 import { DeskStage } from "@/components/desk/DeskStage";
 import { MonitorFinale } from "@/components/studio/MonitorFinale";
 import { StudioObjectModal, type StudioInspectTarget } from "@/components/studio3d/StudioObjectModal";
 import { publicResume } from "@/data/resume";
+import type { FlagshipProject } from "@/data/types";
 import type { StudioViewId } from "@/lib/studio-camera";
 
 const StudioCanvas = dynamic(
@@ -65,14 +67,19 @@ export default function HomePage() {
   const [enteringScreen, setEnteringScreen] = useState(false);
   const [insideDevice, setInsideDevice] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(false);
+  const [inExitStage, setInExitStage] = useState(false);
+  const [showExitRoomNav, setShowExitRoomNav] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
+  const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
   const [copied, setCopied] = useState(false);
 
   const zoomRunwayRef = useRef<HTMLDivElement>(null);
   const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
   const insideContainerRef = useRef<HTMLDivElement>(null);
   const retroBridgeRef = useRef<HTMLDivElement>(null);
+  const exitRunwayRef = useRef<HTMLDivElement>(null);
+  const exitVeilRef = useRef<HTMLDivElement>(null);
   const zoomProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -107,13 +114,71 @@ export default function HomePage() {
       }
       setInsideDevice(true);
       setCanvasPaused(true);
+      setInExitStage(false);
+      setShowExitRoomNav(false);
       return;
     }
 
     const runway = zoomRunwayRef.current;
     const insideEl = insideContainerRef.current;
     const bridgeEl = retroBridgeRef.current;
+    const exitRunway = exitRunwayRef.current;
+    const exitVeil = exitVeilRef.current;
     if (!runway || !insideEl) return;
+
+    const exitRect = exitRunway?.getBoundingClientRect();
+    const exitTotal = exitRect ? Math.max(1, exitRect.height) : 1;
+    const exitRaw = exitRect ? clamp01((window.innerHeight - exitRect.top) / exitTotal) : 0;
+    const inExit = exitRaw > 0.02;
+
+    if (inExit) {
+      if (bridgeEl) {
+        bridgeEl.style.opacity = "0";
+        bridgeEl.style.visibility = "hidden";
+      }
+
+      // Phase A: sticky dark overlay rises over footer -> holds -> fades out into 3D room
+      const veilOpacity =
+        exitRaw < 0.26
+          ? clamp01((exitRaw - 0.04) / 0.22)
+          : exitRaw <= 0.4
+            ? 1
+            : 1 - clamp01((exitRaw - 0.4) / 0.18);
+
+      if (exitVeil) {
+        exitVeil.style.opacity = veilOpacity.toFixed(3);
+        exitVeil.style.visibility = veilOpacity > 0.01 ? "visible" : "hidden";
+      }
+
+      // Phase B: once dark veil fully covers screen (>= 0.26), swap cleanly to 3D Studio & zoom back out
+      const exitSwapped = exitRaw >= 0.26;
+      if (exitSwapped) {
+        insideEl.style.opacity = "0";
+        insideEl.style.visibility = "hidden";
+        insideEl.style.pointerEvents = "none";
+      } else {
+        insideEl.style.opacity = "1";
+        insideEl.style.visibility = "visible";
+        insideEl.style.pointerEvents = "auto";
+      }
+
+      const zoomOutT = clamp01((exitRaw - 0.36) / 0.56);
+      zoomProgressRef.current = 1 - zoomOutT;
+
+      setInsideDevice((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
+      setCanvasPaused((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
+      setInExitStage((prev) => (prev === exitSwapped ? prev : exitSwapped));
+      const roomReady = exitRaw >= 0.82;
+      setShowExitRoomNav((prev) => (prev === roomReady ? prev : roomReady));
+      return;
+    }
+
+    if (exitVeil) {
+      exitVeil.style.opacity = "0";
+      exitVeil.style.visibility = "hidden";
+    }
+    setInExitStage((prev) => (prev ? false : prev));
+    setShowExitRoomNav((prev) => (prev ? false : prev));
 
     const rect = runway.getBoundingClientRect();
     // Keep y = 0 zoomed out at full 3D Studio Desk, then smoothly zoom into the monitor
@@ -368,12 +433,12 @@ export default function HomePage() {
       {use3D && (
         <StudioCanvas
           mode="flow"
-          activeView="studio"
+          activeView={inExitStage ? "story" : "studio"}
           zoomProgressRef={zoomProgressRef}
           enteringScreen={false}
           startFromScreen={false}
           paused={canvasPaused}
-          onEnterScreen={() => scrollToSection("about-stage")}
+          onEnterScreen={() => scrollToSection(inExitStage ? "work-showcase" : "about-stage")}
           onSelectView={(view) => enterBeyond(view)}
           onInspectObject={setInspectTarget}
           fallback={null}
@@ -397,6 +462,7 @@ export default function HomePage() {
         onScrollToSection={scrollToSection}
         onEnterBeyond={() => enterBeyond("studio")}
         onToggleLamp={handleToggleLamp}
+        onOpenCaseStudy={setOpenCaseStudySlug}
       />
 
       {/* Transparent 3D Entry Runway (Desktop 3D Zoomed-Out Opening -> Scrubs Smoothly Into Monitor) */}
@@ -466,7 +532,10 @@ export default function HomePage() {
 
         {/* 2. True Continuous Scroll-Driven Orbital Work Showcase (Stack & Methods Parallel Beside Logo) */}
         <section id="work-showcase" aria-label="Selected Flagship Work">
-          <OrbitalWorkShowcase onScrollToY={scrollToY} />
+          <OrbitalWorkShowcase
+            onScrollToY={scrollToY}
+            onOpenCaseStudy={setOpenCaseStudySlug}
+          />
         </section>
 
         {/* 3. Craft & Engineering Index */}
@@ -529,7 +598,60 @@ export default function HomePage() {
         </footer>
       </div>
 
+      {/* Sticky Dark Overlay Transition + Bottom Zoom-Out Runway back to 3D Studio */}
+      {use3D && (
+        <>
+          <div
+            ref={exitVeilRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-[25] flex items-center justify-center bg-[#0E0D0C] px-6 text-center"
+            style={{
+              opacity: 0,
+              visibility: "hidden",
+              backgroundImage:
+                "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
+            }}
+          >
+            <div className="space-y-4">
+              <span className="mx-auto block h-2 w-2 rounded-full bg-[#D98852]" />
+              <p
+                className="font-mono-archival text-xs uppercase tracking-[0.2em] text-[#F2ECE2] sm:text-sm"
+                style={{ textShadow: "0 0 18px rgba(242, 236, 226, 0.16)" }}
+              >
+                LET&apos;S BUILD A STORY, TOGETHER
+              </p>
+            </div>
+          </div>
+
+          <div
+            ref={exitRunwayRef}
+            aria-hidden="true"
+            className="pointer-events-none relative z-10 h-[210vh] w-full"
+          />
+
+          {showExitRoomNav && (
+            <RoomNav
+              activeView="story"
+              onSelectView={(view) => {
+                if (view === "work") {
+                  scrollToSection("work-showcase");
+                } else if (view !== "story") {
+                  enterBeyond(view);
+                }
+              }}
+              theme={theme}
+              onToggleLamp={handleToggleLamp}
+            />
+          )}
+        </>
+      )}
+
       <StudioObjectModal target={inspectTarget} onClose={() => setInspectTarget(null)} />
+      <CaseStudyReaderOverlay
+        slug={openCaseStudySlug}
+        onSelectSlug={setOpenCaseStudySlug}
+        onClose={() => setOpenCaseStudySlug(null)}
+      />
     </main>
   );
 }

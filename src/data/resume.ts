@@ -44,7 +44,7 @@ export const publicResume: ResumeData = {
       ],
     },
     {
-      title: "Software Developer (Flutter Consultant)",
+      title: "Software Developer Intern (Flutter)",
       org: "QE 360",
       period: "October 2025 – November 2025",
       highlights: [
