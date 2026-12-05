@@ -1,17 +1,9 @@
 import type { NextConfig } from "next";
 
-const csp = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  "media-src 'self' blob:",
-  "frame-src 'self' https://online.pubhtml5.com",
-  "connect-src 'self' https:",
-].join("; ");
-
 const nextConfig: NextConfig = {
+  // Fully static portfolio: `next build` emits `out/`, which Cloudflare Pages
+  // serves directly. Security headers live in `public/_headers`.
+  output: "export",
   transpilePackages: ["three", "@react-three/drei"],
   turbopack: {
     rules: {
@@ -22,18 +14,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    formats: ["image/avif", "image/webp"],
-  },
-  async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          { key: "Content-Security-Policy", value: csp },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        ],
-      },
-    ];
+    // The static export has no Next.js image server; assets are pre-optimized.
+    unoptimized: true,
   },
 };
 

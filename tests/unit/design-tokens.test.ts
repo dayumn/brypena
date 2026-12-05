@@ -39,9 +39,15 @@ describe("Design system tokens, fonts, and security headers", () => {
     expect(disallowedFonts.some((f) => combined.includes(f))).toBe(false);
   });
 
-  it("allows online.pubhtml5.com in Content-Security-Policy frame-src", () => {
+  it("serves the Content-Security-Policy from the Cloudflare headers file", () => {
+    const headers = fs.readFileSync(path.join(root, "public/_headers"), "utf8");
+    expect(headers).toContain("https://online.pubhtml5.com");
+    expect(headers).toContain("frame-src");
+  });
+
+  it("exports statically for Cloudflare Pages", () => {
     const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
-    expect(nextConfig).toContain("https://online.pubhtml5.com");
-    expect(nextConfig).toContain("frame-src");
+    expect(nextConfig).toContain('output: "export"');
+    expect(nextConfig).toContain("unoptimized: true");
   });
 });

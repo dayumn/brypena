@@ -10,7 +10,7 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   webServer: {
-    command: `npm run start -- --port ${port}`,
+    command: `node scripts/serve-static.mjs out ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.PLAYWRIGHT_PORT && !process.env.CI,
     timeout: 120000,
