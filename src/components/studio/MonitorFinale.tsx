@@ -49,7 +49,7 @@ export function MonitorFinale({ onBackToTop }: { onBackToTop: () => void }) {
             onClick={copyEmail}
             className="rounded-full bg-[#9E5225] px-4 py-2 text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
           >
-            {copied ? "Copied jlpena1@up.edu.ph" : "Copy Email"}
+            {copied ? `Copied ${publicResume.email}` : "Copy Email"}
           </button>
           <a
             href={publicResume.pdfPath}

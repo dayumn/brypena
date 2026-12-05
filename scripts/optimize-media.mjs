@@ -37,7 +37,6 @@ const jobs = [
   [`${legacyMedia}/activity-head-children-1.jpeg`, "activity-head-children-1.webp", 1400],
   [`${legacyMedia}/activity-head-children-2.jpeg`, "activity-head-children-2.webp", 1400],
   [`${legacyMedia}/activity-head-event-1.jpeg`, "activity-head-event-1.webp", 1400],
-  [`/Users/bry/Developer/Personal/Portfolio/Pena_Handwritten.jpeg`, "signature-pena.webp", 1000],
 ];
 
 for (const [src, destName, maxWidth] of jobs) {

@@ -6,7 +6,6 @@ import {
   FramelessBooksAndCassette,
   FramelessResumePdf,
   FramelessUpIdCard,
-  StackedPoetryPapers,
 } from "./FramelessArtifacts";
 
 export type StudioInspectTarget =
@@ -41,7 +40,7 @@ export function StudioObjectModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [target, onClose]);
 
-  if (!target || target.kind === "cluster") return null;
+  if (!target || target.kind === "cluster" || target.kind === "poetry") return null;
 
   return (
     <div
@@ -75,21 +74,6 @@ export function StudioObjectModal({
         {target.kind === "up-id" && <FramelessUpIdCard />}
 
         {target.kind === "resume" && <FramelessResumePdf />}
-
-        {target.kind === "poetry" && (
-          <>
-            <StackedPoetryPapers />
-            <div className="max-w-sm text-center lg:text-left">
-              <p className="font-mono-archival text-[10px] uppercase tracking-[0.18em] text-[#E59C68]">
-                NOTEBOOK FOLIOS · 01–05
-              </p>
-              <p className="mt-3 text-base font-light leading-relaxed text-[#F2ECE2]">
-                Whenever the noise in my head gets too loud, I close my laptop and just grab my pen
-                as if it were the only weapon I had for the battles nobody else sees.
-              </p>
-            </div>
-          </>
-        )}
 
         {target.kind === "books" && target.bookId && (
           <FramelessBookViewer bookId={target.bookId} />

@@ -1,0 +1,52 @@
+"use client";
+
+import { useMemo } from "react";
+import { Sparkles } from "@react-three/drei";
+import * as THREE from "three";
+import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
+import { WINDOW_SUN_DIRECTION, WINDOW_SUN_ORIGIN } from "./StudioLighting";
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+export function StudioDustMotes3D({ theme }: { theme: StudioTheme }) {
+  const isDark = theme === "darkroom";
+
+  const { beamPosition, beamRotation } = useMemo(() => {
+    const start = new THREE.Vector3(...WINDOW_SUN_ORIGIN);
+    const center = start.clone().addScaledVector(WINDOW_SUN_DIRECTION, 0.72);
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(UP, WINDOW_SUN_DIRECTION);
+    return {
+      beamPosition: center.toArray() as [number, number, number],
+      beamRotation: new THREE.Euler().setFromQuaternion(quaternion),
+    };
+  }, []);
+
+  return (
+    <group>
+      {/* Motes riding the window beam */}
+      <group position={beamPosition} rotation={beamRotation}>
+        <Sparkles
+          count={130}
+          scale={[0.55, 1.3, 0.42]}
+          size={isDark ? 0.14 : 0.18}
+          speed={isDark ? 0.08 : 0.18}
+          opacity={isDark ? 0.16 : 0.5}
+          color="#FFE9C9"
+          noise={0.35}
+        />
+      </group>
+
+      {/* A looser drift over the desktop so the air never feels dead */}
+      <Sparkles
+        position={[0, 0.24, 0.12]}
+        count={80}
+        scale={[1.5, 0.85, 0.75]}
+        size={isDark ? 0.11 : 0.14}
+        speed={isDark ? 0.05 : 0.11}
+        opacity={isDark ? 0.1 : 0.3}
+        color="#FFE3C0"
+        noise={0.25}
+      />
+    </group>
+  );
+}

@@ -155,7 +155,6 @@ export function ConcretePoemSheet() {
           </p>
         ))}
       </div>
-      <p className="font-mono-archival mt-5 text-[10px] text-[#5E5A54]">{poem.note}</p>
     </div>
   );
 }

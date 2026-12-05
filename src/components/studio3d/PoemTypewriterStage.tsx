@@ -58,37 +58,28 @@ export function PoemPaperContent({
 
   return (
     <div className="flex h-full flex-col justify-between overflow-hidden">
-      <div>
-        <div className="mb-3 flex items-center justify-between border-b border-[#171614]/10 pb-2.5">
-          <p className="font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[#5E5A54]">
-            {poem.folio}
-          </p>
-          <span className="font-mono-archival text-[10px] text-[#5E5A54]">
-            0{index + 1} / 0{total}
-          </span>
-        </div>
-
-        <div className="font-handwritten text-[#24211E]" style={typography}>
-          {poem.lines.map((line, i) => {
-            const indent =
-              isConcrete && line.indentCh ? `${Math.min(line.indentCh * 0.34, 6.2)}rem` : undefined;
-            return (
-              <p
-                key={i}
-                style={{
-                  paddingLeft: indent,
-                  fontStyle: line.italic ? "italic" : undefined,
-                  marginBottom: i === 0 && line.text === "love." ? "0.45rem" : undefined,
-                }}
-              >
-                {line.text}
-              </p>
-            );
-          })}
-        </div>
+      <div className="font-handwritten text-[#24211E]" style={typography}>
+        {poem.lines.map((line, i) => {
+          const indent =
+            isConcrete && line.indentCh ? `${Math.min(line.indentCh * 0.34, 6.2)}rem` : undefined;
+          return (
+            <p
+              key={i}
+              style={{
+                paddingLeft: indent,
+                fontStyle: line.italic ? "italic" : undefined,
+                marginBottom: i === 0 && line.text === "love." ? "0.45rem" : undefined,
+              }}
+            >
+              {line.text}
+            </p>
+          );
+        })}
       </div>
 
-      <p className="font-mono-archival pt-3 text-[10px] text-[#5E5A54]/85">{poem.note}</p>
+      <span className="self-end pt-2 font-mono-archival text-[10px] text-[#5E5A54]/50">
+        0{index + 1} / 0{total}
+      </span>
     </div>
   );
 }
@@ -137,7 +128,7 @@ export function PoemStackStage({ poemIndex }: { poemIndex: number }) {
           <div
             key={poem.id}
             data-poem-sheet={stackPos === 0 ? "top" : "under"}
-            className="material-poetry absolute left-1/2 top-1/2 h-[min(540px,76dvh)] w-[min(500px,86vw)] overflow-hidden px-8 py-6"
+            className="material-poetry absolute left-1/2 top-1/2 h-[min(540px,76dvh)] w-[min(500px,86vw)] overflow-hidden px-9 py-8"
             style={{
               transform: `translate(-50%, -50%) translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.r}deg)`,
               zIndex: 10 - stackPos,

@@ -8,6 +8,8 @@ import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
 import type { StudioStoryBeatId, StudioViewId } from "@/lib/studio-camera";
 import { StudioLighting } from "./StudioLighting";
+import { WindowLightShafts3D } from "./WindowLightShafts3D";
+import { StudioDustMotes3D } from "./StudioDustMotes3D";
 import { StudioRoomGeometry } from "./StudioRoomGeometry";
 import { StudioMonitor3D } from "./StudioMonitor3D";
 import { DeskPeripherals3D } from "./DeskPeripherals3D";
@@ -122,6 +124,7 @@ export function StudioCanvas({
             startFromScreen={startFromScreen}
           />
           <StudioLighting theme={theme} />
+          <WindowLightShafts3D theme={theme} />
           <StudioRoomGeometry theme={theme} />
           <StudioWallProps3D
             theme={theme}
@@ -131,7 +134,6 @@ export function StudioCanvas({
           <DeskPeripherals3D theme={theme} />
           <DeskLeftProps3D theme={theme} onInspect={onInspectObject ?? (() => {})} />
           <DeskRightProps3D
-            theme={theme}
             isAudioPlaying={isPlaying}
             activeStoryBeat={activeStoryBeat}
             onInspect={onInspectObject ?? (() => {})}
@@ -146,6 +148,7 @@ export function StudioCanvas({
             onSelectView={onSelectView}
           />
           <HangingLamp3D theme={theme} onToggleTheme={toggleTheme} />
+          <StudioDustMotes3D theme={theme} />
         </Canvas>
       </div>
     </CanvasErrorBoundary>

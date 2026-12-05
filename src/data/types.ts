@@ -102,7 +102,6 @@ export interface ConcretePoem {
   title: string;
   layout: "stanza" | "concrete-drift";
   lines: { text: string; indentCh?: number; italic?: boolean }[];
-  note: string;
 }
 
 export interface DeskBook {

@@ -25,9 +25,25 @@ const playwrite = Playwrite_DE_Grund({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://brypena.com"),
   title: "Bryant Peña — Engineer, Designer & AI",
   description:
     "Portfolio studio of Justin Dayne Bryant Lunar Peña. Software engineering, product design, empirical HCI, and AI systems.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "https://brypena.com",
+    siteName: "Bryant Peña",
+    title: "Bryant Peña — Engineer, Designer & AI",
+    description:
+      "Portfolio studio of Justin Dayne Bryant Lunar Peña. Software engineering, product design, empirical HCI, and AI systems.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Bryant Peña — Engineer, Designer & AI",
+    description:
+      "Portfolio studio of Justin Dayne Bryant Lunar Peña. Software engineering, product design, empirical HCI, and AI systems.",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

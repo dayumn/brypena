@@ -25,8 +25,8 @@ export const deskBooks: DeskBook[] = [
   },
   {
     id: "anth-150-anthology",
-    title: "Food & Memory Anthology",
-    subtitle: "8 Illustrated Spreads · PDF",
+    title: "Anthology of Food",
+    subtitle: "8 Illustrated Spreads",
     year: "PDF",
     note: "An illustrated collection of kitchen tables, recipes, and essays.",
     status: "viewable-pdf",
@@ -35,10 +35,10 @@ export const deskBooks: DeskBook[] = [
   },
   {
     id: "sas-1-raws",
-    title: "Collected Field Reflections",
+    title: "Rites of Passage",
     subtitle: "8-Page Manuscript · PDF",
     year: "PDF",
-    note: "Personal essays on attention, craft, and growing up in Laguna and Batangas.",
+    note: "Personal essays on attention, craft, and growing up.",
     status: "viewable-pdf",
     pdfPath: "/pdfs/collected-field-reflections.pdf",
     spineColor: "#484440",

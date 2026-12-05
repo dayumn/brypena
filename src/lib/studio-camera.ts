@@ -137,6 +137,11 @@ export const STORY_TIMELINE = {
   poemCount: 5,
 } as const;
 
+/** Landing point for a desk-poem click: the middle of the first poem's slice. */
+export const POETRY_STORY_EP =
+  STORY_TIMELINE.poetry[0] +
+  (STORY_TIMELINE.poetry[1] - STORY_TIMELINE.poetry[0]) / STORY_TIMELINE.poemCount / 2;
+
 function envelopeStrength(p: number, start: number, end: number, fade = 0.025): number {
   if (p <= start || p >= end) return 0;
   if (p < start + fade) return smoothstep01((p - start) / fade);

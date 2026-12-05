@@ -7,6 +7,8 @@ import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 
+const BASE_CORD_LENGTH = 0.4;
+
 /**
  * Clean braided pull-string + machined brass pull-bead dropping from
  * offscreen overhead (no distracting visible shade or spotlight cone).
@@ -98,13 +100,12 @@ export function HangingLamp3D({
       }
     }
 
-    const baseCordLen = 0.52;
-    const cordLen = baseCordLen + d.pullOffset;
+    const cordLen = BASE_CORD_LENGTH + d.pullOffset;
     if (beadGroupRef.current) {
       beadGroupRef.current.position.y = -cordLen;
     }
     if (cordMeshRef.current) {
-      cordMeshRef.current.scale.y = cordLen / baseCordLen;
+      cordMeshRef.current.scale.y = cordLen / BASE_CORD_LENGTH;
       cordMeshRef.current.position.y = -cordLen / 2;
     }
     if (cordPivotRef.current) {
@@ -114,11 +115,11 @@ export function HangingLamp3D({
   });
 
   return (
-    <group position={[-0.56, 1.04, 0.16]}>
+    <group position={[-0.52, 1.06, 0.16]}>
       <group ref={cordPivotRef}>
         {/* Braided Brass Pull String Dropping From Overhead */}
-        <mesh ref={cordMeshRef} position={[0, -0.26, 0]} castShadow>
-          <cylinderGeometry args={[0.0018, 0.0018, 0.52, 8]} />
+        <mesh ref={cordMeshRef} position={[0, -BASE_CORD_LENGTH / 2, 0]} castShadow>
+          <cylinderGeometry args={[0.0022, 0.0022, BASE_CORD_LENGTH, 8]} />
           <meshStandardMaterial
             color={isDark ? "#D29B56" : "#8E693A"}
             roughness={0.34}
@@ -128,10 +129,10 @@ export function HangingLamp3D({
           />
         </mesh>
 
-        {/* Interactive Machined Brass Pull-Bead (sits cleanly at y = 0.44m in world space) */}
+        {/* Interactive Machined Brass Pull-Bead (rests above the window sightline) */}
         <group
           ref={beadGroupRef}
-          position={[0, -0.52, 0]}
+          position={[0, -BASE_CORD_LENGTH, 0]}
           onPointerOver={(e) => {
             e.stopPropagation();
             setHovered(true);
@@ -156,12 +157,12 @@ export function HangingLamp3D({
           </mesh>
           {/* Subtle top brass ferrule */}
           <mesh position={[0, 0.015, 0]}>
-            <cylinderGeometry args={[0.0032, 0.0045, 0.008, 16]} />
+            <cylinderGeometry args={[0.0036, 0.005, 0.008, 16]} />
             <meshStandardMaterial color="#C89B5B" roughness={0.24} metalness={0.88} />
           </mesh>
           {/* Turned brass drop weight */}
           <mesh castShadow scale={hovered ? 1.16 : 1.0}>
-            <cylinderGeometry args={[0.0075, 0.01, 0.026, 22]} />
+            <cylinderGeometry args={[0.009, 0.012, 0.028, 22]} />
             <meshStandardMaterial
               color="#D9A35B"
               roughness={0.22}

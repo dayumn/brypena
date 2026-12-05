@@ -22,7 +22,6 @@ export const deskPoems: ConcretePoem[] = [
       { text: "the paradise i ve been searching for," },
       { text: "has been in front of me all along.", italic: true },
     ],
-    note: "Notebook folio · stillness vs. presence",
   },
   {
     id: "love-dawn",
@@ -51,7 +50,6 @@ export const deskPoems: ConcretePoem[] = [
       { text: "a dawn that never fails to return," },
       { text: "a morning I no longer fear to begin." },
     ],
-    note: "Notebook folio · dawn & warmth",
   },
   {
     id: "sidewalk-flower",
@@ -74,7 +72,6 @@ export const deskPoems: ConcretePoem[] = [
       { text: "but i do," },
       { text: "and this flower is the most beautiful thing i have ever seen." },
     ],
-    note: "Notebook folio · noticing closely",
   },
   {
     id: "tropophobia",
@@ -97,7 +94,6 @@ export const deskPoems: ConcretePoem[] = [
       { text: "that it is the only thing my heart has ever known." },
       { text: "- tropophobia", italic: true },
     ],
-    note: "Notebook folio · rain & turbulence",
   },
   {
     id: "sunflowers",
@@ -114,6 +110,5 @@ export const deskPoems: ConcretePoem[] = [
       { text: "and you will see sunflowers bloom" },
       { text: "from the love he kept alive" },
     ],
-    note: "Notebook folio · sunflowers & dawn",
   },
 ];

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flagshipProjects } from "@/data/projects";
 import type { FlagshipProject } from "@/data/types";
 import { publicResume } from "@/data/resume";
+import { useOptionalStudioAudio } from "./AudioProvider";
 
 type CommandGroup = "Navigate" | "Work" | "Actions";
 
@@ -33,10 +34,16 @@ function CommandPaletteDialog({
   onOpenCaseStudy?: (slug: FlagshipProject["slug"]) => void;
 }) {
   const router = useRouter();
+  const { muted, toggleMute, playFoley } = useOptionalStudioAudio();
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const dismiss = useCallback(() => {
+    playFoley("close");
+    onClose();
+  }, [onClose, playFoley]);
 
   const items = useMemo<PaletteItem[]>(() => {
     const pages: PaletteItem[] = [
@@ -46,6 +53,7 @@ function CommandPaletteDialog({
         label: "About",
         keywords: "about bio background los banos uplb",
         run: () => {
+          playFoley("tick");
           onClose();
           onScrollToSection("about-stage");
         },
@@ -56,6 +64,7 @@ function CommandPaletteDialog({
         label: "Selected Work",
         keywords: "work projects flagship case studies orbital",
         run: () => {
+          playFoley("tick");
           onClose();
           onScrollToSection("work-showcase");
         },
@@ -66,6 +75,7 @@ function CommandPaletteDialog({
         label: "Contact",
         keywords: "contact email copy story",
         run: () => {
+          playFoley("tick");
           onClose();
           onScrollToSection("contact-stage");
         },
@@ -76,6 +86,7 @@ function CommandPaletteDialog({
         label: "More Builds",
         keywords: "craft engineering experiments archive index",
         run: () => {
+          playFoley("tick");
           onClose();
           onScrollToSection("craft-lab");
         },
@@ -87,6 +98,7 @@ function CommandPaletteDialog({
         meta: "/resume",
         keywords: "resume cv experience education skills honors",
         run: () => {
+          playFoley("tick");
           onClose();
           router.push("/resume");
         },
@@ -97,6 +109,7 @@ function CommandPaletteDialog({
         label: "Life Beyond the Screen",
         keywords: "beyond 3d studio desk wall monitor",
         run: () => {
+          playFoley("switch");
           onClose();
           onEnterBeyond();
         },
@@ -110,6 +123,7 @@ function CommandPaletteDialog({
       meta: "Reader",
       keywords: `${project.title} ${project.tagline} ${project.status} ${project.methodsOrStack.join(" ")}`,
       run: () => {
+        playFoley("open");
         onClose();
         if (onOpenCaseStudy) onOpenCaseStudy(project.slug);
         else router.push(`/work/${project.slug}`);
@@ -129,12 +143,24 @@ function CommandPaletteDialog({
         },
       },
       {
+        id: "action-sound",
+        group: "Actions",
+        label: muted ? "Turn Sound Effects On" : "Turn Sound Effects Off",
+        meta: muted ? "Off" : "On",
+        keywords: "sound audio sfx foley mute unmute quiet volume",
+        run: () => {
+          toggleMute();
+          onClose();
+        },
+      },
+      {
         id: "action-email",
         group: "Actions",
         label: `Copy Email (${publicResume.email})`,
         meta: "Copy",
         keywords: `email contact copy ${publicResume.email}`,
         run: () => {
+          playFoley("copy");
           navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
           onClose();
         },
@@ -146,6 +172,7 @@ function CommandPaletteDialog({
         meta: "PDF",
         keywords: "download resume pdf cv file",
         run: () => {
+          playFoley("paper");
           const anchor = document.createElement("a");
           anchor.href = publicResume.pdfPath;
           anchor.download = "bryant-pena-resume.pdf";
@@ -158,7 +185,17 @@ function CommandPaletteDialog({
     ];
 
     return [...pages, ...caseStudies, ...actions];
-  }, [onClose, onEnterBeyond, onOpenCaseStudy, onScrollToSection, onToggleLamp, router]);
+  }, [
+    muted,
+    onClose,
+    onEnterBeyond,
+    onOpenCaseStudy,
+    onScrollToSection,
+    onToggleLamp,
+    playFoley,
+    router,
+    toggleMute,
+  ]);
 
   const filteredItems = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -187,13 +224,14 @@ function CommandPaletteDialog({
 
   useEffect(() => {
     inputRef.current?.focus();
-  }, []);
+    playFoley("open");
+  }, [playFoley]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        dismiss();
         return;
       }
 
@@ -215,7 +253,7 @@ function CommandPaletteDialog({
         filteredItems[safeActiveIndex]?.run();
       }
     },
-    [filteredItems, onClose, safeActiveIndex]
+    [dismiss, filteredItems, safeActiveIndex]
   );
 
   return (
@@ -223,7 +261,7 @@ function CommandPaletteDialog({
       data-lenis-prevent
       onWheel={(e) => e.stopPropagation()}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) dismiss();
       }}
       onKeyDown={handleKeyDown}
       className="fixed inset-0 z-[80] flex items-start justify-center bg-[#0E0D0C]/24 px-4 pt-[14vh] backdrop-blur-[2px]"
@@ -265,7 +303,7 @@ function CommandPaletteDialog({
           />
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono-archival text-[10px] uppercase text-[var(--ink-muted)] transition hover:text-[var(--ink-primary)]"
           >
             esc

@@ -335,13 +335,15 @@ export function StudioWindow3D({ theme }: { theme: StudioTheme }) {
         <meshStandardMaterial color={frameColor} roughness={0.58} />
       </mesh>
 
-      {/* Slender Center Mullion + Lower Horizontal Muntin */}
-      <mesh position={[0, 0, 0.017]} castShadow>
-        <boxGeometry args={[0.012, winH - 0.018, 0.018]} />
+      {/* Slender Center Mullion + Lower Horizontal Muntin.
+          Sized so the grid casts a legible shadow across the desktop instead
+          of vanishing into the shadow-map blur. */}
+      <mesh position={[0, 0, 0.019]} castShadow>
+        <boxGeometry args={[0.028, winH - 0.018, 0.03]} />
         <meshStandardMaterial color={frameColor} roughness={0.6} />
       </mesh>
-      <mesh position={[0, -0.055, 0.017]} castShadow>
-        <boxGeometry args={[winW - 0.018, 0.011, 0.018]} />
+      <mesh position={[0, -0.055, 0.019]} castShadow>
+        <boxGeometry args={[winW - 0.018, 0.026, 0.03]} />
         <meshStandardMaterial color={frameColor} roughness={0.6} />
       </mesh>
 

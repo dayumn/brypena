@@ -484,15 +484,6 @@ export function AboutStage({
                       <h1 className="text-base font-semibold tracking-[-0.02em] text-[#F2ECE2]">
                         Bryant Peña
                       </h1>
-                      <Image
-                        src="/images/signature-pena.webp"
-                        alt="Handwritten signature of Bryant Peña"
-                        width={1000}
-                        height={364}
-                        unoptimized
-                        loading="eager"
-                        className="h-7 w-auto shrink-0 invert opacity-90"
-                      />
                     </div>
                   </div>
 

@@ -54,9 +54,9 @@ describe("MonitorFinale", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Copy Email" }));
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith("jlpena1@up.edu.ph");
+      expect(writeText).toHaveBeenCalledWith("hello@brypena.com");
       expect(
-        screen.getByRole("button", { name: "Copied jlpena1@up.edu.ph" })
+        screen.getByRole("button", { name: "Copied hello@brypena.com" })
       ).toBeInTheDocument();
     });
 

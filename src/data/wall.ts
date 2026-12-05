@@ -9,7 +9,7 @@ export const communityClusters: WallCluster[] = [
     scaleMetric: "First UX organization in the UP System · 34 members · 35 inaugural applicants",
     humanLesson: "Built a 4-week, 3-phase human-centered onboarding pipeline so young designers have a room where critique feels safe enough to grow.",
     storyLine:
-      "There wasn't a UX org in UP yet, so a few of us started one from scratch — squeezing into a cafe for our first orientation and talking design under the campus pillars past midnight.",
+      "I co-founded the UP System’s first UX org on a simple belief: better experiences belong to everyone—bringing empathy, diversity, openness, and innovation to life for our first 35 aspiring designers.",
     photos: [
       {
         src: "/images/uxlb-immerse-bry.jpg",
@@ -41,7 +41,7 @@ export const communityClusters: WallCluster[] = [
     scaleMetric: "65+ trainees · 50+ mentees · 100+ residents · 500+ alumni · 300+ HackFest delegates",
     humanLesson: "Matching engineers to departments by socio-emotional fit—not just technical scores—keeps communities alive years after graduation.",
     storyLine:
-      "Running HR at YSES changed how I see tech orgs. Past the hackathons and codebases, simply checking in on how people are actually doing is what keeps a room alive.",
+      "Leading HR and directing a nationwide hackathon and career fair grounded me in leadership, professionalism, and excellence—guiding ~70 aspiring engineers while weaving together a 500+ strong community.",
     photos: [
       { src: "/images/hr-event-1.webp", alt: "YSES HR onboarding and mentorship", exifStamp: "YSES · HR HEAD" },
       { src: "/images/hackfest-event-1.webp", alt: "YSES nationwide HackFest participants", exifStamp: "300+ DELEGATES" },
@@ -56,7 +56,7 @@ export const communityClusters: WallCluster[] = [
     scaleMetric: "30-member team · 10,000+ children (ages 7–9) · ~90% sorting improvement",
     humanLesson: "Handed over story-driven curricula to the Modern Kubo Library and barangay partners so the kids kept teaching their parents long after we left.",
     storyLine:
-      "Three months, thirty teammates, and ten thousand kids across Los Baños. Watching a seven-year-old excitedly teach their own parents what we built reminded me who this work is really for.",
+      "Giving back to the community is closest to my heart, pouring into literacy and healthcare as personal vocations—nothing pays more than putting smiles on their faces.",
     photos: [
       { src: "/images/activity-head-children-1.webp", alt: "Children participating in Los Baños interactive waste-sorting activity", exifStamp: "LOS BAÑOS · 10K+" },
       { src: "/images/activity-head-children-2.webp", alt: "Hands-on educational workshop with elementary students", exifStamp: "30-MEMBER TEAM" },

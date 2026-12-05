@@ -49,7 +49,7 @@ export function StackedPoetryPapers() {
               aria-label={isTop ? undefined : `Bring ${poem.folio} to top`}
               onClick={isTop ? sendTopToBack : () => bringToTop(idx)}
               data-testid={isTop ? "concrete-poem-sheet" : undefined}
-              className="material-poetry pointer-events-auto absolute inset-0 cursor-pointer overflow-hidden px-8 py-6"
+              className="material-poetry pointer-events-auto absolute inset-0 cursor-pointer overflow-hidden px-9 py-8"
               style={{
                 transform: isTop
                   ? "rotate(-0.6deg)"

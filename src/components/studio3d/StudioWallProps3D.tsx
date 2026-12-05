@@ -6,41 +6,139 @@ import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
+import { corkboardStickyNotes, type CorkboardStickyNote } from "@/data/corkboard";
 import { communityClusters } from "@/data/wall";
 import type { StudioStoryBeatId } from "@/lib/studio-camera";
 import { createCorkPBR, disposeTextureSet } from "@/lib/studio-textures";
 import type { StudioInspectTarget } from "./StudioObjectModal";
 import { StudioWindow3D } from "./StudioWindow3D";
 
-function paintStickyTexture(
-  bg: string,
-  textColor: string,
-  lines: string[]
-): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 256, 256);
+interface StickyTextureHandle {
+  texture: THREE.CanvasTexture;
+  repaint: () => void;
+}
 
-    // Subtle paper fiber highlight at top crease
-    ctx.fillStyle = "rgba(0,0,0,0.04)";
-    ctx.fillRect(0, 0, 256, 18);
+const STICKY_FONT = '"Playwrite DE Grund", "Plus Jakarta Sans", cursive, sans-serif';
 
-    ctx.fillStyle = textColor;
-    ctx.font = '500 22px "Playwrite DE Grund", "Plus Jakarta Sans", cursive, sans-serif';
-    ctx.textBaseline = "top";
-    lines.forEach((line, i) => {
-      ctx.fillText(line, 22, 46 + i * 38);
-    });
+function wrapStickyLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (current && ctx.measureText(next).width > maxWidth) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+  if (current) lines.push(current);
+  return lines;
+}
+
+/** Wraps, centers, and paints a handwritten sticky note, with repaint support for late fonts. */
+function createCorkboardStickyTexture(note: CorkboardStickyNote): StickyTextureHandle {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  const repaint = () => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = note.bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // Soft paper fiber shading + a sliver of translucent tape at the top.
+    ctx.fillStyle = "rgba(0,0,0,0.045)";
+    ctx.fillRect(0, 0, size, 16);
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.save();
+    ctx.translate(size / 2, 10);
+    ctx.rotate(-0.035);
+    ctx.fillRect(-38, -7, 76, 15);
+    ctx.restore();
+
+    const pad = 22;
+    const maxWidth = size - pad * 2;
+
+    ctx.fillStyle = note.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = `600 ${note.fontSize}px ${STICKY_FONT}`;
+
+    type Block = { kind: "text" | "check"; text: string };
+    const blocks: Block[] = [];
+    if (note.heading) blocks.push({ kind: "text", text: note.heading });
+    for (const line of note.lines ?? []) {
+      for (const wrapped of wrapStickyLine(ctx, line, maxWidth)) {
+        blocks.push({ kind: "text", text: wrapped });
+      }
+    }
+    for (const item of note.checklist ?? []) {
+      blocks.push({ kind: "check", text: item });
+    }
+    if (blocks.length === 0) return;
+
+    const lineHeight = note.fontSize * note.lineHeight;
+    let y = (size - blocks.length * lineHeight) / 2 + lineHeight / 2;
+
+    for (const block of blocks) {
+      if (block.kind === "check") {
+        const box = lineHeight * 0.54;
+        ctx.strokeStyle = note.ink;
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(pad + 1, y - box / 2, box, box);
+        ctx.fillText(block.text, pad + box + 12, y);
+      } else {
+        ctx.fillText(block.text, pad, y);
+      }
+      y += lineHeight;
+    }
+
+    texture.needsUpdate = true;
+  };
+
+  repaint();
+  return { texture, repaint };
+}
+
+/** Vertical woven-strap lettering for the UP lanyard. */
+function createLanyardTextTexture(): StickyTextureHandle {
+  const canvas = document.createElement("canvas");
+  canvas.width = 72;
+  canvas.height = 512;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+
+  const repaint = () => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '600 22px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.fillStyle = "#F5E3B3";
+    ctx.shadowColor = "rgba(0,0,0,0.42)";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1;
+    ctx.fillText("UNIVERSITY OF THE PHILIPPINES", 0, 0);
+    ctx.restore();
+    texture.needsUpdate = true;
+  };
+
+  repaint();
+  return { texture, repaint };
 }
 
 function paintUpIdCard(canvas: HTMLCanvasElement, sealImg?: HTMLImageElement | null, portraitImg?: HTMLImageElement | null) {
@@ -402,18 +500,34 @@ export function StudioWallProps3D({
   const sketchCurvesTex = useMemo(() => createMiniSketchTexture("curves"), []);
   const sketchGridTex = useMemo(() => createMiniSketchTexture("grid"), []);
 
-  const stickyTex1 = useMemo(
-    () => paintStickyTexture("#F5E7B8", "#2B2620", ["sit with the", "user first.", "code second."]),
+  const stickyNotes = useMemo(
+    () => corkboardStickyNotes.map((note) => ({ note, ...createCorkboardStickyTexture(note) })),
     []
   );
-  const stickyTex2 = useMemo(
-    () => paintStickyTexture("#D9E4D5", "#1F2A22", ["check WCAG", "24x24px", "hitboxes"]),
-    []
-  );
-  const stickyTex3 = useMemo(
-    () => paintStickyTexture("#F2D9C2", "#3A2316", ["alignment +", "UNDERSTAND", "zines"]),
-    []
-  );
+  const lanyardText = useMemo(() => createLanyardTextTexture(), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const repaintAll = () => {
+      if (cancelled) return;
+      stickyNotes.forEach((note) => note.repaint());
+      lanyardText.repaint();
+    };
+
+    if (document.fonts) {
+      const fonts = document.fonts;
+      Promise.all([
+        fonts.load('600 17px "Playwrite DE Grund"'),
+        fonts.load('600 22px "IBM Plex Mono"'),
+      ])
+        .then(() => fonts.ready)
+        .then(repaintAll)
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [stickyNotes, lanyardText]);
 
   useEffect(() => {
     const cancelledRef = { current: false };
@@ -425,9 +539,8 @@ export function StudioWallProps3D({
       upIdTex.dispose();
       sketchCurvesTex.dispose();
       sketchGridTex.dispose();
-      stickyTex1.dispose();
-      stickyTex2.dispose();
-      stickyTex3.dispose();
+      stickyNotes.forEach((note) => note.texture.dispose());
+      lanyardText.texture.dispose();
     };
   }, [
     corkTextures,
@@ -435,9 +548,8 @@ export function StudioWallProps3D({
     upIdTex,
     sketchCurvesTex,
     sketchGridTex,
-    stickyTex1,
-    stickyTex2,
-    stickyTex3,
+    stickyNotes,
+    lanyardText,
   ]);
 
   useFrame((state) => {
@@ -547,17 +659,16 @@ export function StudioWallProps3D({
         })}
 
         {/* 3 Handwritten Sticky Notes on Right Side of Corkboard */}
-        {[
-          { tex: stickyTex1, pos: [0.212, 0.125, 0.014] as [number, number, number], rotZ: -0.05, pin: "#C26D3A" },
-          { tex: stickyTex2, pos: [0.218, 0.005, 0.014] as [number, number, number], rotZ: 0.06, pin: "#4E6E58" },
-          { tex: stickyTex3, pos: [0.205, -0.118, 0.014] as [number, number, number], rotZ: -0.03, pin: "#D98852" },
-        ].map((note, idx) => (
-          <group key={idx} position={note.pos} rotation={[-0.04, 0, note.rotZ]}>
+        {stickyNotes.map(({ note, texture }) => (
+          <group
+            key={note.id}
+            position={note.position}
+            rotation={[-0.04, 0, note.rotation]}
+          >
             <mesh castShadow>
               <planeGeometry args={[0.095, 0.095]} />
-              <meshStandardMaterial map={note.tex} roughness={0.86} side={THREE.DoubleSide} />
+              <meshStandardMaterial map={texture} roughness={0.86} side={THREE.DoubleSide} />
             </mesh>
-            <PushPin position={[0, 0.038, 0.002]} color={note.pin} />
           </group>
         ))}
 
@@ -603,15 +714,41 @@ export function StudioWallProps3D({
             onInspect({ kind: "up-id" });
           }}
         >
-          {/* UP Maroon & Forest Green V-Straps */}
-          <mesh position={[-0.012, -0.088, 0.004]} rotation={[0, 0, -0.13]} castShadow>
-            <boxGeometry args={[0.01, 0.175, 0.002]} />
-            <meshStandardMaterial color="#7B1113" roughness={0.84} />
-          </mesh>
-          <mesh position={[0.012, -0.088, 0.004]} rotation={[0, 0, 0.13]} castShadow>
-            <boxGeometry args={[0.01, 0.175, 0.002]} />
-            <meshStandardMaterial color="#014421" roughness={0.84} />
-          </mesh>
+          {/* UP Maroon & Forest Green V-Straps with woven lettering */}
+          <group position={[-0.015, -0.088, 0.004]} rotation={[0, 0, -0.13]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.013, 0.175, 0.002]} />
+              <meshStandardMaterial color="#7B1113" roughness={0.84} />
+            </mesh>
+            <mesh position={[0, 0, 0.0013]}>
+              <planeGeometry args={[0.0085, 0.158]} />
+              <meshStandardMaterial
+                map={lanyardText.texture}
+                transparent
+                depthWrite={false}
+                roughness={0.7}
+                polygonOffset
+                polygonOffsetFactor={-1}
+              />
+            </mesh>
+          </group>
+          <group position={[0.015, -0.088, 0.004]} rotation={[0, 0, 0.13]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.013, 0.175, 0.002]} />
+              <meshStandardMaterial color="#014421" roughness={0.84} />
+            </mesh>
+            <mesh position={[0, 0, 0.0013]}>
+              <planeGeometry args={[0.0085, 0.158]} />
+              <meshStandardMaterial
+                map={lanyardText.texture}
+                transparent
+                depthWrite={false}
+                roughness={0.7}
+                polygonOffset
+                polygonOffsetFactor={-1}
+              />
+            </mesh>
+          </group>
           {/* Brass Clasp */}
           <mesh position={[0, -0.178, 0.005]}>
             <boxGeometry args={[0.012, 0.014, 0.005]} />

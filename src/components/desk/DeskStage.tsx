@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { PrintedResumeSheet } from "./PrintedResumeSheet";
 import { ConcretePoemSheet } from "./ConcretePoemSheet";
 import { BookStack } from "./BookStack";
@@ -28,20 +27,6 @@ export function DeskStage() {
             <ConcretePoemSheet />
             <BookStack />
             <CassettePlayer />
-            <div className="flex items-center justify-between pt-2">
-              <Image
-                src="/images/signature-pena.webp"
-                alt="Handwritten signature of Bryant Peña"
-                width={1000}
-                height={364}
-                unoptimized
-                loading="lazy"
-                className="h-10 w-auto opacity-80 [[data-theme='darkroom']_&]:invert"
-              />
-              <span className="font-mono-archival text-[10px] text-[var(--ink-secondary)]">
-                Signed on the studio corner
-              </span>
-            </div>
           </div>
         </div>
       </div>

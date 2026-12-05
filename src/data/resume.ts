@@ -4,10 +4,11 @@ export const publicResume: ResumeData = {
   name: "Justin Dayne Bryant Lunar Peña",
   headline: "Engineer, Designer & AI",
   location: "Los Baños & Lipa City, Philippines",
-  email: "jlpena1@up.edu.ph",
+  email: "hello@brypena.com",
   links: [
     { label: "github.com/dayumn", href: "https://github.com/dayumn" },
     { label: "linkedin.com/in/bryant-pena", href: "https://www.linkedin.com/in/bryant-pena" },
+    { label: "brypena.com", href: "https://brypena.com" },
   ],
   pdfPath: "/bryant-pena-resume.pdf",
   education: [

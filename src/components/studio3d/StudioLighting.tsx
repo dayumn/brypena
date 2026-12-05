@@ -6,13 +6,22 @@ import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 
-const DAYLIGHT_BG = new THREE.Color("#E8E4DC");
-const DARKROOM_BG = new THREE.Color("#131211");
+const DAYLIGHT_BG = new THREE.Color("#EDE4D4");
+const DARKROOM_BG = new THREE.Color("#12100E");
+
+/**
+ * Morning sun rakes in from the rear-wall window (upper-left of frame) and
+ * falls across the desk toward camera-right. Keeping the vector in one place
+ * keeps the light, its shadows, and the volumetric shafts aligned.
+ */
+export const WINDOW_SUN_DIRECTION = new THREE.Vector3(0.75, -0.55, 0.51).normalize();
+export const WINDOW_SUN_ORIGIN: [number, number, number] = [-0.78, 0.4, -0.43];
 
 export function StudioLighting({ theme }: { theme: StudioTheme }) {
   const isDark = theme === "darkroom";
 
-  const dirLightRef = useRef<THREE.DirectionalLight>(null);
+  const sunLightRef = useRef<THREE.DirectionalLight>(null);
+  const fillLightRef = useRef<THREE.DirectionalLight>(null);
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const wallBounceRef = useRef<THREE.PointLight>(null);
@@ -22,7 +31,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
     return obj;
   }, []);
 
-  const currentBg = useRef(new THREE.Color(isDark ? "#131211" : "#E8E4DC"));
+  const currentBg = useRef(new THREE.Color(isDark ? "#12100E" : "#EDE4D4"));
 
   useEffect(() => {
     if (spotLightRef.current) {
@@ -39,10 +48,18 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
       state.scene.background.copy(currentBg.current);
     }
 
-    if (dirLightRef.current) {
-      dirLightRef.current.intensity = THREE.MathUtils.lerp(
-        dirLightRef.current.intensity,
-        isDark ? 0.18 : 1.38,
+    if (sunLightRef.current) {
+      sunLightRef.current.intensity = THREE.MathUtils.lerp(
+        sunLightRef.current.intensity,
+        isDark ? 0.0 : 2.35,
+        step
+      );
+    }
+
+    if (fillLightRef.current) {
+      fillLightRef.current.intensity = THREE.MathUtils.lerp(
+        fillLightRef.current.intensity,
+        isDark ? 0.05 : 0.34,
         step
       );
     }
@@ -50,7 +67,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
     if (hemiLightRef.current) {
       hemiLightRef.current.intensity = THREE.MathUtils.lerp(
         hemiLightRef.current.intensity,
-        isDark ? 0.28 : 0.5,
+        isDark ? 0.075 : 0.3,
         step
       );
     }
@@ -58,7 +75,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
     if (spotLightRef.current) {
       spotLightRef.current.intensity = THREE.MathUtils.lerp(
         spotLightRef.current.intensity,
-        isDark ? 3.15 : 0.0,
+        isDark ? 1.05 : 0.0,
         step
       );
     }
@@ -66,7 +83,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
     if (wallBounceRef.current) {
       wallBounceRef.current.intensity = THREE.MathUtils.lerp(
         wallBounceRef.current.intensity,
-        isDark ? 0.68 : 0.0,
+        isDark ? 0.26 : 0.0,
         step
       );
     }
@@ -74,29 +91,29 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
 
   return (
     <>
-      <color attach="background" args={[isDark ? "#131211" : "#E8E4DC"]} />
-      <fog attach="fog" args={[isDark ? "#131211" : "#E8E4DC", 4.5, 11]} />
+      <color attach="background" args={[isDark ? "#12100E" : "#EDE4D4"]} />
+      <fog attach="fog" args={[isDark ? "#12100E" : "#EDE4D4", 5.2, 12]} />
 
-      <Environment resolution={256} frames={1}>
+      <Environment key={`env-${theme}`} resolution={256} frames={1}>
         <Lightformer
           form="rect"
-          intensity={isDark ? 0.22 : 1.15}
-          color={isDark ? "#4A433D" : "#FAF7F2"}
+          intensity={isDark ? 0.05 : 0.7}
+          color={isDark ? "#2A2520" : "#FFF4E2"}
           scale={[4, 3, 1]}
           position={[-3.2, 2.4, 2.4]}
           target={[0, 0.3, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={isDark ? 0.2 : 0.62}
-          color={isDark ? "#2F2A24" : "#F5F3EE"}
+          intensity={isDark ? 0.035 : 0.4}
+          color={isDark ? "#1D1915" : "#E8EEF5"}
           scale={[6, 6, 1]}
           position={[0, 4, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={isDark ? 0.14 : 0.28}
+          intensity={isDark ? 0.03 : 0.18}
           color="#D8CFC2"
           scale={[4, 3, 1]}
           position={[2.8, 0.4, 1.8]}
@@ -106,39 +123,53 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
 
       <hemisphereLight
         ref={hemiLightRef}
-        args={[isDark ? "#46413C" : "#FAF8F4", isDark ? "#181512" : "#C2B6A6", isDark ? 0.28 : 0.5]}
+        args={[
+          isDark ? "#26344A" : "#E8EEF0",
+          isDark ? "#0D0A07" : "#A9855E",
+          isDark ? 0.075 : 0.3,
+        ]}
       />
 
-      {/* Primary subtle-warm architectural daylight window key */}
+      {/* Morning sun through the rear-wall window. The wall does not cast, so
+          this reads as direct window light raking across the desktop. */}
       <directionalLight
-        ref={dirLightRef}
-        position={[-2.6, 3.6, 2.4]}
-        color={isDark ? "#687285" : "#FAF6F0"}
-        intensity={isDark ? 0.18 : 1.38}
+        ref={sunLightRef}
+        position={[-1.55, 1.15, -1.05]}
+        color="#FFD6A0"
+        intensity={isDark ? 0.0 : 2.35}
         castShadow={!isDark}
         shadow-mapSize={[2048, 2048]}
-        shadow-radius={4}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
+        shadow-radius={2.5}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.008}
         shadow-camera-near={0.5}
-        shadow-camera-far={10}
-        shadow-camera-left={-1.6}
-        shadow-camera-right={1.6}
-        shadow-camera-top={1.8}
+        shadow-camera-far={9}
+        shadow-camera-left={-1.5}
+        shadow-camera-right={1.5}
+        shadow-camera-top={1.6}
         shadow-camera-bottom={-1.2}
       />
 
-      {/* Sculpted soft warm-cream overhead pool in Lit / Darkroom mode */}
+      {/* Low, cool camera-side fill so the sunless faces keep their detail. */}
+      <directionalLight
+        ref={fillLightRef}
+        position={[0.35, 0.9, 1.7]}
+        color="#EFE4D2"
+        intensity={isDark ? 0.05 : 0.34}
+        castShadow={false}
+      />
+
+      {/* Faint amber pool from the (off-frame) hanging lamp at night. */}
       <primitive object={spotTarget} />
       <spotLight
         ref={spotLightRef}
-        position={[0.0, 1.42, 0.26]}
-        color="#FFE6C4"
-        intensity={isDark ? 3.15 : 0.0}
-        distance={6.5}
-        angle={0.88}
-        penumbra={0.96}
-        decay={1.45}
+        position={[0.0, 1.32, 0.2]}
+        color="#FFC98A"
+        intensity={isDark ? 1.05 : 0.0}
+        distance={5.2}
+        angle={0.92}
+        penumbra={1}
+        decay={1.35}
         castShadow={isDark}
         shadow-mapSize={[2048, 2048]}
         shadow-radius={4}
@@ -146,27 +177,27 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
         shadow-normalBias={0.02}
       />
 
-      {/* Gentle wall-grazing fill catching bottom lip of engraved "BRYANT PEÑA" */}
+      {/* Warm wall grazing under the lamp so the night still has depth. */}
       <pointLight
         ref={wallBounceRef}
-        position={[0.0, 1.04, 0.28]}
-        color="#F6E2C4"
-        intensity={isDark ? 0.68 : 0.0}
-        distance={3.4}
+        position={[0.0, 1.0, 0.26]}
+        color="#E8B87A"
+        intensity={isDark ? 0.26 : 0.0}
+        distance={3.2}
         decay={1.55}
       />
 
       {/* Grounded contact shadows beneath all desk objects */}
       <ContactShadows
-        key={theme}
+        key={`contact-${theme}`}
         position={[0, 0.001, 0]}
-        opacity={isDark ? 0.52 : 0.34}
+        opacity={isDark ? 0.46 : 0.27}
         scale={2.4}
         blur={2.1}
         far={0.75}
         resolution={512}
         frames={1}
-        color={isDark ? "#080604" : "#2B2014"}
+        color={isDark ? "#060403" : "#6B4B2E"}
       />
     </>
   );

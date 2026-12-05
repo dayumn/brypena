@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
-import { useStudioCursor } from "@/components/studio/StudioCursor";
 
 export function HironoFigurine3D({
   position = [-0.63, 0, -0.18],
@@ -13,7 +12,6 @@ export function HironoFigurine3D({
   position?: [number, number, number];
   rotationY?: number;
 }) {
-  const { setCursorLabel } = useStudioCursor();
   const [hovered, setHovered] = useState(false);
   const [modelGroup, setModelGroup] = useState<THREE.Group | null>(null);
   const bobGroupRef = useRef<THREE.Group>(null);
@@ -154,11 +152,9 @@ export function HironoFigurine3D({
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
-        setCursorLabel("HIRONO · ANIK-ANIK");
       }}
       onPointerOut={() => {
         setHovered(false);
-        setCursorLabel(null);
       }}
     >
       <group ref={bobGroupRef}>

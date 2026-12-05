@@ -1,6 +1,24 @@
 "use client";
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { CassetteTrack } from "@/data/types";
+
+export type StudioFoleyKind =
+  | "lamp"
+  | "paper"
+  | "cassette"
+  | "tick"
+  | "open"
+  | "close"
+  | "copy"
+  | "switch";
 
 interface AudioContextValue {
   muted: boolean;
@@ -8,33 +26,117 @@ interface AudioContextValue {
   activeTrackId: string | null;
   isPlaying: boolean;
   toggleTrack: (track: CassetteTrack) => void;
-  playFoley: (kind: "lamp" | "paper" | "cassette") => void;
+  playFoley: (kind: StudioFoleyKind) => void;
 }
 
+const SOUND_MUTE_STORAGE_KEY = "studio-sound-muted";
 const StudioAudioContext = createContext<AudioContextValue | null>(null);
 
+/**
+ * Mute preference lives in localStorage, so it is exposed as a tiny external
+ * store via useSyncExternalStore instead of being read in an effect. This keeps
+ * SSR output stable (server snapshot is `false`) and avoids a setState-in-effect
+ * cascade on hydration.
+ */
+function readStoredMute(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_MUTE_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function readServerStoredMute(): boolean {
+  return false;
+}
+
+const muteListeners = new Set<() => void>();
+
+function subscribeMute(listener: () => void): () => void {
+  muteListeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SOUND_MUTE_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    muteListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function notifyMuteChanged(): void {
+  muteListeners.forEach((listener) => listener());
+}
+
+const NOOP_AUDIO_VALUE: AudioContextValue = {
+  muted: false,
+  toggleMute: () => {},
+  activeTrackId: null,
+  isPlaying: false,
+  toggleTrack: () => {},
+  playFoley: () => {},
+};
+
 export function AudioProvider({ children }: { children: React.ReactNode }) {
-  const [muted, setMuted] = useState(false);
+  const muted = useSyncExternalStore(subscribeMute, readStoredMute, readServerStoredMute);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const webAudioRef = useRef<AudioContext | null>(null);
+  const lastTriggerRef = useRef<Map<StudioFoleyKind, number>>(new Map());
 
   const ensureWebAudio = useCallback(() => {
     if (typeof window === "undefined") return null;
-    const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtor) return null;
     if (!webAudioRef.current) webAudioRef.current = new AudioCtor();
     if (webAudioRef.current.state === "suspended") void webAudioRef.current.resume();
     return webAudioRef.current;
   }, []);
 
-  const playFoley = useCallback(
-    (kind: "lamp" | "paper" | "cassette") => {
-      if (muted) return;
+  const triggerSound = useCallback(
+    (kind: StudioFoleyKind) => {
       const ctx = ensureWebAudio();
       if (!ctx) return;
+
+      const nowMs = performance.now();
+      const prevMs = lastTriggerRef.current.get(kind) ?? 0;
+      if (nowMs - prevMs < 35) return;
+      lastTriggerRef.current.set(kind, nowMs);
+
       const now = ctx.currentTime;
+      // Subtle ±4% organic pitch variation keeps repeated clicks alive without fatigue
+      const pitchVar = 0.96 + Math.random() * 0.08;
+
+      const triggerTone = (
+        offset: number,
+        durationSec: number,
+        freqStart: number,
+        freqEnd: number,
+        peakGain: number,
+        type: OscillatorType = "sine"
+      ) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart * pitchVar, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(20, freqEnd * pitchVar),
+          now + offset + durationSec
+        );
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(
+          peakGain,
+          now + offset + Math.min(0.004, durationSec * 0.25)
+        );
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + durationSec);
+
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + durationSec + 0.005);
+      };
 
       const triggerNoiseBurst = (
         offset: number,
@@ -59,12 +161,15 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
 
         const filter = ctx.createBiquadFilter();
         filter.type = filterType;
-        filter.frequency.setValueAtTime(frequency, now + offset);
+        filter.frequency.setValueAtTime(frequency * pitchVar, now + offset);
         filter.Q.setValueAtTime(q, now + offset);
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, now + offset);
-        gain.gain.exponentialRampToValueAtTime(peakGain, now + offset + Math.min(0.004, durationSec * 0.25));
+        gain.gain.exponentialRampToValueAtTime(
+          peakGain,
+          now + offset + Math.min(0.004, durationSec * 0.25)
+        );
         gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + durationSec);
 
         source.connect(filter).connect(gain).connect(ctx.destination);
@@ -72,29 +177,72 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
         source.stop(now + offset + durationSec + 0.005);
       };
 
-      if (kind === "lamp") {
-        // Two-stage brass pull-chain switch click
-        triggerNoiseBurst(0, 0.018, "bandpass", 2600, 1.8, 0.055);
-        triggerNoiseBurst(0.022, 0.02, "bandpass", 920, 1.2, 0.04);
-      } else if (kind === "paper") {
-        // Soft cotton-paper brush
-        triggerNoiseBurst(0, 0.055, "bandpass", 1400, 0.9, 0.03);
-      } else {
-        // Tactile cassette plastic latch click
-        triggerNoiseBurst(0, 0.028, "bandpass", 420, 1.4, 0.05);
-        triggerNoiseBurst(0.012, 0.014, "highpass", 1800, 0.7, 0.022);
+      switch (kind) {
+        case "lamp":
+          // Two-stage brass pull-chain switch click
+          triggerNoiseBurst(0, 0.018, "bandpass", 2400, 1.8, 0.055);
+          triggerTone(0.018, 0.028, 220, 68, 0.045);
+          triggerNoiseBurst(0.022, 0.02, "bandpass", 920, 1.2, 0.038);
+          break;
+        case "paper":
+          // Soft cotton-paper brush
+          triggerNoiseBurst(0, 0.055, "bandpass", 1400, 0.9, 0.03);
+          break;
+        case "cassette":
+          // Tactile cassette plastic latch click
+          triggerTone(0, 0.03, 180, 52, 0.048);
+          triggerNoiseBurst(0, 0.028, "bandpass", 420, 1.4, 0.045);
+          triggerNoiseBurst(0.012, 0.014, "highpass", 1800, 0.7, 0.02);
+          break;
+        case "tick":
+          // Soft weighted mechanical keycap tap
+          triggerTone(0, 0.024, 240, 72, 0.05);
+          triggerNoiseBurst(0, 0.007, "bandpass", 2200, 2.2, 0.018);
+          break;
+        case "open":
+          // Warm rising harmonic breath (overlay/palette open)
+          triggerTone(0, 0.052, 300, 430, 0.04);
+          break;
+        case "close":
+          // Warm falling dismissal breath (overlay/palette close)
+          triggerTone(0, 0.048, 370, 235, 0.038);
+          break;
+        case "copy":
+          // Delicate double confirmation harmonic tap
+          triggerTone(0, 0.028, 520, 540, 0.042);
+          triggerTone(0.032, 0.036, 680, 700, 0.045);
+          break;
+        case "switch":
+          // Architectural wood/ceramic detent
+          triggerTone(0, 0.034, 175, 58, 0.055);
+          triggerNoiseBurst(0, 0.012, "bandpass", 1100, 1.4, 0.024);
+          break;
       }
     },
-    [ensureWebAudio, muted]
+    [ensureWebAudio]
+  );
+
+  const playFoley = useCallback(
+    (kind: StudioFoleyKind) => {
+      if (muted) return;
+      triggerSound(kind);
+    },
+    [muted, triggerSound]
   );
 
   const toggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      if (audioElRef.current) audioElRef.current.muted = next;
-      return next;
-    });
-  }, []);
+    const next = !muted;
+    try {
+      window.localStorage.setItem(SOUND_MUTE_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore storage restrictions
+    }
+    if (audioElRef.current) audioElRef.current.muted = next;
+    if (!next) {
+      triggerSound("tick");
+    }
+    notifyMuteChanged();
+  }, [muted, triggerSound]);
 
   const toggleTrack = useCallback(
     (track: CassetteTrack) => {
@@ -122,7 +270,9 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <StudioAudioContext.Provider value={{ muted, toggleMute, activeTrackId, isPlaying, toggleTrack, playFoley }}>
+    <StudioAudioContext.Provider
+      value={{ muted, toggleMute, activeTrackId, isPlaying, toggleTrack, playFoley }}
+    >
       {children}
     </StudioAudioContext.Provider>
   );
@@ -132,4 +282,9 @@ export function useStudioAudio(): AudioContextValue {
   const ctx = useContext(StudioAudioContext);
   if (!ctx) throw new Error("useStudioAudio must be used inside AudioProvider");
   return ctx;
+}
+
+/** Non-throwing hook for shared UI primitives that may also mount inside isolated unit tests. */
+export function useOptionalStudioAudio(): AudioContextValue {
+  return useContext(StudioAudioContext) ?? NOOP_AUDIO_VALUE;
 }

@@ -10,6 +10,16 @@ function hashCell(col: number, row: number): number {
   return ((n ^ (n >> 16)) >>> 0) / 4294967296;
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Renders a velvety, full-viewport micro-mosaic dissolve sweep from bottom to top.
+ * Every cell transitions smoothly along an organic multi-wave contour with subtle
+ * intermediate ash/warm-sand and terracotta embers — eliminating hard straight-line edges.
+ */
 function drawPixelDissolveBand(
   canvas: HTMLCanvasElement,
   progress: number,
@@ -22,59 +32,64 @@ function drawPixelDissolveBand(
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  if (progress <= 0.01 || progress >= 0.99) return;
+  if (progress <= 0.005 || progress >= 0.995) return;
 
-  const cell = Math.max(24, Math.min(36, Math.round(Math.min(w, h) / 26)));
+  const cell = Math.max(12, Math.min(18, Math.round(Math.min(w, h) / 56)));
   const cols = Math.ceil(w / cell);
   const rows = Math.ceil(h / cell);
-  const frontierRow = (1 - progress) * rows;
 
-  // Lit mode (darkroom) starts from a luminous warm-white screen (#F6F3EC) and dissolves into #11100F;
-  // Daylight starts from dark CRT (#0E0D0C) and dissolves into #F3EFE8.
   const oldBg = isDarkReality ? "#F6F3EC" : "#0E0D0C";
-  const midDark = isDarkReality ? "#D8D1C6" : "#262320";
-  const midWarm = isDarkReality ? "#7A7268" : "#6B6359";
-  const realityBg = isDarkReality ? "#11100F" : "#F3EFE8";
-  const accentPx = isDarkReality ? "#C26D3A" : "#9E5225";
+  const midDark = isDarkReality ? "#DDD6CB" : "#221F1D";
+  const midWarm = isDarkReality ? "#877E73" : "#5F574E";
+  const accentPx = isDarkReality ? "#C26D3A" : "#B86432";
+
+  const bandWidth = 0.4;
+  // Sweep moves smoothly past 1 + bandWidth so the top edge clears to 0% opacity cleanly
+  const sweep = progress * (1 + bandWidth * 1.15) - 0.04;
 
   for (let c = 0; c < cols; c++) {
-    const wave =
-      Math.sin(c * 0.42 + progress * 4.5) * 1.15 +
-      (hashCell(c, 7) - 0.5) * 2.2;
-    const colEdge = frontierRow + wave;
+    const waveOffset =
+      Math.sin(c * 0.14 + progress * 2.2) * 0.065 +
+      Math.sin(c * 0.31 + 1.4) * 0.032 +
+      Math.cos(c * 0.065) * 0.038;
 
     for (let r = 0; r < rows; r++) {
-      const dist = r - colEdge;
-      if (dist < -3.2 || dist > 3.2) continue;
-
+      const normalizedFromBottom = (rows - 1 - r) / Math.max(1, rows - 1);
       const jitter = hashCell(c, r);
-      const x = c * cell;
-      const y = r * cell;
+      const cellThreshold = normalizedFromBottom + waveOffset + (jitter - 0.5) * 0.24;
 
-      if (dist < -1.1) {
-        if (jitter > 0.35) {
-          ctx.fillStyle = jitter > 0.78 ? midDark : oldBg;
-          ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
-        }
-      } else if (dist < 0.4) {
-        if (jitter > 0.78) {
-          ctx.fillStyle = realityBg;
-        } else if (jitter > 0.55) {
-          ctx.fillStyle = midWarm;
-        } else if (jitter > 0.12) {
-          ctx.fillStyle = midDark;
-        } else {
+      const local = (sweep - cellThreshold) / bandWidth;
+      if (local <= 0 || local >= 1) continue;
+
+      // Smooth eased dissolve envelope per micro-tile
+      const alpha = 1 - smoothstep(0.18, 0.98, local);
+      if (alpha <= 0.015) continue;
+
+      const shrink = 1 - smoothstep(0.28, 1, local) * 0.38;
+      const tileSize = (cell + 0.6) * shrink;
+      const inset = (cell - tileSize) * 0.5;
+      const x = c * cell + inset;
+      const y = r * cell + inset;
+
+      if (local < 0.26) {
+        ctx.fillStyle = jitter > 0.72 ? midDark : oldBg;
+      } else if (local < 0.62) {
+        if (jitter < 0.11) {
           ctx.fillStyle = accentPx;
+        } else if (jitter < 0.48) {
+          ctx.fillStyle = midWarm;
+        } else {
+          ctx.fillStyle = midDark;
         }
-        ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
       } else {
-        if (jitter > 0.48) {
-          ctx.fillStyle = jitter > 0.88 ? midWarm : realityBg;
-          ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
-        }
+        ctx.fillStyle = jitter < 0.16 ? accentPx : midWarm;
       }
+
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(x, y, tileSize, tileSize);
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 export function PixelToAboutReveal({
@@ -93,6 +108,7 @@ export function PixelToAboutReveal({
 
   const runwayRef = useRef<HTMLDivElement>(null);
   const oldLayerRef = useRef<HTMLDivElement>(null);
+  const heroCopyRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const progressRef = useRef(initialHidden ? 1 : 0);
   const lastRevealedRef = useRef<boolean | null>(null);
@@ -111,7 +127,8 @@ export function PixelToAboutReveal({
       if (oldLayerRef.current) {
         oldLayerRef.current.style.opacity = "0";
         oldLayerRef.current.style.pointerEvents = "none";
-        oldLayerRef.current.style.clipPath = "inset(0% 0% 100% 0%)";
+        oldLayerRef.current.style.maskImage = "linear-gradient(to bottom, transparent 0%, transparent 100%)";
+        oldLayerRef.current.style.webkitMaskImage = "linear-gradient(to bottom, transparent 0%, transparent 100%)";
       }
       if (canvasRef.current) {
         canvasRef.current.style.opacity = "0";
@@ -146,18 +163,35 @@ export function PixelToAboutReveal({
       const rect = runway.getBoundingClientRect();
       const scrollable = Math.max(1, rect.height - window.innerHeight);
       const raw = Math.max(0, Math.min(1, -rect.top / scrollable));
-      const p = Math.max(0, Math.min(1, (raw - 0.06) / 0.78));
+      const linearP = Math.max(0, Math.min(1, (raw - 0.04) / 0.84));
+      const p = smoothstep(0, 1, linearP);
       progressRef.current = p;
 
-      const clipBottomPct = (p * 100).toFixed(2);
-      oldLayer.style.clipPath = `inset(0% 0% ${clipBottomPct}% 0%)`;
-      oldLayer.style.pointerEvents = p >= 0.86 ? "none" : "auto";
-      oldLayer.style.opacity = p >= 0.96 ? "0" : "1";
+      // Soft feathered mask overlaps seamlessly behind the mosaic dissolve canvas
+      if (p <= 0.005) {
+        oldLayer.style.maskImage = "none";
+        oldLayer.style.webkitMaskImage = "none";
+      } else {
+        const fadeEdgePct = (1 - p) * 104;
+        const solidStopPct = Math.max(-18, fadeEdgePct - 24).toFixed(2);
+        const fadeStopPct = Math.min(108, fadeEdgePct + 10).toFixed(2);
+        const mask = `linear-gradient(to bottom, #000 ${solidStopPct}%, transparent ${fadeStopPct}%)`;
+        oldLayer.style.maskImage = mask;
+        oldLayer.style.webkitMaskImage = mask;
+      }
 
-      canvas.style.opacity = p >= 0.99 ? "0" : "1";
+      if (heroCopyRef.current) {
+        heroCopyRef.current.style.transform = `translate3d(0, ${(-p * 18).toFixed(1)}px, 0)`;
+        heroCopyRef.current.style.opacity = String(Math.max(0, 1 - smoothstep(0.32, 0.78, p)));
+      }
+
+      oldLayer.style.pointerEvents = p >= 0.8 ? "none" : "auto";
+      oldLayer.style.opacity = p >= 0.94 ? "0" : "1";
+
+      canvas.style.opacity = p >= 0.995 ? "0" : "1";
       drawPixelDissolveBand(canvas, p, isDark);
 
-      emitReveal(p >= 0.58);
+      emitReveal(p >= 0.56);
     };
 
     resizeCanvas();
@@ -184,7 +218,7 @@ export function PixelToAboutReveal({
     <section
       ref={runwayRef}
       aria-label="Design philosophy and studio introduction"
-      className={initialHidden ? "relative min-h-dvh w-full" : "relative h-[185vh] w-full"}
+      className={initialHidden ? "relative min-h-dvh w-full" : "relative h-[195vh] w-full"}
     >
       <div
         className={
@@ -208,11 +242,10 @@ export function PixelToAboutReveal({
               : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             opacity: initialHidden ? 0 : 1,
             pointerEvents: initialHidden ? "none" : "auto",
-            clipPath: initialHidden ? "inset(0% 0% 100% 0%)" : undefined,
           }}
         >
           <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
-            <div className="text-center">
+            <div ref={heroCopyRef} className="text-center will-change-transform">
               <h2
                 className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
                   isDark ? "text-[#171614]" : "text-[#F2ECE2]"
@@ -242,7 +275,7 @@ export function PixelToAboutReveal({
           </div>
         </div>
 
-        {/* Jagged Pixel-Block Dissolve Curtain */}
+        {/* Full-Viewport Eased Pixel Mosaic Dissolve Layer */}
         <canvas
           ref={canvasRef}
           aria-hidden="true"

@@ -13,7 +13,7 @@ import { AgapCkdBoundaryToggle } from "@/components/work/miniatures/AgapCkdBound
 describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
   it("renders all 5 Flagship projects with honest lifecycle badges", () => {
     render(<FlagshipGrid />);
-    expect(screen.getByText("Kubo Community")).toBeInTheDocument();
+    expect(screen.getByText("Kubo")).toBeInTheDocument();
     expect(screen.getByText("tarâ!")).toBeInTheDocument();
     expect(screen.getByText("Binhi")).toBeInTheDocument();
     expect(screen.getByText("JustifUI")).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
 
     const backLinks = screen.getAllByRole("link", { name: /Back to Studio/i });
     expect(backLinks[0]).toHaveAttribute("href", "/#act-work");
-    expect(screen.getByRole("link", { name: /Next: Kubo Community/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Next: Kubo/i })).toHaveAttribute(
       "href",
       "/work/kubo"
     );

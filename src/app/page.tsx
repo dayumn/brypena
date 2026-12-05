@@ -23,6 +23,7 @@ import { publicResume } from "@/data/resume";
 import type { FlagshipProject } from "@/data/types";
 import {
   evaluateStoryBeat,
+  POETRY_STORY_EP,
   STORY_TIMELINE,
   type StudioStoryBeatId,
   type StudioViewId,
@@ -450,25 +451,35 @@ export default function HomePage() {
     [syncFlowZoom]
   );
 
+  const enterStoryEp = useCallback(
+    (targetEp: number) => {
+      setCursorLabel(null);
+      setInspectTarget(null);
+      setEnteringScreen(false);
+      if (mode === "beyond") {
+        pendingStoryEpRef.current = targetEp;
+        exitProgressRef.current = targetEp;
+        setMode("flow");
+      } else {
+        scrollToStoryEp(targetEp, inExitStage);
+      }
+    },
+    [inExitStage, mode, scrollToStoryEp, setCursorLabel]
+  );
+
   const handleInspectObject = useCallback(
     (target: StudioInspectTarget) => {
       if (target?.kind === "cluster") {
-        const targetEp = CLUSTER_STORY_EP[target.clusterId] ?? 0.23;
-        setCursorLabel(null);
-        setInspectTarget(null);
-        setEnteringScreen(false);
-        if (mode === "beyond") {
-          pendingStoryEpRef.current = targetEp;
-          exitProgressRef.current = targetEp;
-          setMode("flow");
-        } else {
-          scrollToStoryEp(targetEp, inExitStage);
-        }
+        enterStoryEp(CLUSTER_STORY_EP[target.clusterId] ?? 0.23);
+        return;
+      }
+      if (target?.kind === "poetry") {
+        enterStoryEp(POETRY_STORY_EP);
         return;
       }
       setInspectTarget(target);
     },
-    [inExitStage, mode, scrollToStoryEp, setCursorLabel]
+    [enterStoryEp]
   );
 
   const reenterMonitorLoop = useCallback(() => {
@@ -604,9 +615,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setBeyondView("studio")}
-                className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] drop-shadow-sm transition-colors hover:text-[var(--ink-primary)]"
+                className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-primary)] drop-shadow-sm transition-colors hover:text-[var(--accent-ink)]"
               >
-                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/40 bg-[var(--bg-wall)]/45 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
+                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/70 bg-[var(--bg-wall)]/60 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
                   Esc
                 </kbd>
                 <span>Studio</span>
@@ -615,7 +626,7 @@ export default function HomePage() {
                 type="button"
                 onClick={returnToFlowScreen}
                 data-testid="beyond-esc-screen"
-                className="cursor-pointer font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-muted)] underline-offset-4 transition-colors hover:text-[var(--ink-primary)] hover:underline"
+                className="cursor-pointer font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] underline-offset-4 transition-colors hover:text-[var(--ink-primary)] hover:underline"
               >
                 Inside Screen
               </button>
@@ -625,9 +636,9 @@ export default function HomePage() {
               type="button"
               onClick={returnToFlowScreen}
               data-testid="beyond-esc-screen"
-              className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] drop-shadow-sm transition-colors hover:text-[var(--ink-primary)]"
+              className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-primary)] drop-shadow-sm transition-colors hover:text-[var(--accent-ink)]"
             >
-              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/40 bg-[var(--bg-wall)]/45 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
+              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/70 bg-[var(--bg-wall)]/60 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
                 Esc
               </kbd>
               <span>Inside Screen</span>
@@ -714,9 +725,9 @@ export default function HomePage() {
               onClick={() => scrollToY(zoomRunwayRef.current?.offsetHeight ?? 0, 0.95)}
               data-testid="studio-esc-screen"
               aria-label="Press Esc to enter inside the screen"
-              className="pointer-events-auto group fixed left-6 top-6 inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] drop-shadow-sm transition-colors hover:text-[var(--ink-primary)]"
+              className="pointer-events-auto group fixed left-6 top-6 inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-primary)] drop-shadow-sm transition-colors hover:text-[var(--accent-ink)]"
             >
-              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/40 bg-[var(--bg-wall)]/45 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
+              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/70 bg-[var(--bg-wall)]/60 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
                 Esc
               </kbd>
               <span>Inside Screen</span>

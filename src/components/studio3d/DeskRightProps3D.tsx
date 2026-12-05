@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import type { StudioStoryBeatId } from "@/lib/studio-camera";
 import type { StudioInspectTarget } from "./StudioObjectModal";
@@ -15,6 +14,11 @@ const clockFormatter = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   hour12: false,
 });
+
+/** Poem stack sits just above the desk, clear of the felt mat's right edge. */
+const POETRY_REST_Y = 0.0002;
+const POETRY_HOVER_Y = 0.008;
+const POETRY_STORY_Y = 0.015;
 
 function paintClockFace(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
@@ -191,12 +195,10 @@ function createCalendarTexture(): THREE.CanvasTexture {
 }
 
 export function DeskRightProps3D({
-  theme,
   isAudioPlaying,
   activeStoryBeat,
   onInspect,
 }: {
-  theme: StudioTheme;
   isAudioPlaying: boolean;
   activeStoryBeat?: StudioStoryBeatId | null;
   onInspect: (target: StudioInspectTarget) => void;
@@ -261,6 +263,37 @@ export function DeskRightProps3D({
     if (ctx) {
       ctx.fillStyle = "#B88F62";
       ctx.fillRect(0, 0, 256, 256);
+
+      // Cork grain, then a quiet debossed ring instead of a personal signature.
+      let seed = 0x9e3779b9;
+      const rand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let i = 0; i < 1400; i++) {
+        const x = rand() * 256;
+        const y = rand() * 256;
+        const shade = 0.05 + rand() * 0.1;
+        ctx.fillStyle = `rgba(58, 36, 18, ${shade.toFixed(3)})`;
+        ctx.fillRect(x, y, 1 + rand() * 2, 1 + rand() * 2);
+      }
+
+      ctx.strokeStyle = "rgba(78, 50, 27, 0.38)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(128, 128, 84, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255, 232, 200, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(128, 130, 80, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(78, 50, 27, 0.28)";
+      ctx.beginPath();
+      ctx.arc(128, 128, 9, 0, Math.PI * 2);
+      ctx.fill();
     }
     texture.needsUpdate = true;
 
@@ -269,20 +302,7 @@ export function DeskRightProps3D({
       coasterMatRef.current.needsUpdate = true;
     }
 
-    let cancelled = false;
-    const sig = new window.Image();
-    sig.onload = () => {
-      if (cancelled || !ctx) return;
-      ctx.save();
-      ctx.globalCompositeOperation = "multiply";
-      ctx.drawImage(sig, 24, 162, 208, 72);
-      ctx.restore();
-      texture.needsUpdate = true;
-    };
-    sig.src = "/images/signature-pena.webp";
-
     return () => {
-      cancelled = true;
       texture.dispose();
     };
   }, []);
@@ -330,10 +350,10 @@ export function DeskRightProps3D({
     if (poetryGroupRef.current) {
       const targetY =
         activeStoryBeat === "desk-poetry-intro" || activeStoryBeat === "desk-poetry"
-          ? 0.015
+          ? POETRY_STORY_Y
           : poetryHovered
-            ? 0.008
-            : 0.002;
+            ? POETRY_HOVER_Y
+            : POETRY_REST_Y;
       poetryGroupRef.current.position.y = THREE.MathUtils.lerp(
         poetryGroupRef.current.position.y,
         targetY,
@@ -345,8 +365,6 @@ export function DeskRightProps3D({
       if (rightSpoolRef.current) rightSpoolRef.current.rotation.y -= delta * 2.6;
     }
   });
-
-  const isDark = theme === "darkroom";
 
   return (
     <group>
@@ -504,7 +522,7 @@ export function DeskRightProps3D({
       {/* 3. Fanned Poetry Draft Sheets + Fountain Pen (Interactive) */}
       <group
         ref={poetryGroupRef}
-        position={[0.46, 0.002, 0.14]}
+        position={[0.48, POETRY_REST_Y, 0.14]}
         rotation={[0, -0.1, 0]}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -520,29 +538,29 @@ export function DeskRightProps3D({
           onInspect({ kind: "poetry" });
         }}
       >
-        <mesh position={[-0.012, 0.0008, 0.008]} rotation={[0, -0.14, 0]} receiveShadow castShadow>
+        <mesh position={[-0.012, 0.0007, 0.008]} rotation={[0, -0.14, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.148, 0.0014, 0.198]} />
           <meshStandardMaterial color="#EADFCF" roughness={0.9} />
         </mesh>
-        <mesh position={[0.008, 0.002, -0.004]} rotation={[0, 0.09, 0]} receiveShadow castShadow>
+        <mesh position={[0.008, 0.0021, -0.004]} rotation={[0, 0.09, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.148, 0.0014, 0.198]} />
           <meshStandardMaterial color="#EFE6D7" roughness={0.9} />
         </mesh>
-        <mesh position={[0.008, 0.003, -0.004]} rotation={[-Math.PI / 2, 0, 0.09]}>
+        <mesh position={[0.008, 0.0029, -0.004]} rotation={[-Math.PI / 2, 0, 0.09]}>
           <planeGeometry args={[0.146, 0.196]} />
           <meshStandardMaterial map={poetryTex1} roughness={0.88} />
         </mesh>
-        <mesh position={[0, 0.0038, 0]} receiveShadow castShadow>
+        <mesh position={[0, 0.0036, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.148, 0.0016, 0.198]} />
           <meshStandardMaterial color="#F3ECDD" roughness={0.88} />
         </mesh>
-        <mesh position={[0, 0.0048, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[0, 0.0045, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.146, 0.196]} />
           <meshStandardMaterial map={poetryTex0} roughness={0.88} />
         </mesh>
 
         {/* Fountain Pen */}
-        <group position={[0.042, 0.009, 0.032]} rotation={[0, 0.48, Math.PI / 2]}>
+        <group position={[0.042, 0.0089, 0.032]} rotation={[0, 0.48, Math.PI / 2]}>
           <mesh castShadow>
             <cylinderGeometry args={[0.0044, 0.004, 0.125, 14]} />
             <meshStandardMaterial color="#1E1C1A" roughness={0.32} />
@@ -593,9 +611,8 @@ export function DeskRightProps3D({
         </mesh>
       </group>
 
-      {/* 5. Speckled Ceramic Mug on Signed Cork Coaster */}
+      {/* 5. Signed Cork Coaster */}
       <group position={[0.54, 0, -0.02]}>
-        {/* Signature Cork Coaster */}
         <mesh position={[0, 0.002, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.09, 0.004, 0.09]} />
           <meshStandardMaterial color="#9E764E" roughness={0.9} />
@@ -603,21 +620,6 @@ export function DeskRightProps3D({
         <mesh position={[0, 0.0043, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.088, 0.088]} />
           <meshStandardMaterial ref={coasterMatRef} roughness={0.86} />
-        </mesh>
-        {/* Ceramic Mug Body */}
-        <mesh position={[0, 0.044, -0.006]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.034, 0.031, 0.08, 24]} />
-          <meshStandardMaterial color={isDark ? "#DFD7CA" : "#EFE9DF"} roughness={0.55} />
-        </mesh>
-        {/* Dark Coffee Surface */}
-        <mesh position={[0, 0.0846, -0.006]}>
-          <cylinderGeometry args={[0.0295, 0.0295, 0.0016, 20]} />
-          <meshStandardMaterial color="#2A1A12" roughness={0.18} />
-        </mesh>
-        {/* Mug Handle */}
-        <mesh position={[0.034, 0.044, -0.006]} rotation={[0, 0, -Math.PI / 2]} castShadow>
-          <torusGeometry args={[0.018, 0.0045, 10, 20, Math.PI]} />
-          <meshStandardMaterial color={isDark ? "#DFD7CA" : "#EFE9DF"} roughness={0.55} />
         </mesh>
       </group>
 

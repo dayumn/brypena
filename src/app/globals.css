@@ -173,6 +173,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -191,6 +192,7 @@ body {
 }
 
 @media (pointer: fine) {
+
   html.has-custom-cursor,
   html.has-custom-cursor * {
     cursor: none !important;
@@ -229,7 +231,7 @@ body {
   opacity: 0.048;
 }
 
-.studio-grid-bg > * {
+.studio-grid-bg>* {
   position: relative;
   z-index: 1;
 }
@@ -238,15 +240,19 @@ body {
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   25% {
     transform: translate3d(-1.5%, 1%, 0);
   }
+
   50% {
     transform: translate3d(1%, -1.5%, 0);
   }
+
   75% {
     transform: translate3d(-1%, -1%, 0);
   }
+
   100% {
     transform: translate3d(0, 0, 0);
   }
@@ -264,6 +270,7 @@ body {
     opacity: 0;
     transform: translate3d(0, calc(var(--kinetic-dir, 1) * 115%), 0);
   }
+
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -275,6 +282,7 @@ body {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     opacity: 0;
     transform: translate3d(0, calc(var(--kinetic-dir, 1) * -115%), 0);
@@ -286,6 +294,7 @@ body {
     opacity: 0;
     transform: translate3d(0, 18px, 0) scale(0.96);
   }
+
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -297,6 +306,7 @@ body {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
+
   100% {
     opacity: 0;
     transform: translate3d(0, 14px, 0) scale(0.96);
@@ -337,10 +347,12 @@ body {
 }
 
 @keyframes caret-blink {
+
   0%,
   45% {
     opacity: 1;
   }
+
   55%,
   100% {
     opacity: 0;
@@ -362,6 +374,7 @@ body {
     opacity: 0;
     transform: translate3d(0, 44px, 0) scale(0.97);
   }
+
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -373,10 +386,12 @@ body {
 }
 
 @keyframes scroll-cue-bob {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(0, 5px, 0);
   }
@@ -387,10 +402,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .poem-stack-rise,
   .scroll-cue-bob {
     animation: none;
   }
+
   .sticker-diecut,
   .sticker-badge {
     transition: none;
@@ -400,15 +417,7 @@ body {
 /* ---- Tactile Die-Cut Vinyl Stickers ---- */
 .sticker-diecut {
   filter:
-    drop-shadow(1.8px 0 0 #FAF8F4)
-    drop-shadow(-1.8px 0 0 #FAF8F4)
-    drop-shadow(0 1.8px 0 #FAF8F4)
-    drop-shadow(0 -1.8px 0 #FAF8F4)
-    drop-shadow(1.3px 1.3px 0 #FAF8F4)
-    drop-shadow(-1.3px -1.3px 0 #FAF8F4)
-    drop-shadow(1.3px -1.3px 0 #FAF8F4)
-    drop-shadow(-1.3px 1.3px 0 #FAF8F4)
-    drop-shadow(0 3px 5px rgba(23, 20, 16, 0.22));
+    drop-shadow(1.8px 0 0 #FAF8F4) drop-shadow(-1.8px 0 0 #FAF8F4) drop-shadow(0 1.8px 0 #FAF8F4) drop-shadow(0 -1.8px 0 #FAF8F4) drop-shadow(1.3px 1.3px 0 #FAF8F4) drop-shadow(-1.3px -1.3px 0 #FAF8F4) drop-shadow(1.3px -1.3px 0 #FAF8F4) drop-shadow(-1.3px 1.3px 0 #FAF8F4) drop-shadow(0 3px 5px rgba(23, 20, 16, 0.22));
   transition: transform 220ms var(--ease-tactile), filter 220ms var(--ease-tactile);
   will-change: transform;
 }
@@ -417,15 +426,7 @@ body {
 .sticker-diecut:hover {
   transform: translateY(-2px) scale(1.07);
   filter:
-    drop-shadow(1.8px 0 0 #FAF8F4)
-    drop-shadow(-1.8px 0 0 #FAF8F4)
-    drop-shadow(0 1.8px 0 #FAF8F4)
-    drop-shadow(0 -1.8px 0 #FAF8F4)
-    drop-shadow(1.3px 1.3px 0 #FAF8F4)
-    drop-shadow(-1.3px -1.3px 0 #FAF8F4)
-    drop-shadow(1.3px -1.3px 0 #FAF8F4)
-    drop-shadow(-1.3px 1.3px 0 #FAF8F4)
-    drop-shadow(0 6px 10px rgba(23, 20, 16, 0.28));
+    drop-shadow(1.8px 0 0 #FAF8F4) drop-shadow(-1.8px 0 0 #FAF8F4) drop-shadow(0 1.8px 0 #FAF8F4) drop-shadow(0 -1.8px 0 #FAF8F4) drop-shadow(1.3px 1.3px 0 #FAF8F4) drop-shadow(-1.3px -1.3px 0 #FAF8F4) drop-shadow(1.3px -1.3px 0 #FAF8F4) drop-shadow(-1.3px 1.3px 0 #FAF8F4) drop-shadow(0 6px 10px rgba(23, 20, 16, 0.28));
 }
 
 .sticker-badge {
@@ -446,12 +447,10 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-    132deg,
-    rgba(255, 255, 255, 0.32) 0%,
-    rgba(255, 255, 255, 0.08) 38%,
-    rgba(255, 255, 255, 0) 56%
-  );
+  background: linear-gradient(132deg,
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0.08) 38%,
+      rgba(255, 255, 255, 0) 56%);
 }
 
 .group:hover .sticker-badge,
