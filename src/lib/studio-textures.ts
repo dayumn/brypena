@@ -43,11 +43,20 @@ function configureTexture(
   return tex;
 }
 
+const pbrCache = new Map<string, PBRTextureSet>();
+
 /**
  * Generates warm architectural oak (daylight) or walnut (darkroom) PBR maps.
  */
-export function createWoodPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
-  const size = 1024;
+export function createWoodPBR(
+  mode: "daylight" | "darkroom",
+  size = 512
+): PBRTextureSet {
+  const key = `wood-${mode}-${size}`;
+  const cached = pbrCache.get(key);
+  if (cached) return cached;
+
+  const scale = size / 512;
   const rng = mulberry32(mode === "daylight" ? 4109 : 8821);
 
   const [albedoCanvas, albedoCtx] = makeCanvas(size, size);
@@ -66,6 +75,9 @@ export function createWoodPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
   roughCtx.fillStyle = "rgb(165, 165, 165)";
   roughCtx.fillRect(0, 0, size, size);
 
+  const grainCount = Math.round(90 * scale);
+  const poreCount = Math.round(220 * scale);
+
   for (let p = 0; p < plankCount; p++) {
     const y0 = p * plankH;
     const toneShift = (rng() - 0.5) * 14;
@@ -76,15 +88,15 @@ export function createWoodPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
     albedoCtx.fillRect(0, y0, size, plankH);
 
     // Cathedral grain fibers
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < grainCount; i++) {
       const fy = y0 + rng() * plankH;
-      const amp = 2 + rng() * 6;
-      const freq = 0.005 + rng() * 0.012;
+      const amp = (2 + rng() * 6) * scale;
+      const freq = (0.005 + rng() * 0.012) / Math.max(0.5, scale);
       const phase = rng() * Math.PI * 2;
       const alpha = 0.06 + rng() * 0.14;
 
       albedoCtx.strokeStyle = `rgba(${grainDark[0]}, ${grainDark[1]}, ${grainDark[2]}, ${alpha})`;
-      albedoCtx.lineWidth = 0.8 + rng() * 1.8;
+      albedoCtx.lineWidth = (0.8 + rng() * 1.4) * scale;
       albedoCtx.beginPath();
 
       bumpCtx.strokeStyle = `rgba(90, 90, 90, ${alpha * 1.1})`;
@@ -113,10 +125,10 @@ export function createWoodPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
     }
 
     // Fine wood pores
-    for (let k = 0; k < 420; k++) {
+    for (let k = 0; k < poreCount; k++) {
       const px = rng() * size;
       const py = y0 + rng() * plankH;
-      const len = 6 + rng() * 24;
+      const len = (6 + rng() * 20) * scale;
       albedoCtx.fillStyle = `rgba(${grainDark[0] - 15}, ${grainDark[1] - 12}, ${grainDark[2] - 10}, 0.12)`;
       albedoCtx.fillRect(px, py, len, 1);
       bumpCtx.fillStyle = "rgba(70, 70, 70, 0.25)";
@@ -130,18 +142,27 @@ export function createWoodPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
     bumpCtx.fillRect(0, y0, size, 2);
   }
 
-  return {
-    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1 }),
-    bumpMap: configureTexture(bumpCanvas, { repeatX: 1, repeatY: 1 }),
-    roughnessMap: configureTexture(roughCanvas, { repeatX: 1, repeatY: 1 }),
+  const out: PBRTextureSet = {
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1, anisotropy: 4 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 1, repeatY: 1, anisotropy: 4 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 1, repeatY: 1, anisotropy: 4 }),
   };
+  pbrCache.set(key, out);
+  return out;
 }
 
 /**
  * Generates matte limewash plaster PBR maps for the studio walls.
  */
-export function createPlasterPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
-  const size = 1024;
+export function createPlasterPBR(
+  mode: "daylight" | "darkroom",
+  size = 512
+): PBRTextureSet {
+  const key = `plaster-${mode}-${size}`;
+  const cached = pbrCache.get(key);
+  if (cached) return cached;
+
+  const scale = size / 512;
   const rng = mulberry32(mode === "daylight" ? 1903 : 7411);
 
   const [albedoCanvas, albedoCtx] = makeCanvas(size, size);
@@ -155,11 +176,11 @@ export function createPlasterPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
   roughCtx.fillStyle = "rgb(232, 232, 232)";
   roughCtx.fillRect(0, 0, size, size);
 
-  // Soft limewash mineral clouds
-  for (let i = 0; i < 140; i++) {
+  const cloudCount = Math.round(75 * scale);
+  for (let i = 0; i < cloudCount; i++) {
     const cx = rng() * size;
     const cy = rng() * size;
-    const r = 60 + rng() * 190;
+    const r = (40 + rng() * 110) * scale;
     const grad = albedoCtx.createRadialGradient(cx, cy, 4, cx, cy, r);
     const bright = rng() > 0.5;
     const c =
@@ -182,11 +203,11 @@ export function createPlasterPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
     bumpCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
 
-  // Fine mineral speckling
-  for (let i = 0; i < 6000; i++) {
+  const speckCount = Math.round(1800 * scale);
+  for (let i = 0; i < speckCount; i++) {
     const x = rng() * size;
     const y = rng() * size;
-    const w = 1 + rng() * 1.5;
+    const w = 1 + rng() * 1.4;
     albedoCtx.fillStyle =
       mode === "daylight" ? "rgba(140, 128, 114, 0.06)" : "rgba(255, 240, 220, 0.025)";
     albedoCtx.fillRect(x, y, w, w);
@@ -194,11 +215,13 @@ export function createPlasterPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
     bumpCtx.fillRect(x, y, w, w);
   }
 
-  return {
-    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1 }),
-    bumpMap: configureTexture(bumpCanvas, { repeatX: 1, repeatY: 1 }),
-    roughnessMap: configureTexture(roughCanvas, { repeatX: 1, repeatY: 1 }),
+  const out: PBRTextureSet = {
+    map: configureTexture(albedoCanvas, { colorSpace: THREE.SRGBColorSpace, repeatX: 1, repeatY: 1, anisotropy: 4 }),
+    bumpMap: configureTexture(bumpCanvas, { repeatX: 1, repeatY: 1, anisotropy: 4 }),
+    roughnessMap: configureTexture(roughCanvas, { repeatX: 1, repeatY: 1, anisotropy: 4 }),
   };
+  pbrCache.set(key, out);
+  return out;
 }
 
 /**
@@ -327,13 +350,20 @@ export function createCorkPBR(): PBRTextureSet {
  * Generates physical carved / engraved wall lettering ("BRYANT PEÑA") paired with
  * a beveled bump map so overhead & screen light catches the recessed edges naturally.
  */
-export function createWallEngravedPBR(mode: "daylight" | "darkroom"): PBRTextureSet {
-  const w = 2400;
-  const h = 420;
+export function createWallEngravedPBR(
+  mode: "daylight" | "darkroom",
+  w = 1400,
+  h = 260
+): PBRTextureSet {
+  const key = `engraved-${mode}-${w}x${h}`;
+  const cached = pbrCache.get(key);
+  if (cached) return cached;
+
+  const scale = w / 2400;
   const [albedoCanvas, albedoCtx] = makeCanvas(w, h);
   const [bumpCanvas, bumpCtx] = makeCanvas(w, h);
 
-  const fontSpec = '800 228px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+  const fontSpec = `800 ${Math.round(228 * scale)}px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif`;
   const letterText = "BRYANT  PEÑA";
   const cx = w / 2;
   const cy = h / 2;
@@ -345,40 +375,36 @@ export function createWallEngravedPBR(mode: "daylight" | "darkroom"): PBRTexture
   bumpCtx.textAlign = "center";
   bumpCtx.textBaseline = "middle";
   bumpCtx.font = fontSpec;
-  bumpCtx.filter = "blur(3px)";
+  bumpCtx.filter = "blur(2px)";
   bumpCtx.fillStyle = "rgb(36, 36, 36)";
   bumpCtx.fillText(letterText, cx, cy);
   bumpCtx.restore();
 
-  // 2. Albedo & micro-ambient-occlusion carved channel (transparent outside glyphs)
+  // 2. Albedo & micro-ambient-occlusion carved channel
   albedoCtx.clearRect(0, 0, w, h);
   albedoCtx.save();
   albedoCtx.textAlign = "center";
   albedoCtx.textBaseline = "middle";
   albedoCtx.font = fontSpec;
 
-  // Bottom lip grazing highlight where overhead/lamp light catches the carved bevel
   albedoCtx.fillStyle =
     mode === "daylight" ? "rgba(255, 253, 248, 0.55)" : "rgba(255, 236, 210, 0.16)";
-  albedoCtx.fillText(letterText, cx, cy + 4);
+  albedoCtx.fillText(letterText, cx, cy + Math.max(2, Math.round(4 * scale)));
 
-  // Subtle top lip shadow rim right above the carve
   albedoCtx.fillStyle =
     mode === "daylight" ? "rgba(38, 33, 27, 0.12)" : "rgba(0, 0, 0, 0.45)";
-  albedoCtx.fillText(letterText, cx, cy - 3);
+  albedoCtx.fillText(letterText, cx, cy - Math.max(2, Math.round(3 * scale)));
 
-  // Recessed stone interior base fill
   albedoCtx.fillStyle =
     mode === "daylight" ? "rgba(182, 173, 159, 0.42)" : "rgba(14, 12, 10, 0.65)";
   albedoCtx.fillText(letterText, cx, cy);
 
-  // Inner top shadow cast onto the recessed glyph floor
   albedoCtx.globalCompositeOperation = "source-atop";
   albedoCtx.shadowColor =
     mode === "daylight" ? "rgba(42, 36, 30, 0.34)" : "rgba(0, 0, 0, 0.72)";
-  albedoCtx.shadowBlur = 9;
+  albedoCtx.shadowBlur = Math.max(4, Math.round(9 * scale));
   albedoCtx.shadowOffsetX = 0;
-  albedoCtx.shadowOffsetY = 6;
+  albedoCtx.shadowOffsetY = Math.max(3, Math.round(6 * scale));
   albedoCtx.fillStyle =
     mode === "daylight" ? "rgba(196, 187, 173, 0.32)" : "rgba(16, 14, 12, 0.55)";
   albedoCtx.fillText(letterText, cx, cy);
@@ -386,14 +412,16 @@ export function createWallEngravedPBR(mode: "daylight" | "darkroom"): PBRTexture
 
   const mapTex = new THREE.CanvasTexture(albedoCanvas);
   mapTex.colorSpace = THREE.SRGBColorSpace;
-  mapTex.anisotropy = 12;
+  mapTex.anisotropy = 4;
   mapTex.needsUpdate = true;
 
   const bumpTex = new THREE.CanvasTexture(bumpCanvas);
-  bumpTex.anisotropy = 8;
+  bumpTex.anisotropy = 4;
   bumpTex.needsUpdate = true;
 
-  return { map: mapTex, bumpMap: bumpTex };
+  const out: PBRTextureSet = { map: mapTex, bumpMap: bumpTex };
+  pbrCache.set(key, out);
+  return out;
 }
 
 export function createWallEmbossedTexture(mode: "daylight" | "darkroom"): THREE.CanvasTexture {
@@ -402,6 +430,9 @@ export function createWallEmbossedTexture(mode: "daylight" | "darkroom"): THREE.
 
 export function disposeTextureSet(set: PBRTextureSet | null | undefined) {
   if (!set) return;
+  for (const cached of pbrCache.values()) {
+    if (cached === set) return;
+  }
   set.map?.dispose();
   set.bumpMap?.dispose();
   set.roughnessMap?.dispose();

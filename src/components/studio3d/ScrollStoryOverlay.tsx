@@ -1,34 +1,44 @@
 "use client";
 
 import type { RefObject } from "react";
+import { Feather } from "lucide-react";
 import { communityClusters } from "@/data/wall";
 import type { StudioStoryBeatId } from "@/lib/studio-camera";
-import { PoetryIntroTypewriter, PoemStackStage } from "./PoemTypewriterStage";
 import { StoryWords } from "./StoryWords";
 
 const INTRO_COPY = "Off the clock, most of my life lives right here on this board.";
 const POETRY_COPY =
-  "Whenever the noise in my head gets too loud, I just grab my pen — like it's the only weapon I have for the battles nobody else sees.";
+  "Whenever the noise in my head gets too loud, I just grab my pen—like it's the only weapon I have for the battles nobody else sees.";
 
 const CORK_SPOTLIGHT_MASK =
   "linear-gradient(to right, #000 0, #000 22.5%, transparent 25.5%, transparent 50.5%, #000 53.5%, #000 100%)";
 
+const POETRY_SPOTLIGHT_MASK =
+  "linear-gradient(to right, #000 0, #000 10%, transparent 14%, transparent 51%, #000 55%, #000 100%)";
+
+const SPOTLIGHT_PORTRAIT_MASK =
+  "linear-gradient(to bottom, rgba(0,0,0,0.58) 0%, transparent 6%, transparent 53%, #000 59%, #000 100%)";
+
 /**
- * Scroll-driven story overlay. The photocards themselves stay mounted on the 3D
- * corkboard; this layer only provides the focus veil (blur + dim around the
- * picked card) and the prose. CSS vars --veil / --enter / --exit are scrubbed
- * from the scroll handler via `overlayRef`.
+ * Scroll-driven story overlay. Photobooths and poetry sheets stay physical in
+ * the 3D scene; this layer adds a clean spotlight veil plus animated prose and
+ * an optional minimalist CTA to read poems without forcing a multi-poem scroll.
  */
 export function ScrollStoryOverlay({
   beat,
-  poemIndex,
+  poemIndex: _poemIndex,
   overlayRef,
+  onOpenWriting,
 }: {
   beat: StudioStoryBeatId | null;
-  poemIndex: number;
+  poemIndex?: number;
   overlayRef: RefObject<HTMLDivElement | null>;
+  onOpenWriting?: () => void;
 }) {
+  void _poemIndex;
   const isCork = beat === "cork-uxlb" || beat === "cork-yses" || beat === "cork-outreach";
+  const isPoetry = beat === "desk-poetry" || beat === "desk-poetry-intro";
+  const isSpotlight = isCork || isPoetry;
   const cluster =
     beat === "cork-uxlb"
       ? communityClusters[0]
@@ -38,6 +48,12 @@ export function ScrollStoryOverlay({
           ? communityClusters[2]
           : null;
 
+  const desktopMask = isCork
+    ? CORK_SPOTLIGHT_MASK
+    : isPoetry
+      ? POETRY_SPOTLIGHT_MASK
+      : undefined;
+
   return (
     <div
       ref={overlayRef}
@@ -45,44 +61,82 @@ export function ScrollStoryOverlay({
       className="pointer-events-none fixed inset-0 z-[32]"
       style={{ visibility: "hidden" }}
     >
-      {/* Focus veil: blurs + dims everything except the picked photocard */}
+      {/* Focus veil: desktop horizontal left-spotlight vs mobile vertical top-spotlight */}
       <div
         aria-hidden="true"
-        className="absolute inset-0"
+        className="absolute inset-0 hidden md:block"
         style={{
           opacity: "var(--veil, 0)",
-          background: isCork ? "rgba(14,13,12,0.46)" : "rgba(14,13,12,0.62)",
-          backdropFilter: isCork ? "blur(9px)" : "blur(5px)",
-          WebkitBackdropFilter: isCork ? "blur(9px)" : "blur(5px)",
-          maskImage: isCork ? CORK_SPOTLIGHT_MASK : undefined,
-          WebkitMaskImage: isCork ? CORK_SPOTLIGHT_MASK : undefined,
+          background: isSpotlight ? "rgba(14,13,12,0.66)" : "rgba(14,13,12,0.68)",
+          backdropFilter: isSpotlight ? "blur(9px)" : "blur(5px)",
+          WebkitBackdropFilter: isSpotlight ? "blur(9px)" : "blur(5px)",
+          maskImage: desktopMask,
+          WebkitMaskImage: desktopMask,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 md:hidden"
+        style={{
+          opacity: "var(--veil, 0)",
+          background: isSpotlight ? "rgba(14,13,12,0.68)" : "rgba(14,13,12,0.7)",
+          backdropFilter: isSpotlight ? "blur(7px)" : "blur(4px)",
+          WebkitBackdropFilter: isSpotlight ? "blur(7px)" : "blur(4px)",
+          maskImage: isSpotlight ? SPOTLIGHT_PORTRAIT_MASK : undefined,
+          WebkitMaskImage: isSpotlight ? SPOTLIGHT_PORTRAIT_MASK : undefined,
         }}
       />
 
       {beat === "cork-intro" && (
-        <div className="absolute inset-0 flex items-center justify-center px-8">
+        <div className="absolute inset-0 flex items-center justify-center px-6 sm:px-8">
           <div className="max-w-xl text-center">
             <StoryWords
               text={INTRO_COPY}
-              className="text-2xl font-medium leading-snug tracking-[-0.01em] text-[#F2ECE2] sm:text-[30px]"
+              className="text-xl font-medium leading-snug tracking-[-0.01em] text-[#F2ECE2] sm:text-2xl md:text-[30px]"
             />
           </div>
         </div>
       )}
 
       {isCork && cluster && (
-        <div className="absolute inset-y-0 right-0 flex w-[45%] items-center pl-12 pr-[6vw] sm:pl-16 lg:pl-20">
+        <div className="absolute inset-x-0 bottom-0 flex h-[44%] items-center px-6 pb-8 md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[45%] md:pb-0 md:pl-16 md:pr-[6vw]">
           <StoryWords
             key={cluster.id}
             text={cluster.storyLine}
-            className="text-[22px] font-medium leading-[1.4] tracking-[-0.01em] text-[#F2ECE2] sm:text-[27px]"
+            links={cluster.storyLinks}
+            className="text-[18px] font-medium leading-[1.42] tracking-[-0.01em] text-[#F2ECE2] sm:text-[22px] md:text-[26px]"
           />
         </div>
       )}
 
-      {beat === "desk-poetry-intro" && <PoetryIntroTypewriter text={POETRY_COPY} />}
+      {isPoetry && (
+        <div className="absolute inset-x-0 bottom-0 flex h-[44%] flex-col justify-center px-6 pb-8 md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[45%] md:pb-0 md:pl-16 md:pr-[6vw]">
+          <StoryWords
+            key="desk-poetry-prose"
+            text={POETRY_COPY}
+            links={[{ phrase: "grab my pen", color: "#E59C68" }]}
+            className="text-[18px] font-medium leading-[1.42] tracking-[-0.01em] text-[#F2ECE2] sm:text-[22px] md:text-[26px]"
+          />
 
-      {beat === "desk-poetry" && <PoemStackStage poemIndex={poemIndex} />}
+          <div
+            className="mt-6"
+            style={{
+              opacity: "calc(var(--enter, 1) * (1 - var(--exit, 0)))",
+            }}
+          >
+            <button
+              type="button"
+              onClick={onOpenWriting}
+              data-testid="open-writing-cta"
+              data-cursor="READ POEMS"
+              className="pointer-events-auto group inline-flex w-fit cursor-pointer items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.06] px-4 py-2 text-xs font-medium tracking-[-0.01em] text-[#F2ECE2] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E59C68]/65 hover:bg-white/[0.12]"
+            >
+              <Feather className="h-3.5 w-3.5 text-[#E59C68]" aria-hidden="true" />
+              <span>Read</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

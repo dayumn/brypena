@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
+import { type GraphicsTier, TIER_BUDGETS } from "@/lib/device-tier";
 import { DESK_BOUNDS } from "@/lib/studio-camera";
 import {
   createPlasterPBR,
@@ -14,10 +16,20 @@ import {
 
 const noopRaycast = () => null;
 
-export function StudioRoomGeometry({ theme }: { theme: StudioTheme }) {
-  const woodTextures = useMemo(() => createWoodPBR(theme), [theme]);
-  const plasterTextures = useMemo(() => createPlasterPBR(theme), [theme]);
-  const wallEngraved = useMemo(() => createWallEngravedPBR(theme), [theme]);
+export function StudioRoomGeometry({
+  theme,
+  tier = "desktop",
+}: {
+  theme: StudioTheme;
+  tier?: GraphicsTier;
+}) {
+  const budget = TIER_BUDGETS[tier];
+  const woodTextures = useMemo(() => createWoodPBR(theme, budget.pbrSize), [theme, budget.pbrSize]);
+  const plasterTextures = useMemo(() => createPlasterPBR(theme, budget.pbrSize), [theme, budget.pbrSize]);
+  const wallEngraved = useMemo(
+    () => createWallEngravedPBR(theme, budget.engravedW, budget.engravedH),
+    [theme, budget.engravedW, budget.engravedH]
+  );
 
   useEffect(() => {
     return () => {
@@ -30,6 +42,8 @@ export function StudioRoomGeometry({ theme }: { theme: StudioTheme }) {
   const legHeight = Math.abs(DESK_BOUNDS.legFloorY) - DESK_BOUNDS.thickness;
   const legCenterY = -DESK_BOUNDS.thickness - legHeight / 2;
   const isDark = theme === "darkroom";
+  const size = useThree((s) => s.size);
+  const isPortrait = size.width / Math.max(1, size.height) < 0.9;
 
   return (
     <group>
@@ -160,14 +174,18 @@ export function StudioRoomGeometry({ theme }: { theme: StudioTheme }) {
       </mesh>
 
       {/* Full-Width Low-Relief Engraved Wall Typography ("BRYANT PEÑA") */}
-      <mesh position={[0, 0.72, DESK_BOUNDS.wallZ + 0.002]} raycast={noopRaycast}>
+      <mesh
+        position={[0, 0.72, DESK_BOUNDS.wallZ + 0.002]}
+        scale={isPortrait ? [0.47, 0.47, 1] : [1, 1, 1]}
+        raycast={noopRaycast}
+      >
         <planeGeometry args={[2.14, 0.37]} />
         <meshStandardMaterial
           map={wallEngraved.map}
           bumpMap={wallEngraved.bumpMap}
           bumpScale={0.012}
           transparent
-          opacity={isDark ? 0.76 : 0.88}
+          opacity={isDark ? 0.94 : 0.88}
           roughness={0.95}
           metalness={0.0}
           depthWrite={false}

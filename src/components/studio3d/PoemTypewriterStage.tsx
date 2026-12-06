@@ -1,6 +1,8 @@
 "use client";
 
-import { type CSSProperties, useEffect, useState } from "react";
+import { motion } from "motion/react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { deskPoems } from "@/data/poetry";
 import type { ConcretePoem } from "@/data/types";
 
@@ -140,6 +142,123 @@ export function PoemStackStage({ poemIndex }: { poemIndex: number }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+let hasShownPoetrySwipeHint = false;
+
+/**
+ * Interactive minimalist poem stack modal content (opened on click from the
+ * optional Writing showcase CTA or direct desk poetry inspection).
+ */
+export function InteractivePoemDeck() {
+  const [index, setIndex] = useState(0);
+  const count = deskPoems.length;
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [nudgeSwipe] = useState(() => {
+    if (hasShownPoetrySwipeHint) return false;
+    hasShownPoetrySwipeHint = true;
+    return true;
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") {
+        setIndex((prev) => (prev + 1) % count);
+      } else if (e.key === "ArrowLeft") {
+        setIndex((prev) => (prev - 1 + count) % count);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [count]);
+
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <motion.div
+        aria-label="Poetry drafts stack"
+        initial={nudgeSwipe ? { x: 0 } : false}
+        animate={nudgeSwipe ? { x: [0, -14, 0] } : undefined}
+        transition={{ duration: 0.72, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchStartRef.current;
+          touchStartRef.current = null;
+          if (!start) return;
+          const end = e.changedTouches[0];
+          if (!end) return;
+          const dx = end.clientX - start.x;
+          const dy = end.clientY - start.y;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            setIndex((prev) => (dx < 0 ? (prev + 1) % count : (prev - 1 + count) % count));
+          }
+        }}
+        className="relative h-[min(480px,64dvh)] w-[min(460px,86vw)] touch-pan-y select-none"
+      >
+        {deskPoems.map((poem, idx) => {
+          const stackPos = (idx - index + count) % count;
+          const pose = STACK_POSES[Math.min(stackPos, STACK_POSES.length - 1)];
+          const isTop = stackPos === 0;
+
+          return (
+            <div
+              key={poem.id}
+              role={isTop ? "button" : undefined}
+              tabIndex={isTop ? 0 : -1}
+              aria-label={isTop ? `${poem.title} — click for next poem` : undefined}
+              onClick={isTop ? () => setIndex((prev) => (prev + 1) % count) : undefined}
+              onKeyDown={
+                isTop
+                  ? (e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setIndex((prev) => (prev + 1) % count);
+                      }
+                    }
+                  : undefined
+              }
+              className={`material-poetry absolute inset-0 overflow-hidden px-6 py-6 sm:px-9 sm:py-8 ${
+                isTop ? "cursor-pointer" : "pointer-events-none"
+              }`}
+              style={{
+                transform: `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.r}deg)`,
+                zIndex: 10 - stackPos,
+                transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
+                boxShadow: "0 28px 72px rgba(0,0,0,0.55)",
+              }}
+            >
+              <PoemPaperContent poem={poem} index={idx} total={count} />
+            </div>
+          );
+        })}
+      </motion.div>
+
+      {/* Single-line minimalist icon pagination */}
+      <div className="flex items-center justify-center gap-6 whitespace-nowrap font-mono-archival text-xs text-[#F2ECE2]/85">
+        <button
+          type="button"
+          aria-label="Previous poem"
+          onClick={() => setIndex((prev) => (prev - 1 + count) % count)}
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 text-[#F2ECE2] transition hover:border-[#E59C68] hover:text-[#E59C68]"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <span className="whitespace-nowrap tracking-[0.14em] text-[#ABA397]">
+          0{index + 1} / 0{count}
+        </span>
+        <button
+          type="button"
+          aria-label="Next poem"
+          onClick={() => setIndex((prev) => (prev + 1) % count)}
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 text-[#F2ECE2] transition hover:border-[#E59C68] hover:text-[#E59C68]"
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

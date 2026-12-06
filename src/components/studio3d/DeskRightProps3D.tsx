@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import type { StudioStoryBeatId } from "@/lib/studio-camera";
 import type { StudioInspectTarget } from "./StudioObjectModal";
@@ -195,10 +196,12 @@ function createCalendarTexture(): THREE.CanvasTexture {
 }
 
 export function DeskRightProps3D({
+  theme = "daylight",
   isAudioPlaying,
   activeStoryBeat,
   onInspect,
 }: {
+  theme?: StudioTheme;
   isAudioPlaying: boolean;
   activeStoryBeat?: StudioStoryBeatId | null;
   onInspect: (target: StudioInspectTarget) => void;
@@ -213,6 +216,7 @@ export function DeskRightProps3D({
   const bookUnderstandRef = useRef<THREE.Group>(null);
   const bookAlignmentRef = useRef<THREE.Group>(null);
   const poetryGroupRef = useRef<THREE.Group>(null);
+  const poetrySpotLightRef = useRef<THREE.PointLight>(null);
   const leftSpoolRef = useRef<THREE.Mesh>(null);
   const rightSpoolRef = useRef<THREE.Mesh>(null);
   const clockMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -358,6 +362,15 @@ export function DeskRightProps3D({
         poetryGroupRef.current.position.y,
         targetY,
         1 - Math.exp(-10 * delta)
+      );
+    }
+    if (poetrySpotLightRef.current) {
+      const targetIntensity =
+        theme === "darkroom" && (activeStoryBeat === "desk-poetry" || poetryHovered) ? 0.18 : 0;
+      poetrySpotLightRef.current.intensity = THREE.MathUtils.lerp(
+        poetrySpotLightRef.current.intensity,
+        targetIntensity,
+        1 - Math.exp(-7 * delta)
       );
     }
     if (isAudioPlaying) {
@@ -522,8 +535,8 @@ export function DeskRightProps3D({
       {/* 3. Fanned Poetry Draft Sheets + Fountain Pen (Interactive) */}
       <group
         ref={poetryGroupRef}
-        position={[0.48, POETRY_REST_Y, 0.14]}
-        rotation={[0, -0.1, 0]}
+        position={[0.47, POETRY_REST_Y, 0.16]}
+        rotation={[0, -0.08, 0]}
         onPointerOver={(e) => {
           e.stopPropagation();
           setPoetryHovered(true);
@@ -538,6 +551,14 @@ export function DeskRightProps3D({
           onInspect({ kind: "poetry" });
         }}
       >
+        <pointLight
+          ref={poetrySpotLightRef}
+          position={[0.0, 0.24, 0.06]}
+          color="#FFF2DC"
+          intensity={0}
+          distance={0.75}
+          decay={2}
+        />
         <mesh position={[-0.012, 0.0007, 0.008]} rotation={[0, -0.14, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.148, 0.0014, 0.198]} />
           <meshStandardMaterial color="#EADFCF" roughness={0.9} />
@@ -572,10 +593,10 @@ export function DeskRightProps3D({
         </group>
       </group>
 
-      {/* 4. Smoked-Acrylic 3D Cassette Deck with Live Spinning Spools */}
+      {/* 4. Smoked-Acrylic 3D Cassette Deck with Live Spinning Spools (tucked cleanly aside) */}
       <group
-        position={[0.67, 0, 0.14]}
-        rotation={[0, -0.2, 0]}
+        position={[0.73, 0, 0.04]}
+        rotation={[0, -0.34, 0]}
         onPointerOver={(e) => {
           e.stopPropagation();
           setCursorLabel("CASSETTE DECK");
@@ -612,7 +633,7 @@ export function DeskRightProps3D({
       </group>
 
       {/* 5. Signed Cork Coaster */}
-      <group position={[0.54, 0, -0.02]}>
+      <group position={[0.44, 0, -0.02]}>
         <mesh position={[0, 0.002, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.09, 0.004, 0.09]} />
           <meshStandardMaterial color="#9E764E" roughness={0.9} />
@@ -624,7 +645,7 @@ export function DeskRightProps3D({
       </group>
 
       {/* 6. Standing Desk Calendar */}
-      <group position={[0.77, 0, -0.03]} rotation={[0, -0.28, 0]}>
+      <group position={[0.79, 0, -0.11]} rotation={[0, -0.32, 0]}>
         <mesh position={[0, 0.042, 0.012]} rotation={[-0.22, 0, 0]} castShadow>
           <boxGeometry args={[0.068, 0.082, 0.003]} />
           <meshStandardMaterial color="#FAF8F4" roughness={0.8} />

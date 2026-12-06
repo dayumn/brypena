@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
+import { type GraphicsTier, TIER_BUDGETS } from "@/lib/device-tier";
 
 const DAYLIGHT_BG = new THREE.Color("#EDE4D4");
 const DARKROOM_BG = new THREE.Color("#12100E");
@@ -17,14 +18,22 @@ const DARKROOM_BG = new THREE.Color("#12100E");
 export const WINDOW_SUN_DIRECTION = new THREE.Vector3(0.75, -0.55, 0.51).normalize();
 export const WINDOW_SUN_ORIGIN: [number, number, number] = [-0.78, 0.4, -0.43];
 
-export function StudioLighting({ theme }: { theme: StudioTheme }) {
+export function StudioLighting({
+  theme,
+  tier = "desktop",
+}: {
+  theme: StudioTheme;
+  tier?: GraphicsTier;
+}) {
   const isDark = theme === "darkroom";
+  const budget = TIER_BUDGETS[tier];
 
   const sunLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const wallBounceRef = useRef<THREE.PointLight>(null);
+  const topWallLightRef = useRef<THREE.PointLight>(null);
   const spotTarget = useMemo(() => {
     const obj = new THREE.Object3D();
     obj.position.set(0.0, 0.04, -0.06);
@@ -87,6 +96,14 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
         step
       );
     }
+
+    if (topWallLightRef.current) {
+      topWallLightRef.current.intensity = THREE.MathUtils.lerp(
+        topWallLightRef.current.intensity,
+        isDark ? 1.05 : 0.0,
+        step
+      );
+    }
   });
 
   return (
@@ -94,7 +111,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
       <color attach="background" args={[isDark ? "#12100E" : "#EDE4D4"]} />
       <fog attach="fog" args={[isDark ? "#12100E" : "#EDE4D4", 5.2, 12]} />
 
-      <Environment key={`env-${theme}`} resolution={256} frames={1}>
+      <Environment key={`env-${theme}-${tier}`} resolution={budget.envRes} frames={1}>
         <Lightformer
           form="rect"
           intensity={isDark ? 0.05 : 0.7}
@@ -138,7 +155,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
         color="#FFD6A0"
         intensity={isDark ? 0.0 : 2.35}
         castShadow={!isDark}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[budget.shadowMapSize, budget.shadowMapSize]}
         shadow-radius={2.5}
         shadow-bias={-0.0002}
         shadow-normalBias={0.008}
@@ -171,7 +188,7 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
         penumbra={1}
         decay={1.35}
         castShadow={isDark}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[budget.shadowMapSize, budget.shadowMapSize]}
         shadow-radius={4}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
@@ -187,15 +204,25 @@ export function StudioLighting({ theme }: { theme: StudioTheme }) {
         decay={1.55}
       />
 
+      {/* Dedicated warm gallery light washing the upper BRYANT PEÑA engraving in darkroom mode */}
+      <pointLight
+        ref={topWallLightRef}
+        position={[0.0, 0.96, -0.12]}
+        color="#FFD8A8"
+        intensity={isDark ? 1.05 : 0.0}
+        distance={2.5}
+        decay={1.35}
+      />
+
       {/* Grounded contact shadows beneath all desk objects */}
       <ContactShadows
-        key={`contact-${theme}`}
+        key={`contact-${theme}-${tier}`}
         position={[0, 0.001, 0]}
         opacity={isDark ? 0.46 : 0.27}
         scale={2.4}
         blur={2.1}
         far={0.75}
-        resolution={512}
+        resolution={budget.contactRes}
         frames={1}
         color={isDark ? "#060403" : "#6B4B2E"}
       />

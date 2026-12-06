@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Copy, FileDown, Mail } from "lucide-react";
 import Lenis from "lenis";
 import { DeviceNav } from "@/components/studio/DeviceNav";
+import { GlobalNav, type GlobalNavTarget } from "@/components/studio/GlobalNav";
 import { CommandPalette } from "@/components/studio/CommandPalette";
 import { PixelToAboutReveal } from "@/components/studio/PixelToAboutReveal";
-import { RoomNav } from "@/components/studio/RoomNav";
+import { ContactBloomFooter } from "@/components/studio/ContactBloomFooter";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
@@ -20,6 +20,7 @@ import { MonitorFinale } from "@/components/studio/MonitorFinale";
 import { ScrollStoryOverlay } from "@/components/studio3d/ScrollStoryOverlay";
 import { StudioObjectModal, type StudioInspectTarget } from "@/components/studio3d/StudioObjectModal";
 import { publicResume } from "@/data/resume";
+import { hasWebGLSupport, isCoarseTouchDevice } from "@/lib/device-tier";
 import type { FlagshipProject } from "@/data/types";
 import {
   evaluateStoryBeat,
@@ -47,21 +48,17 @@ const emptySubscribe = () => () => {};
 
 function subscribeViewport(cb: () => void) {
   if (typeof window === "undefined") return () => {};
-  const mqDesktop = window.matchMedia("(min-width: 768px)");
   const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mqDesktop.addEventListener("change", cb);
   mqReduced.addEventListener("change", cb);
   return () => {
-    mqDesktop.removeEventListener("change", cb);
     mqReduced.removeEventListener("change", cb);
   };
 }
 
 function getUse3DSnapshot(): boolean {
   if (typeof window === "undefined") return false;
-  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return isDesktop && !reduced;
+  return hasWebGLSupport() && !reduced;
 }
 
 function clamp01(v: number): number {
@@ -82,8 +79,12 @@ export default function HomePage() {
   const [insideDevice, setInsideDevice] = useState(true);
   const [aboutRevealed, setAboutRevealed] = useState(false);
   const [canvasPaused, setCanvasPaused] = useState(true);
+  const [studioMounted, setStudioMounted] = useState(false);
   const [inExitStage, setInExitStage] = useState(false);
+  const [exitTransitioning, setExitTransitioning] = useState(false);
+  const [studioFinaleReached, setStudioFinaleReached] = useState(false);
   const [activeStoryBeat, setActiveStoryBeat] = useState<StudioStoryBeatId | null>(null);
+  const [activeNavSection, setActiveNavSection] = useState<GlobalNavTarget>("about");
   const [poemIndex, setPoemIndex] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
@@ -98,15 +99,32 @@ export default function HomePage() {
   const retroBridgeRef = useRef<HTMLDivElement>(null);
   const exitRunwayRef = useRef<HTMLDivElement>(null);
   const exitVeilRef = useRef<HTMLDivElement>(null);
+  const exitVeilCopyRef = useRef<HTMLDivElement>(null);
   const storyOverlayRef = useRef<HTMLDivElement>(null);
   const zoomProgressRef = useRef(1);
   const exitProgressRef = useRef(0);
   const pendingStoryEpRef = useRef<number | null>(null);
+  const pendingNavTargetRef = useRef<GlobalNavTarget | null>(null);
   const hasInitializedLandingRef = useRef(false);
   const hasLandedLenisRef = useRef(false);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
+  const runwayMetricsRef = useRef({ zoomH: 1, exitTop: 10000, exitH: 1 });
+
+  useEffect(() => {
+    if (!isMounted || !use3D || studioMounted) return;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const idleId = w.requestIdleCallback(() => setStudioMounted(true), { timeout: 1600 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(() => setStudioMounted(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, [isMounted, studioMounted, use3D]);
 
   useEffect(() => {
     return () => {
@@ -149,12 +167,13 @@ export default function HomePage() {
     const exitVeil = exitVeilRef.current;
     if (!runway || !insideEl) return;
 
-    const exitRect = exitRunway?.getBoundingClientRect();
-    const exitTotal = exitRect ? Math.max(1, exitRect.height) : 1;
-    const exitRaw = exitRect ? clamp01((window.innerHeight - exitRect.top) / exitTotal) : 0;
-    const inExit = exitRaw > 0.004;
+    const scrollY = window.scrollY;
+    const { zoomH, exitTop, exitH } = runwayMetricsRef.current;
+    const exitRaw = exitRunway ? clamp01((scrollY + window.innerHeight - exitTop) / Math.max(1, exitH)) : 0;
+    const inExit = exitRaw > 0.001;
 
     if (inExit) {
+      setExitTransitioning((prev) => (prev ? prev : true));
       if (scrollCueRef.current) {
         scrollCueRef.current.style.opacity = "0";
         scrollCueRef.current.style.visibility = "hidden";
@@ -168,15 +187,19 @@ export default function HomePage() {
         bridgeEl.style.visibility = "hidden";
       }
 
-      // Phase A: literal rising bottom sheet (0..0.12), fullscreen hold (0.12..0.18), dissolve into 3D room (0.18..0.24)
+      // Phase A: rising solid sheet (0..0.08), copy fades out cleanly while opaque (0.08..0.12), empty solid fades into 3D room (0.13..0.185)
       const riseT = clamp01(exitRaw / 0.08);
       const easedRise = riseT * riseT * (3 - 2 * riseT);
       const translateY = (1 - easedRise) * 100;
       const topRadiusPx = Math.round((1 - easedRise) * 28);
       const veilOpacity =
-        exitRaw < 0.115
+        exitRaw < 0.13
           ? clamp01(exitRaw / 0.018)
-          : 1 - clamp01((exitRaw - 0.115) / 0.045);
+          : 1 - clamp01((exitRaw - 0.13) / 0.055);
+      const copyOpacity =
+        exitRaw < 0.08
+          ? clamp01((exitRaw - 0.008) / 0.045)
+          : 1 - clamp01((exitRaw - 0.08) / 0.035);
 
       if (exitVeil) {
         exitVeil.style.transform = `translate3d(0, ${translateY.toFixed(2)}%, 0)`;
@@ -185,9 +208,12 @@ export default function HomePage() {
         exitVeil.style.opacity = veilOpacity.toFixed(3);
         exitVeil.style.visibility = veilOpacity > 0.01 ? "visible" : "hidden";
       }
+      if (exitVeilCopyRef.current) {
+        exitVeilCopyRef.current.style.opacity = copyOpacity.toFixed(3);
+      }
 
-      // Phase B: once rising sheet covers screen (>= 0.085), swap to 3D Studio & scrub continuous story tour
-      const exitSwapped = exitRaw >= 0.085;
+      // Phase B: once solid sheet fully covers viewport (>= 0.09), swap to Studio First Phase & scrub tour
+      const exitSwapped = exitRaw >= 0.09;
       if (exitSwapped) {
         insideEl.style.opacity = "0";
         insideEl.style.visibility = "hidden";
@@ -199,13 +225,25 @@ export default function HomePage() {
       }
 
       zoomProgressRef.current = 1;
-      const ep = clamp01((exitRaw - 0.115) / 0.885);
+      const ep = clamp01((exitRaw - 0.135) / 0.865);
       exitProgressRef.current = ep;
 
       const story = evaluateStoryBeat(ep);
       const beat = exitSwapped ? story.beat : null;
+      const reachedFinale = exitSwapped && ep >= STORY_TIMELINE.poetry[1];
       setActiveStoryBeat((prev) => (prev === beat ? prev : beat));
+      setStudioFinaleReached((prev) => (prev === reachedFinale ? prev : reachedFinale));
       setPoemIndex((prev) => (prev === story.poemIndex ? prev : story.poemIndex));
+
+      const exitSection: GlobalNavTarget =
+        beat === "cork-intro" || beat === "cork-uxlb" || beat === "cork-yses" || beat === "cork-outreach"
+          ? "organizations"
+          : beat === "desk-poetry-intro" || beat === "desk-poetry"
+            ? "writing"
+            : exitSwapped
+              ? "studio"
+              : "contact";
+      setActiveNavSection((prev) => (prev === exitSection ? prev : exitSection));
 
       if (storyOverlayRef.current) {
         const el = storyOverlayRef.current;
@@ -217,16 +255,20 @@ export default function HomePage() {
       }
 
       setInsideDevice((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
+      if (exitSwapped) setStudioMounted(true);
       setCanvasPaused((prev) => (prev === !exitSwapped ? prev : !exitSwapped));
       setInExitStage((prev) => (prev === exitSwapped ? prev : exitSwapped));
       return;
     }
+
+    setExitTransitioning((prev) => (prev ? false : prev));
 
     if (storyOverlayRef.current) {
       storyOverlayRef.current.style.visibility = "hidden";
       storyOverlayRef.current.style.setProperty("--veil", "0");
     }
     setActiveStoryBeat((prev) => (prev === null ? prev : null));
+    setStudioFinaleReached((prev) => (prev ? false : prev));
 
     if (exitVeil) {
       exitVeil.style.transform = "translate3d(0, 100%, 0)";
@@ -235,18 +277,21 @@ export default function HomePage() {
       exitVeil.style.opacity = "0";
       exitVeil.style.visibility = "hidden";
     }
+    if (exitVeilCopyRef.current) {
+      exitVeilCopyRef.current.style.opacity = "0";
+    }
     exitProgressRef.current = 0;
     setInExitStage((prev) => (prev ? false : prev));
 
-    // Bidirectional top 3D Studio <-> CRT Monitor scroll runway
-    const rect = runway.getBoundingClientRect();
-    const total = Math.max(1, rect.height);
-    const raw = clamp01(-rect.top / total);
+    // Bidirectional top 3D Studio <-> CRT Monitor scroll runway via pure solid black/white fade
+    const total = Math.max(1, zoomH);
+    const runwayBottom = total - scrollY;
+    const raw = clamp01(scrollY / total);
     const zp = clamp01((raw - 0.06) / 0.88);
     zoomProgressRef.current = zp;
 
-    const docked = rect.bottom <= 2;
-    const bridgeOpacity = docked ? 0 : zp >= 0.85 ? clamp01((zp - 0.85) / 0.14) : 0;
+    const docked = runwayBottom <= 2;
+    const bridgeOpacity = docked ? 0 : zp >= 0.72 ? clamp01((zp - 0.72) / 0.2) : 0;
     if (bridgeEl) {
       bridgeEl.style.opacity = bridgeOpacity.toFixed(3);
       bridgeEl.style.visibility = bridgeOpacity > 0.01 ? "visible" : "hidden";
@@ -259,7 +304,22 @@ export default function HomePage() {
     const isIn = docked || zp >= 0.92;
     setInsideDevice((prev) => (prev === isIn ? prev : isIn));
 
-    const shouldPauseCanvas = rect.bottom <= -40;
+    if (!docked && zp < 0.85) {
+      setActiveNavSection((prev) => (prev === "studio" ? prev : "studio"));
+    } else {
+      const workEl = document.getElementById("work-showcase");
+      const contactEl = document.getElementById("contact-stage");
+      const midY = (window.innerHeight || 800) * 0.45;
+      const contactTop = contactEl ? contactEl.getBoundingClientRect().top : 99999;
+      const workTop = workEl ? workEl.getBoundingClientRect().top : 99999;
+      const nextNav: GlobalNavTarget =
+        contactTop <= midY ? "contact" : workTop <= midY ? "work" : "about";
+      setActiveNavSection((prev) => (prev === nextNav ? prev : nextNav));
+    }
+
+    // Pause 3D studio immediately once docked inside CRT screen (0 WebGL draws on About/Experience/Work)
+    const shouldPauseCanvas = docked;
+    if (!shouldPauseCanvas) setStudioMounted(true);
     setCanvasPaused((prev) => (prev === shouldPauseCanvas ? prev : shouldPauseCanvas));
 
     const studioCueOpacity = docked ? 0 : clamp01(1 - raw / 0.16);
@@ -268,7 +328,7 @@ export default function HomePage() {
       studioCueWrapRef.current.style.visibility = studioCueOpacity > 0.01 ? "visible" : "hidden";
     }
 
-    const heroCueOpacity = docked ? clamp01(1 - Math.abs(rect.bottom) / 160) : 0;
+    const heroCueOpacity = docked ? clamp01(1 - Math.abs(runwayBottom) / 160) : 0;
     if (scrollCueRef.current) {
       scrollCueRef.current.style.opacity = heroCueOpacity.toFixed(3);
       scrollCueRef.current.style.visibility = heroCueOpacity > 0.01 ? "visible" : "hidden";
@@ -289,34 +349,76 @@ export default function HomePage() {
     }
   }, [isMounted, mode, use3D]);
 
-  // Wire smooth Lenis scroll in flow mode
+  // Wire smooth Lenis scroll on desktop and native hardware momentum scroll on touch mobile
   useEffect(() => {
     if (!isMounted || mode !== "flow") return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lenis = new Lenis({
-      lerp: reduced ? 1 : 0.11,
-      smoothWheel: !reduced,
-    });
-    lenisRef.current = lenis;
-
-    let rafId = 0;
-    const raf = (t: number) => {
-      lenis.raf(t);
-      rafId = requestAnimationFrame(raf);
+    const measureRunways = () => {
+      const zEl = zoomRunwayRef.current;
+      const eEl = exitRunwayRef.current;
+      runwayMetricsRef.current = {
+        zoomH: zEl ? Math.max(1, zEl.offsetHeight) : 1,
+        exitTop: eEl ? eEl.getBoundingClientRect().top + window.scrollY : 10000,
+        exitH: eEl ? Math.max(1, eEl.offsetHeight) : 1,
+      };
     };
-    rafId = requestAnimationFrame(raf);
+    measureRunways();
 
-    lenis.on("scroll", syncFlowZoom);
-    window.addEventListener("scroll", syncFlowZoom, { passive: true });
-    window.addEventListener("resize", syncFlowZoom);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const useNativeScroll = reduced || isCoarseTouchDevice();
+
+    let lenis: Lenis | null = null;
+    let rafId = 0;
+    let nativeScrollRaf: number | null = null;
+
+    if (!useNativeScroll) {
+      lenis = new Lenis({
+        lerp: 0.11,
+        smoothWheel: true,
+      });
+      lenisRef.current = lenis;
+      const raf = (t: number) => {
+        lenis!.raf(t);
+        rafId = requestAnimationFrame(raf);
+      };
+      rafId = requestAnimationFrame(raf);
+      lenis.on("scroll", syncFlowZoom);
+    }
+
+    const scheduleNativeSync = () => {
+      if (nativeScrollRaf !== null) return;
+      nativeScrollRaf = requestAnimationFrame(() => {
+        nativeScrollRaf = null;
+        syncFlowZoom();
+      });
+    };
+    if (useNativeScroll) {
+      window.addEventListener("scroll", scheduleNativeSync, { passive: true });
+    }
+
+    const handleResize = () => {
+      measureRunways();
+      syncFlowZoom();
+    };
+    window.addEventListener("resize", handleResize);
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            measureRunways();
+            syncFlowZoom();
+          })
+        : null;
+    if (ro && insideContainerRef.current) ro.observe(insideContainerRef.current);
+    if (ro && zoomRunwayRef.current) ro.observe(zoomRunwayRef.current);
 
     if (!hasLandedLenisRef.current) {
       hasLandedLenisRef.current = true;
       if (!window.location.hash && pendingStoryEpRef.current === null && zoomRunwayRef.current) {
         const dockedY = zoomRunwayRef.current.offsetHeight;
         zoomProgressRef.current = 1;
-        lenis.scrollTo(dockedY, { immediate: true });
+        if (lenis) lenis.scrollTo(dockedY, { immediate: true });
+        else window.scrollTo(0, dockedY);
       }
     }
 
@@ -326,11 +428,35 @@ export default function HomePage() {
       const exitEl = exitRunwayRef.current;
       const exitDocTop = exitEl.getBoundingClientRect().top + window.scrollY;
       const exitTotal = Math.max(1, exitEl.offsetHeight);
-      const exitRaw = 0.115 + targetEp * 0.885;
+      const exitRaw = 0.135 + targetEp * 0.865;
       const targetY = Math.round(exitDocTop - window.innerHeight + exitRaw * exitTotal);
       exitProgressRef.current = targetEp;
-      lenis.scrollTo(targetY, { immediate: true });
+      if (lenis) lenis.scrollTo(targetY, { immediate: true });
+      else window.scrollTo(0, targetY);
       syncFlowZoom();
+    }
+
+    if (pendingNavTargetRef.current !== null) {
+      const target = pendingNavTargetRef.current;
+      pendingNavTargetRef.current = null;
+      requestAnimationFrame(() => {
+        if (target === "about" && pixelRevealWrapperRef.current) {
+          const w = pixelRevealWrapperRef.current;
+          const docTop = w.getBoundingClientRect().top + window.scrollY;
+          const y = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
+          window.scrollTo(0, y);
+        } else if (target === "work") {
+          const el = document.getElementById("work-showcase");
+          if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
+        } else if (target === "contact") {
+          const el = document.getElementById("contact-stage");
+          if (el) {
+            const docTop = el.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo(0, docTop + Math.round(window.innerHeight * 0.52));
+          }
+        }
+        syncFlowZoom();
+      });
     }
 
     const syncHashPosition = () => {
@@ -348,27 +474,35 @@ export default function HomePage() {
         if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
       } else if (hash === "#contact-stage") {
         const target = document.getElementById("contact-stage");
-        if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
+        if (target) {
+          const docTop = target.getBoundingClientRect().top + window.scrollY;
+          targetY = docTop + Math.round(window.innerHeight * 0.52);
+        }
       }
       if (targetY !== null) {
-        lenis.scrollTo(targetY, { immediate: true });
+        if (lenis) lenis.scrollTo(targetY, { immediate: true });
+        else window.scrollTo(0, targetY);
         requestAnimationFrame(syncFlowZoom);
       }
     };
 
-    // Handle initial deep link (e.g. from /work/[slug]) and subsequent hash changes
     syncHashPosition();
     window.addEventListener("hashchange", syncHashPosition);
 
-    const initRaf = requestAnimationFrame(syncFlowZoom);
+    const initRaf = requestAnimationFrame(() => {
+      measureRunways();
+      syncFlowZoom();
+    });
 
     return () => {
       cancelAnimationFrame(initRaf);
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (nativeScrollRaf !== null) cancelAnimationFrame(nativeScrollRaf);
+      ro?.disconnect();
       window.removeEventListener("hashchange", syncHashPosition);
-      window.removeEventListener("scroll", syncFlowZoom);
-      window.removeEventListener("resize", syncFlowZoom);
-      lenis.destroy();
+      window.removeEventListener("scroll", scheduleNativeSync);
+      window.removeEventListener("resize", handleResize);
+      lenis?.destroy();
       lenisRef.current = null;
     };
   }, [isMounted, mode, syncFlowZoom]);
@@ -411,23 +545,15 @@ export default function HomePage() {
       }
       const el = document.getElementById(id);
       if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY;
-        scrollToY(top, 1.0);
+        const docTop = el.getBoundingClientRect().top + window.scrollY;
+        const targetY =
+          id === "contact-stage"
+            ? docTop + Math.round(window.innerHeight * 0.52)
+            : docTop;
+        scrollToY(targetY, 1.0);
       }
     },
     [scrollToY, use3D]
-  );
-
-  const enterBeyond = useCallback(
-    (initialView: StudioViewId = "studio") => {
-      setPaletteOpen(false);
-      setCursorLabel(null);
-      setEnteringScreen(false);
-      setBeyondView(initialView);
-      setMode("beyond");
-      window.scrollTo(0, 0);
-    },
-    [setCursorLabel]
   );
 
   const scrollToStoryEp = useCallback(
@@ -436,7 +562,7 @@ export default function HomePage() {
       if (!exitEl) return;
       const exitDocTop = exitEl.getBoundingClientRect().top + window.scrollY;
       const exitTotal = Math.max(1, exitEl.offsetHeight);
-      const exitRaw = 0.115 + targetEp * 0.885;
+      const exitRaw = 0.135 + targetEp * 0.865;
       const targetY = Math.round(exitDocTop - window.innerHeight + exitRaw * exitTotal);
       if (smooth && lenisRef.current) {
         lenisRef.current.scrollTo(targetY, { duration: 0.75 });
@@ -449,6 +575,24 @@ export default function HomePage() {
       requestAnimationFrame(syncFlowZoom);
     },
     [syncFlowZoom]
+  );
+
+  const enterBeyond = useCallback(
+    (initialView: StudioViewId = "studio") => {
+      setPaletteOpen(false);
+      setInspectTarget(null);
+      setCursorLabel(null);
+      setEnteringScreen(false);
+      if (!use3D) {
+        setBeyondView(initialView);
+        setMode("beyond");
+        window.scrollTo(0, 0);
+        return;
+      }
+      setStudioMounted(true);
+      scrollToStoryEp(1, false);
+    },
+    [scrollToStoryEp, setCursorLabel, use3D]
   );
 
   const enterStoryEp = useCallback(
@@ -474,44 +618,63 @@ export default function HomePage() {
         return;
       }
       if (target?.kind === "poetry") {
-        enterStoryEp(POETRY_STORY_EP);
+        if ((mode === "flow" && activeStoryBeat === "desk-poetry") || mode === "beyond") {
+          setInspectTarget(target);
+        } else {
+          enterStoryEp(POETRY_STORY_EP);
+        }
         return;
       }
       setInspectTarget(target);
     },
-    [enterStoryEp]
+    [activeStoryBeat, enterStoryEp, mode]
+  );
+
+  const jumpIntoScreenAt = useCallback(
+    (resolveTargetY: () => number) => {
+      setCursorLabel(null);
+      setInspectTarget(null);
+      if (!use3D) {
+        setMode("flow");
+        return;
+      }
+      setEnteringScreen(true);
+      if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
+      enterTimerRef.current = window.setTimeout(() => {
+        enterTimerRef.current = null;
+        setEnteringScreen(false);
+        exitProgressRef.current = 0;
+        setInExitStage(false);
+        setMode("flow");
+        requestAnimationFrame(() => {
+          const targetY = resolveTargetY();
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(targetY, { immediate: true });
+          } else {
+            window.scrollTo(0, targetY);
+          }
+          requestAnimationFrame(syncFlowZoom);
+        });
+      }, 440);
+    },
+    [setCursorLabel, syncFlowZoom, use3D]
   );
 
   const reenterMonitorLoop = useCallback(() => {
-    setCursorLabel(null);
-    setInspectTarget(null);
-    if (!use3D) {
-      setMode("flow");
-      return;
-    }
-    setEnteringScreen(true);
-    if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
-    enterTimerRef.current = window.setTimeout(() => {
-      enterTimerRef.current = null;
-      setEnteringScreen(false);
-      exitProgressRef.current = 0;
-      setInExitStage(false);
-      setAboutRevealed(false);
-      setMode("flow");
-      requestAnimationFrame(() => {
-        const w = pixelRevealWrapperRef.current;
-        const targetY = w
-          ? w.getBoundingClientRect().top + window.scrollY
-          : 0;
-        if (lenisRef.current) {
-          lenisRef.current.scrollTo(targetY, { immediate: true });
-        } else {
-          window.scrollTo(0, targetY);
-        }
-        requestAnimationFrame(syncFlowZoom);
-      });
-    }, 440);
-  }, [setCursorLabel, syncFlowZoom, use3D]);
+    jumpIntoScreenAt(() => {
+      const w = pixelRevealWrapperRef.current;
+      return w ? w.getBoundingClientRect().top + window.scrollY : 0;
+    });
+  }, [jumpIntoScreenAt]);
+
+  const openContactFromStudio = useCallback(() => {
+    jumpIntoScreenAt(() => {
+      const el = document.getElementById("contact-stage");
+      if (!el) return 0;
+      const docTop = el.getBoundingClientRect().top + window.scrollY;
+      return docTop + Math.round(window.innerHeight * 0.52);
+    });
+  }, [jumpIntoScreenAt]);
 
   const returnToFlowScreen = useCallback(() => {
     reenterMonitorLoop();
@@ -526,6 +689,10 @@ export default function HomePage() {
       } else if (mode === "flow" && !anyModalOpen) {
         if (!insideDevice && !inExitStage) {
           scrollToY(zoomRunwayRef.current?.offsetHeight ?? 0, 0.95);
+        } else if (inExitStage && activeStoryBeat !== null) {
+          enterBeyond("studio");
+        } else if (inExitStage && exitProgressRef.current >= 0.96) {
+          reenterMonitorLoop();
         } else if (insideDevice && !aboutRevealed && !inExitStage) {
           scrollToY(0, 0.95);
         } else {
@@ -535,7 +702,119 @@ export default function HomePage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [aboutRevealed, anyModalOpen, beyondView, enterBeyond, inExitStage, insideDevice, inspectTarget, mode, returnToFlowScreen, scrollToY]);
+  }, [
+    aboutRevealed,
+    activeStoryBeat,
+    anyModalOpen,
+    beyondView,
+    enterBeyond,
+    inExitStage,
+    insideDevice,
+    inspectTarget,
+    mode,
+    reenterMonitorLoop,
+    returnToFlowScreen,
+    scrollToY,
+  ]);
+
+  const handleGlobalNavigate = useCallback(
+    (target: GlobalNavTarget) => {
+      setPaletteOpen(false);
+      setInspectTarget(null);
+      setCursorLabel(null);
+      setEnteringScreen(false);
+
+      if (target === "studio") {
+        if (!use3D) {
+          setBeyondView("studio");
+          setMode("beyond");
+          setActiveNavSection("studio");
+          window.scrollTo(0, 0);
+          return;
+        }
+        setStudioMounted(true);
+        exitProgressRef.current = 0;
+        setInExitStage(false);
+        setStudioFinaleReached(false);
+        setMode("flow");
+        requestAnimationFrame(() => {
+          if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
+          else window.scrollTo(0, 0);
+          syncFlowZoom();
+          requestAnimationFrame(syncFlowZoom);
+        });
+        return;
+      }
+
+      if (target === "organizations") {
+        if (!use3D) {
+          setBeyondView("wall");
+          setMode("beyond");
+          setActiveNavSection("organizations");
+          window.scrollTo(0, 0);
+          return;
+        }
+        setStudioMounted(true);
+        enterStoryEp(CLUSTER_STORY_EP.uxlb ?? 0.23);
+        return;
+      }
+
+      if (target === "writing") {
+        if (!use3D) {
+          setBeyondView("desk-right");
+          setMode("beyond");
+          setActiveNavSection("writing");
+          window.scrollTo(0, 0);
+          return;
+        }
+        setStudioMounted(true);
+        enterStoryEp(POETRY_STORY_EP);
+        return;
+      }
+
+      const targetId =
+        target === "about"
+          ? "about-stage"
+          : target === "work"
+            ? "work-showcase"
+            : "contact-stage";
+
+      if (mode === "beyond") {
+        pendingNavTargetRef.current = target;
+        setMode("flow");
+        return;
+      }
+
+      if (inExitStage) {
+        exitProgressRef.current = 0;
+        setInExitStage(false);
+        setStudioFinaleReached(false);
+        let y = 0;
+        if (target === "about" && pixelRevealWrapperRef.current) {
+          const w = pixelRevealWrapperRef.current;
+          const docTop = w.getBoundingClientRect().top + window.scrollY;
+          y = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
+        } else {
+          const el = document.getElementById(targetId);
+          if (el) {
+            const docTop = el.getBoundingClientRect().top + window.scrollY;
+            y =
+              target === "contact"
+                ? docTop + Math.round(window.innerHeight * 0.52)
+                : docTop;
+          }
+        }
+        if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
+        else window.scrollTo(0, y);
+        syncFlowZoom();
+        requestAnimationFrame(syncFlowZoom);
+        return;
+      }
+
+      scrollToSection(targetId);
+    },
+    [enterStoryEp, inExitStage, mode, scrollToSection, setCursorLabel, syncFlowZoom, use3D]
+  );
 
   const handleToggleLamp = useCallback(() => {
     playFoley("lamp");
@@ -557,19 +836,24 @@ export default function HomePage() {
     return <div className="min-h-screen w-full bg-[var(--bg-wall)]" />;
   }
 
-  // MODE: LIFE BEYOND THE SCREEN (Free 3D Studio Desk Exploration)
+  // MODE: LIFE BEYOND THE SCREEN (2D / Reduced-motion Fallback or Free Exploration)
   if (mode === "beyond") {
+    const beyondActiveNav: GlobalNavTarget =
+      beyondView === "wall"
+        ? "organizations"
+        : beyondView === "desk-right"
+          ? "writing"
+          : "studio";
+
     if (!use3D) {
       return (
         <main className="min-h-screen bg-[var(--bg-wall)] text-[var(--ink-primary)]">
-          <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-5 py-3 backdrop-blur-md">
-            <button
-              type="button"
-              onClick={returnToFlowScreen}
-              className="font-mono-archival text-xs text-[var(--accent-ink)]"
-            >
-              ← Back Into Screen
-            </button>
+          <GlobalNav
+            activeSection={beyondActiveNav}
+            tone="auto"
+            onSelect={handleGlobalNavigate}
+          />
+          <div className="sticky top-0 z-40 flex items-center justify-end border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-5 py-3 backdrop-blur-md">
             <button
               type="button"
               onClick={handleToggleLamp}
@@ -609,51 +893,12 @@ export default function HomePage() {
           }
         />
 
-        <div className="fixed left-6 top-6 z-40 flex items-center gap-4">
-          {beyondView !== "studio" ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setBeyondView("studio")}
-                className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-primary)] drop-shadow-sm transition-colors hover:text-[var(--accent-ink)]"
-              >
-                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/70 bg-[var(--bg-wall)]/60 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
-                  Esc
-                </kbd>
-                <span>Studio</span>
-              </button>
-              <button
-                type="button"
-                onClick={returnToFlowScreen}
-                data-testid="beyond-esc-screen"
-                className="cursor-pointer font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-secondary)] underline-offset-4 transition-colors hover:text-[var(--ink-primary)] hover:underline"
-              >
-                Inside Screen
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={returnToFlowScreen}
-              data-testid="beyond-esc-screen"
-              className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-primary)] drop-shadow-sm transition-colors hover:text-[var(--accent-ink)]"
-            >
-              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/70 bg-[var(--bg-wall)]/60 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
-                Esc
-              </kbd>
-              <span>Inside Screen</span>
-            </button>
-          )}
-        </div>
-
-        <RoomNav
-          activeView={beyondView}
-          onSelectView={(view) => {
-            if (view === "work") returnToFlowScreen();
-            else setBeyondView(view);
-          }}
-          theme={theme}
-          onToggleLamp={handleToggleLamp}
+        <GlobalNav
+          activeSection={beyondActiveNav}
+          tone="auto"
+          escHint="Inside Screen"
+          onEscAction={returnToFlowScreen}
+          onSelect={handleGlobalNavigate}
         />
 
         <StudioObjectModal target={inspectTarget} onClose={() => setInspectTarget(null)} />
@@ -661,16 +906,58 @@ export default function HomePage() {
     );
   }
 
-  // MODE: FLOW (CRT Opening Hero -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Surprise Pull-Out Into 3D Studio Story)
+  const globalNavTone: "auto" | "dark-surface" | "light-surface" =
+    inExitStage && activeStoryBeat !== null
+      ? "dark-surface"
+      : use3D && insideDevice && !aboutRevealed && !inExitStage
+        ? theme === "darkroom"
+          ? "light-surface"
+          : "dark-surface"
+        : "auto";
+
+  const desktopEscHint: string | null =
+    exitTransitioning && !inExitStage
+      ? null
+      : !insideDevice && !inExitStage
+        ? "Inside Screen"
+        : inExitStage && activeStoryBeat !== null
+          ? "Studio"
+          : inExitStage && activeStoryBeat === null
+            ? "Inside Screen"
+            : "Studio";
+
+  const handleDesktopEscAction = () => {
+    if (!insideDevice && !inExitStage) {
+      scrollToY(zoomRunwayRef.current?.offsetHeight ?? 0, 0.95);
+    } else if (inExitStage && activeStoryBeat !== null) {
+      enterBeyond("studio");
+    } else if (inExitStage && activeStoryBeat === null) {
+      reenterMonitorLoop();
+    } else if (insideDevice && !aboutRevealed && !inExitStage) {
+      scrollToY(0, 0.95);
+    } else {
+      enterBeyond("studio");
+    }
+  };
+
+  // MODE: FLOW (CRT Opening Hero -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Studio First/Last Phases)
   return (
     <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-wall)] text-[var(--ink-primary)]">
-      {use3D && (
+      <GlobalNav
+        activeSection={activeNavSection}
+        tone={globalNavTone}
+        escHint={desktopEscHint}
+        onEscAction={handleDesktopEscAction}
+        onSelect={handleGlobalNavigate}
+      />
+
+      {use3D && studioMounted && (
         <StudioCanvas
           mode="flow"
           activeView={inExitStage ? "story" : "studio"}
           activeStoryBeat={activeStoryBeat}
-          screenVariant={inExitStage ? "beyond" : "hero"}
-          allowWheelReenter={inExitStage}
+          screenVariant={inExitStage ? (studioFinaleReached ? "finale" : "beyond-intro") : "hero"}
+          allowWheelReenter={false}
           zoomProgressRef={zoomProgressRef}
           exitProgressRef={exitProgressRef}
           enteringScreen={enteringScreen}
@@ -680,6 +967,7 @@ export default function HomePage() {
             if (inExitStage) reenterMonitorLoop();
             else scrollToSection("about-stage");
           }}
+          onOpenContact={openContactFromStudio}
           onSelectView={(view) => enterBeyond(view)}
           onInspectObject={handleInspectObject}
           fallback={null}
@@ -688,10 +976,9 @@ export default function HomePage() {
 
       {/* Inside-Device Floating Header & Cmd+K Palette (Hidden during CRT Hero & Studio Exit) */}
       <DeviceNav
-        visible={(!use3D || (insideDevice && aboutRevealed)) && !inExitStage}
+        visible={(!use3D || (insideDevice && aboutRevealed)) && !inExitStage && !exitTransitioning}
         theme={theme}
         onScrollToSection={scrollToSection}
-        onEnterBeyond={() => enterBeyond("studio")}
         onOpenPalette={() => setPaletteOpen(true)}
         onToggleLamp={handleToggleLamp}
       />
@@ -711,28 +998,15 @@ export default function HomePage() {
           <div
             ref={zoomRunwayRef}
             aria-hidden="true"
-            className="pointer-events-none relative z-10 h-[145vh] w-full"
+            className="pointer-events-none relative z-10 h-[110vh] w-full md:h-[145vh]"
           />
 
-          {/* Zoomed-Out Studio Cues (visible when scrolled up to y = 0) */}
+          {/* Zoomed-Out Studio Bottom Cue (visible when scrolled up to y = 0) */}
           <div
             ref={studioCueWrapRef}
             className="pointer-events-none fixed inset-0 z-[18]"
             style={{ opacity: 0, visibility: "hidden" }}
           >
-            <button
-              type="button"
-              onClick={() => scrollToY(zoomRunwayRef.current?.offsetHeight ?? 0, 0.95)}
-              data-testid="studio-esc-screen"
-              aria-label="Press Esc to enter inside the screen"
-              className="pointer-events-auto group fixed left-6 top-6 inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-primary)] drop-shadow-sm transition-colors hover:text-[var(--accent-ink)]"
-            >
-              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/70 bg-[var(--bg-wall)]/60 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] backdrop-blur-sm transition-colors group-hover:border-[var(--ink-primary)]">
-                Esc
-              </kbd>
-              <span>Inside Screen</span>
-            </button>
-
             <div className="fixed bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[var(--ink-secondary)]">
               <span className="scroll-cue-bob inline-block text-[var(--accent-ink)]" aria-hidden="true">
                 ↓
@@ -741,104 +1015,41 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Seamless CRT Terminal Veil Bridging Zoom-In & Zoom-Out */}
+          {/* Solid Fade Veil Bridging Top Studio Zoom-In & Zoom-Out (Pure Black in Daylight / Night Shift in Darkroom) */}
           <div
             ref={retroBridgeRef}
             aria-hidden="true"
             className={`pointer-events-none fixed inset-0 z-[15] ${
-              theme === "darkroom" ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"
+              theme === "darkroom" ? "bg-[#CFC1A7]" : "bg-[#0E0D0C]"
             }`}
             style={{
               opacity: 0,
               visibility: "hidden",
-              backgroundImage:
-                theme === "darkroom"
-                  ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
-                  : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             }}
-          >
-            <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
-              <div className="text-center">
-                <p
-                  className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
-                    theme === "darkroom" ? "text-[#171614]" : "text-[#F2ECE2]"
-                  }`}
-                  style={{
-                    fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
-                    lineHeight: 1.24,
-                    textShadow:
-                      theme === "darkroom"
-                        ? "0 0 24px rgba(255, 255, 255, 0.45)"
-                        : "0 0 18px rgba(242, 236, 226, 0.14)",
-                  }}
-                >
-                  <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
-                  <span className="block">GREAT DESIGN MOVES HEARTS.</span>
-                  <span
-                    className={`mt-1 block ${
-                      theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
-                    }`}
-                    style={{
-                      textShadow:
-                        theme === "darkroom"
-                          ? "0 0 20px rgba(158, 82, 37, 0.22)"
-                          : "0 0 22px rgba(229, 156, 104, 0.35)",
-                    }}
-                  >
-                    I DO BOTH.
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
+          />
         </>
       )}
 
-      {/* Opening CRT Hero Cues (Esc -> Zoom Out to Studio + Scroll Signifier) */}
+      {/* Opening CRT Hero Scroll Signifier */}
       {use3D && insideDevice && !aboutRevealed && !inExitStage && !anyModalOpen && (
-        <>
-          <button
-            type="button"
-            onClick={() => scrollToY(0, 0.95)}
-            data-testid="hero-esc-studio"
-            aria-label="Press Esc to zoom out to the studio"
-            className={`group fixed left-6 top-6 z-[35] inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] transition-colors ${
-              theme === "darkroom"
-                ? "text-[#171614]/60 hover:text-[#171614]"
-                : "text-[#F2ECE2]/60 hover:text-[#F2ECE2]"
+        <div
+          ref={scrollCueRef}
+          data-testid="initial-scroll-cue"
+          className={`pointer-events-none fixed bottom-7 left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] ${
+            theme === "darkroom" ? "text-[#1D1915]/75" : "text-[#F2ECE2]/65"
+          }`}
+          style={{ opacity: 1, visibility: "visible" }}
+        >
+          <span
+            className={`scroll-cue-bob inline-block ${
+              theme === "darkroom" ? "text-[#93471E]" : "text-[#E59C68]"
             }`}
+            aria-hidden="true"
           >
-            <kbd
-              className={`inline-flex h-6 items-center rounded-[5px] border px-1.5 font-mono-archival text-[10px] font-medium transition-colors ${
-                theme === "darkroom"
-                  ? "border-[#171614]/25 text-[#171614]/80 group-hover:border-[#171614]"
-                  : "border-[#F2ECE2]/25 text-[#F2ECE2]/80 group-hover:border-[#F2ECE2]"
-              }`}
-            >
-              Esc
-            </kbd>
-            <span>Studio</span>
-          </button>
-
-          <div
-            ref={scrollCueRef}
-            data-testid="initial-scroll-cue"
-            className={`pointer-events-none fixed bottom-7 left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] ${
-              theme === "darkroom" ? "text-[#171614]/65" : "text-[#F2ECE2]/65"
-            }`}
-            style={{ opacity: 1, visibility: "visible" }}
-          >
-            <span
-              className={`scroll-cue-bob inline-block ${
-                theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
-              }`}
-              aria-hidden="true"
-            >
-              ↓
-            </span>
-            <span>Scroll to enter</span>
-          </div>
-        </>
+            ↓
+          </span>
+          <span>Scroll to enter</span>
+        </div>
       )}
 
       {/* Inside-the-Screen Content Container (Starts directly on CRT Hero -> Pixel Dissolve -> Portfolio) */}
@@ -846,7 +1057,7 @@ export default function HomePage() {
         ref={insideContainerRef}
         className="studio-grid-bg relative z-20 bg-[var(--bg-wall)]"
       >
-        {/* 1. Black Retro Screen -> Blocky Pixel-Wave Dissolve Directly Into About Me */}
+        {/* 1. Black Retro Screen -> Blocky Pixel-Wave Dissolve -> Poetic Desktop OS Stage */}
         <div ref={pixelRevealWrapperRef} id="about-stage">
           <PixelToAboutReveal
             initialHidden={!use3D}
@@ -856,8 +1067,8 @@ export default function HomePage() {
           />
         </div>
 
-        {/* 2. True Continuous Scroll-Driven Orbital Work Showcase (Stack & Methods Parallel Beside Logo) */}
-        <section id="work-showcase" aria-label="Selected Flagship Work">
+        {/* 2. True Continuous Scroll-Driven Orbital Work Showcase (Generous top/bottom space, unclipped screens) */}
+        <section id="work-showcase" aria-label="Selected Flagship Work" className="pt-16 pb-20 sm:pt-24 sm:pb-24">
           <OrbitalWorkShowcase
             onScrollToY={scrollToY}
             onOpenCaseStudy={setOpenCaseStudySlug}
@@ -869,111 +1080,12 @@ export default function HomePage() {
           <CraftIndex />
         </section>
 
-        {/* 4. Architectural Sign-Off & Direct Contact + Life Beyond the Screen Entry */}
-        <footer
-          id="contact-stage"
-          className="flex min-h-dvh items-center justify-center px-6 py-24 sm:px-12"
-        >
-          <div className="mx-auto max-w-4xl text-center">
-            <div aria-hidden="true" className="mx-auto mb-12 h-px w-20 bg-[var(--border-hairline)]" />
-
-            {/* Tier 1: Display Headline */}
-            <h2
-              className="font-light tracking-[-0.03em] text-[var(--ink-primary)]"
-              style={{ fontSize: "clamp(2rem, 4.5vw, 3.6rem)", lineHeight: 1.08 }}
-            >
-              Let&apos;s build a story, together
-            </h2>
-
-            {/* Tier 2: Direct Email + Icon-Only Copy & Mail Controls */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => handleCopyEmail()}
-                aria-label={`Copy email ${publicResume.email}`}
-                className="cursor-pointer border-b border-[var(--ink-muted)]/40 pb-0.5 font-light tracking-[-0.02em] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                style={{ fontSize: "clamp(1.3rem, 2.7vw, 2rem)" }}
-              >
-                {publicResume.email}
-              </button>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleCopyEmail()}
-                  data-testid="contact-copy-email"
-                  aria-label={copied ? "Email copied" : "Copy email address"}
-                  aria-live="polite"
-                  title={copied ? "Copied!" : "Copy email"}
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-secondary)] hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-[var(--accent-ink)]" aria-hidden="true" />
-                  ) : (
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span className="sr-only">{copied ? "Copied" : "Copy email"}</span>
-                </button>
-
-                <a
-                  href={`mailto:${publicResume.email}`}
-                  data-testid="contact-mailto"
-                  aria-label="Send email"
-                  title="Open in mail app"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-secondary)] hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
-                >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-
-            {/* Tier 3: Primary Resume Call-to-Action */}
-            <div className="mt-9 flex justify-center">
-              <a
-                href={publicResume.pdfPath}
-                download
-                data-testid="contact-resume-cta"
-                className="group inline-flex cursor-pointer items-center gap-3 rounded-[6px] bg-[var(--accent-brand)] px-6 py-3 text-sm font-medium tracking-[-0.01em] text-[#FAF8F4] shadow-[var(--shadow-resting)] hover:brightness-110"
-              >
-                <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Download Resume</span>
-                <span className="rounded-[4px] bg-black/15 px-1.5 py-0.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[#FAF8F4]/90">
-                  PDF
-                </span>
-              </a>
-            </div>
-
-            {/* Tier 4: Quiet Secondary Social Links & Studio Exit */}
-            <div className="mt-7 flex items-center justify-center gap-3 text-xs text-[var(--ink-muted)]">
-              {publicResume.links.map((link, idx) => (
-                <span key={link.href} className="inline-flex items-center gap-3">
-                  {idx > 0 && <span aria-hidden="true">·</span>}
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-[var(--ink-primary)]"
-                  >
-                    {link.label}
-                  </a>
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-14 pt-2">
-              <button
-                type="button"
-                onClick={() => enterBeyond("studio")}
-                className="group inline-flex cursor-pointer items-center gap-2.5 font-mono-archival text-xs uppercase tracking-[0.12em] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              >
-                <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--ink-muted)]/35 px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] group-hover:border-[var(--accent-brand)] group-hover:text-[var(--accent-ink)]">
-                  Esc
-                </kbd>
-                <span>Step Outside to Studio</span>
-              </button>
-            </div>
-          </div>
-        </footer>
+        {/* 4. Scroll-Scrubbed Blooming Sign-Off & Direct Contact + Life Beyond the Screen Entry */}
+        <ContactBloomFooter
+          copied={copied}
+          onCopyEmail={() => handleCopyEmail()}
+          onEnterBeyond={() => enterBeyond("studio")}
+        />
       </div>
 
       {/* Literal Rising Bottom Sticky Sheet -> Choreographed Scroll-Driven Studio Story */}
@@ -981,9 +1093,10 @@ export default function HomePage() {
         <>
           <div
             ref={exitVeilRef}
+            data-testid="exit-transition-veil"
             aria-hidden="true"
             className={`pointer-events-none fixed inset-0 z-[25] flex items-center justify-center px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)] sm:px-12 ${
-              theme === "darkroom" ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"
+              theme === "darkroom" ? "bg-[#CFC1A7]" : "bg-[#0E0D0C]"
             }`}
             style={{
               opacity: 0,
@@ -991,44 +1104,30 @@ export default function HomePage() {
               transform: "translate3d(0, 100%, 0)",
               borderTopLeftRadius: "28px",
               borderTopRightRadius: "28px",
-              backgroundImage:
-                theme === "darkroom"
-                  ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
-                  : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
             }}
           >
-            <div className="text-center">
+            <div ref={exitVeilCopyRef} data-testid="exit-transition-copy" className="text-center" style={{ opacity: 0 }}>
               <p
                 className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
-                  theme === "darkroom" ? "text-[#171614]" : "text-[#F2ECE2]"
+                  theme === "darkroom" ? "text-[#1D1915]" : "text-[#F2ECE2]"
                 }`}
                 style={{
                   fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
                   lineHeight: 1.24,
-                  textShadow:
-                    theme === "darkroom"
-                      ? "0 0 24px rgba(255, 255, 255, 0.45)"
-                      : "0 0 18px rgba(242, 236, 226, 0.14)",
                 }}
               >
                 <span className="block">LIFE BEYOND</span>
                 <span
                   className={`mt-1 block ${
-                    theme === "darkroom" ? "text-[#9E5225]" : "text-[#E59C68]"
+                    theme === "darkroom" ? "text-[#93471E]" : "text-[#E59C68]"
                   }`}
-                  style={{
-                    textShadow:
-                      theme === "darkroom"
-                        ? "0 0 20px rgba(158, 82, 37, 0.22)"
-                        : "0 0 22px rgba(229, 156, 104, 0.35)",
-                  }}
                 >
                   THE SCREEN.
                 </span>
               </p>
               <p
                 className={`mt-5 font-mono-archival text-[11px] uppercase tracking-[0.18em] ${
-                  theme === "darkroom" ? "text-[#5E5A54]" : "text-[#ABA397]"
+                  theme === "darkroom" ? "text-[#5A5043]" : "text-[#ABA397]"
                 }`}
               >
                 Keep scrolling to explore the studio ↓
@@ -1036,29 +1135,31 @@ export default function HomePage() {
             </div>
           </div>
 
-          {!inspectTarget && (
-            <ScrollStoryOverlay beat={activeStoryBeat} poemIndex={poemIndex} overlayRef={storyOverlayRef} />
-          )}
-
-          {inExitStage && !inspectTarget && (
+          {inExitStage && studioFinaleReached && activeStoryBeat === null && !inspectTarget && (
             <button
               type="button"
-              onClick={() => enterBeyond("studio")}
-              data-testid="story-esc-studio"
-              aria-label="Press Esc to go back to the studio"
-              className="pointer-events-auto fixed left-6 top-6 z-[36] group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[#F2ECE2]/75 transition-colors hover:text-white"
+              onClick={reenterMonitorLoop}
+              data-testid="finale-back-to-top"
+              className="fixed bottom-6 left-1/2 z-[35] inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-[#141312]/68 px-4 py-1.5 font-mono-archival text-[10.5px] uppercase tracking-[0.14em] text-[#F2ECE2]/90 backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
             >
-              <kbd className="inline-flex h-6 items-center rounded-[5px] border border-white/25 bg-black/35 px-1.5 font-mono-archival text-[10px] font-medium text-white backdrop-blur-sm transition-colors group-hover:border-white/70">
-                Esc
-              </kbd>
-              <span>Studio</span>
+              <span aria-hidden="true">↑</span>
+              <span>Back to top</span>
             </button>
           )}
+
+          <div className={inspectTarget ? "pointer-events-none opacity-0" : ""}>
+            <ScrollStoryOverlay
+              beat={activeStoryBeat}
+              poemIndex={poemIndex}
+              overlayRef={storyOverlayRef}
+              onOpenWriting={() => setInspectTarget({ kind: "poetry" })}
+            />
+          </div>
 
           <div
             ref={exitRunwayRef}
             aria-hidden="true"
-            className="pointer-events-none relative z-10 h-[1200vh] w-full"
+            className="pointer-events-none relative z-10 -mt-[100vh] h-[920vh] w-full"
           />
         </>
       )}

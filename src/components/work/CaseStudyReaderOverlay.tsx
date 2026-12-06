@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { flagshipProjects } from "@/data/projects";
 import type { FlagshipProject } from "@/data/types";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import { ProjectAppEmblem } from "./ProjectBrandMarks";
 import { CaseStudyReaderBody } from "./CaseStudyReaderBody";
+
+let hasShownCaseStudySwipeHint = false;
 
 export function CaseStudyReaderOverlay({
   slug,
@@ -21,7 +26,13 @@ export function CaseStudyReaderOverlay({
   const [closing, setClosing] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
   const scrollPaneRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [nudgeSwipe] = useState(() => {
+    if (hasShownCaseStudySwipeHint) return false;
+    hasShownCaseStudySwipeHint = true;
+    return true;
+  });
 
   const currentIdx = slug ? flagshipProjects.findIndex((p) => p.slug === slug) : -1;
   const project = currentIdx >= 0 ? flagshipProjects[currentIdx] : null;
@@ -54,10 +65,13 @@ export function CaseStudyReaderOverlay({
   useEffect(() => {
     if (!project) return;
     setCursorLabel(null);
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
     };
   }, [project, setCursorLabel]);
 
@@ -94,94 +108,92 @@ export function CaseStudyReaderOverlay({
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [nextProject, onSelectSlug, prevProject, project, triggerClose]);
 
-  if (!project) return null;
+  if (!project || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`${project.title} reader`}
       data-lenis-prevent
-      onWheel={(e) => e.stopPropagation()}
+      onWheel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       onClick={triggerClose}
-      className={`fixed inset-0 z-[75] flex items-center justify-center bg-[#0E0D0C]/72 p-2 backdrop-blur-md transition-opacity duration-200 sm:p-5 ${
+      className={`fixed inset-0 z-[90] flex touch-none flex-col items-center justify-center bg-[#0E0D0C]/72 px-3 pb-24 pt-4 backdrop-blur-md transition-opacity duration-200 sm:px-5 ${
         closing ? "opacity-0" : "opacity-100"
       }`}
     >
-      <div
+      <motion.div
+        key={project.slug}
+        initial={nudgeSwipe ? { x: 0 } : { opacity: 0.78, x: 14 }}
+        animate={nudgeSwipe ? { x: [0, -14, 0] } : { opacity: 1, x: 0 }}
+        transition={
+          nudgeSwipe
+            ? { duration: 0.72, delay: 0.25, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+        }
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touchStartRef.current;
+          touchStartRef.current = null;
+          if (!start) return;
+          const end = e.changedTouches[0];
+          if (!end) return;
+          const dx = end.clientX - start.x;
+          const dy = end.clientY - start.y;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            if (dx < 0 && nextProject) onSelectSlug(nextProject.slug);
+            else if (dx > 0 && prevProject) onSelectSlug(prevProject.slug);
+          }
+        }}
         onClick={(e) => e.stopPropagation()}
-        className={`flex h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] text-[var(--ink-primary)] shadow-[0_32px_90px_-16px_rgba(0,0,0,0.65)] ${
-          closing ? "reader-window-exit" : "reader-window-enter"
+        className={`flex h-[78dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] text-[var(--ink-primary)] shadow-[0_32px_90px_-16px_rgba(0,0,0,0.65)] ${
+          closing ? "reader-window-exit" : ""
         }`}
       >
-        {/* Desktop Reader Application Titlebar */}
-        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 backdrop-blur-md">
-          <div className="flex min-w-0 items-center gap-3">
+        {/* Compact Reader Titlebar */}
+        <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-3 backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={triggerClose}
                 data-cursor="CLOSE READER"
                 aria-label="Close reader"
-                className="h-3 w-3 rounded-full bg-[#C26D3A] transition hover:brightness-110"
-              />
-              <span
-                aria-hidden="true"
-                className="h-3 w-3 rounded-full bg-[var(--ink-muted)]/25"
-              />
-              <span
-                aria-hidden="true"
-                className="h-3 w-3 rounded-full bg-[var(--ink-muted)]/25"
-              />
+                className="group flex h-2.5 w-2.5 cursor-pointer items-center justify-center rounded-full bg-[#FF5F56] text-[#4C0D09]"
+              >
+                <X className="h-2 w-2 opacity-0 transition-opacity group-hover:opacity-100" />
+              </button>
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]/85" />
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#27C93F]/85" />
             </div>
 
-            <div className="flex min-w-0 items-center gap-2 border-l border-[var(--border-hairline)] pl-3">
+            <div className="flex min-w-0 items-center gap-1.5 border-l border-[var(--border-hairline)] pl-2.5">
               <ProjectAppEmblem slug={project.slug} size="xs" />
-              <span className="truncate text-xs font-semibold text-[var(--ink-primary)]">
+              <span className="truncate font-mono-archival text-[10.5px] font-medium text-[var(--ink-primary)]">
                 {project.title}
               </span>
             </div>
           </div>
 
-          <div className="hidden items-center gap-2 font-mono-archival text-[11px] text-[var(--ink-muted)] sm:flex">
-            {prevProject && (
-              <button
-                type="button"
-                onClick={() => onSelectSlug(prevProject.slug)}
-                data-cursor="PREV"
-                aria-label="Previous case study"
-                className="rounded px-1.5 py-0.5 transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)]"
-              >
-                ←
-              </button>
-            )}
-            <span>{project.index} / 05</span>
-            {nextProject && (
-              <button
-                type="button"
-                onClick={() => onSelectSlug(nextProject.slug)}
-                data-cursor="NEXT"
-                aria-label="Next case study"
-                className="rounded px-1.5 py-0.5 transition hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)]"
-              >
-                →
-              </button>
-            )}
-          </div>
-
           <div className="flex items-center gap-2">
             <Link
               href={`/work/${project.slug}`}
-              className="hidden rounded-full border border-[var(--border-hairline)] px-2.5 py-1 font-mono-archival text-[10px] text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] sm:inline-block"
+              className="hidden rounded-md border border-[var(--border-hairline)] px-2 py-0.5 font-mono-archival text-[9.5px] text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] sm:inline-block"
             >
               Open Full Page ↗
             </Link>
             <button
               type="button"
               onClick={triggerClose}
-              className="rounded-full border border-[var(--border-hairline)] px-2.5 py-1 font-mono-archival text-[10px] uppercase text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
+              className="hidden cursor-pointer rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono-archival text-[9px] uppercase text-[var(--ink-muted)] transition hover:text-[var(--ink-primary)] md:inline-flex"
             >
-              Esc
+              esc
             </button>
           </div>
         </header>
@@ -207,32 +219,48 @@ export function CaseStudyReaderOverlay({
             const max = Math.max(1, el.scrollHeight - el.clientHeight);
             setReadProgress(Math.max(0, Math.min(1, el.scrollTop / max)));
           }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-10 sm:px-12 sm:py-12"
+          className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-5 py-7 sm:px-10 sm:py-10"
         >
           <article className="mx-auto max-w-3xl">
             <CaseStudyReaderBody project={project} />
-
-            {nextProject && (
-              <div className="mt-10 flex items-center justify-between border-t border-[var(--border-hairline)] pt-6 text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={triggerClose}
-                  className="text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
-                >
-                  ← Return to Selected Work
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectSlug(nextProject.slug)}
-                  className="text-[var(--accent-ink)] underline underline-offset-4 transition hover:opacity-80"
-                >
-                  Next: {nextProject.title} →
-                </button>
-              </div>
-            )}
           </article>
         </div>
+      </motion.div>
+
+      {/* Fixed Bottom Controls Outside Window + Close Hint */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="fixed bottom-5 left-1/2 z-[92] flex -translate-x-1/2 flex-col items-center gap-2"
+      >
+        <div className="flex items-center gap-4 whitespace-nowrap font-mono-archival text-xs text-[#F2ECE2]/90">
+          <button
+            type="button"
+            aria-label="Previous case study"
+            onClick={() => prevProject && onSelectSlug(prevProject.slug)}
+            data-cursor="PREV"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#141312]/72 text-[#F2ECE2] backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <span className="tracking-[0.12em] text-[#E6DFD3]">
+            {project.index} / 05
+          </span>
+          <button
+            type="button"
+            aria-label="Next case study"
+            onClick={() => nextProject && onSelectSlug(nextProject.slug)}
+            data-cursor="NEXT"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#141312]/72 text-[#F2ECE2] backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <p className="pointer-events-none whitespace-nowrap font-mono-archival text-[10px] tracking-[0.06em] text-white/75">
+          <span className="md:hidden">Tap outside to close</span>
+          <span className="hidden md:inline">Click outside to close</span>
+        </p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Fully static portfolio: `next build` emits `out/`, which Cloudflare Pages
-  // serves directly. Security headers live in `public/_headers`.
+  // Fully static portfolio: `next build` emits `out/`, which Cloudflare Workers
+  // Static Assets serves via `wrangler.jsonc`. Security headers live in `public/_headers`.
   output: "export",
   transpilePackages: ["three", "@react-three/drei"],
   turbopack: {

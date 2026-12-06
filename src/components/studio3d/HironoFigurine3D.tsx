@@ -8,25 +8,53 @@ import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 export function HironoFigurine3D({
   position = [-0.63, 0, -0.18],
   rotationY = 0.28,
+  enabled = true,
+  anisotropy = 4,
 }: {
   position?: [number, number, number];
   rotationY?: number;
+  enabled?: boolean;
+  anisotropy?: number;
 }) {
   const [hovered, setHovered] = useState(false);
   const [modelGroup, setModelGroup] = useState<THREE.Group | null>(null);
   const bobGroupRef = useRef<THREE.Group>(null);
+  const hasLoadedRef = useRef(false);
+  const resourcesRef = useRef<{
+    root: THREE.Group | null;
+    material: THREE.MeshStandardMaterial | null;
+    textures: THREE.Texture[];
+  }>({ root: null, material: null, textures: [] });
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
-    let loadedRoot: THREE.Group | null = null;
-    let materialInstance: THREE.MeshStandardMaterial | null = null;
+    unmountedRef.current = false;
+    const res = resourcesRef.current;
+    return () => {
+      unmountedRef.current = true;
+      const { root, material, textures } = res;
+      if (root) {
+        root.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.geometry?.dispose();
+          }
+        });
+      }
+      material?.dispose();
+      textures.forEach((t) => t.dispose());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || hasLoadedRef.current) return;
+    hasLoadedRef.current = true;
     const loadedTextures: THREE.Texture[] = [];
 
     const texLoader = new THREE.TextureLoader();
     const loadTex = (url: string, isColor = false): THREE.Texture => {
       const tex = texLoader.load(url);
       if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = anisotropy;
       loadedTextures.push(tex);
       return tex;
     };
@@ -36,7 +64,7 @@ export function HironoFigurine3D({
     const roughnessMap = loadTex("/models/hirono/roughness.jpg");
     const metallicMap = loadTex("/models/hirono/metallic.jpg");
 
-    materialInstance = new THREE.MeshStandardMaterial({
+    const materialInstance = new THREE.MeshStandardMaterial({
       map: colorMap,
       normalMap,
       roughnessMap,
@@ -44,6 +72,8 @@ export function HironoFigurine3D({
       roughness: 0.85,
       metalness: 0.14,
     });
+    resourcesRef.current.material = materialInstance;
+    resourcesRef.current.textures = loadedTextures;
 
     const validHironoPaths = new Set([
       "/models/hirono/hirono.fbx",
@@ -77,18 +107,20 @@ export function HironoFigurine3D({
     fbxLoader.load(
       "/models/hirono/hirono.fbx",
       (fbx) => {
-        if (cancelled) {
+        if (unmountedRef.current) {
           fbx.traverse((child) => {
             if (child instanceof THREE.Mesh) {
               child.geometry?.dispose();
             }
           });
+          materialInstance.dispose();
+          loadedTextures.forEach((t) => t.dispose());
           return;
         }
 
         fbx.traverse((child) => {
           if (child instanceof THREE.Mesh) {
-            child.material = materialInstance!;
+            child.material = materialInstance;
             child.castShadow = true;
             child.receiveShadow = true;
           }
@@ -112,7 +144,7 @@ export function HironoFigurine3D({
         fbx.position.set(-center.x, -scaledBox.min.y, -center.z);
         wrapper.add(fbx);
 
-        loadedRoot = wrapper;
+        resourcesRef.current.root = wrapper;
         setModelGroup(wrapper);
       },
       undefined,
@@ -120,20 +152,7 @@ export function HironoFigurine3D({
         // Non-fatal fallback if WebGL environment blocks static model fetch
       }
     );
-
-    return () => {
-      cancelled = true;
-      if (loadedRoot) {
-        loadedRoot.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.geometry?.dispose();
-          }
-        });
-      }
-      materialInstance?.dispose();
-      loadedTextures.forEach((t) => t.dispose());
-    };
-  }, []);
+  }, [anisotropy, enabled]);
 
   useFrame((_, delta) => {
     const g = bobGroupRef.current;

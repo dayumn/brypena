@@ -43,9 +43,11 @@ describe("Design system tokens, fonts, and security headers", () => {
     const headers = fs.readFileSync(path.join(root, "public/_headers"), "utf8");
     expect(headers).toContain("https://online.pubhtml5.com");
     expect(headers).toContain("frame-src");
+    expect(headers).toContain("frame-ancestors 'none'");
+    expect(headers).toContain("X-Content-Type-Options: nosniff");
   });
 
-  it("exports statically for Cloudflare Pages", () => {
+  it("exports statically for Cloudflare Workers", () => {
     const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
     expect(nextConfig).toContain('output: "export"');
     expect(nextConfig).toContain("unoptimized: true");

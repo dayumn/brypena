@@ -125,18 +125,23 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    let scrollSyncTimer: number | null = null;
     const onScrollSyncLabel = () => {
       if (!hasPointerRef.current) return;
-      const elAtPoint = document.elementFromPoint(
-        targetRef.current.x,
-        targetRef.current.y
-      ) as HTMLElement | null;
-      const cursorEl = elAtPoint?.closest?.("[data-cursor]") as HTMLElement | null;
-      const nextDom = cursorEl?.dataset.cursor ?? null;
-      if (nextDom !== domLabelRef.current) {
-        domLabelRef.current = nextDom;
-        syncLabel();
-      }
+      if (scrollSyncTimer !== null) window.clearTimeout(scrollSyncTimer);
+      scrollSyncTimer = window.setTimeout(() => {
+        scrollSyncTimer = null;
+        const elAtPoint = document.elementFromPoint(
+          targetRef.current.x,
+          targetRef.current.y
+        ) as HTMLElement | null;
+        const cursorEl = elAtPoint?.closest?.("[data-cursor]") as HTMLElement | null;
+        const nextDom = cursorEl?.dataset.cursor ?? null;
+        if (nextDom !== domLabelRef.current) {
+          domLabelRef.current = nextDom;
+          syncLabel();
+        }
+      }, 140);
     };
 
     const onPointerLeaveWindow = () => {
@@ -155,6 +160,7 @@ export function CursorProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("scroll", onScrollSyncLabel);
       document.removeEventListener("mouseleave", onPointerLeaveWindow);
+      if (scrollSyncTimer !== null) window.clearTimeout(scrollSyncTimer);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, [finePointer, syncLabel]);

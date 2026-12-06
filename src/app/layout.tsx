@@ -37,12 +37,21 @@ export const metadata: Metadata = {
     title: "Bryant Peña — Engineer, Designer & AI",
     description:
       "Portfolio studio of Justin Dayne Bryant Lunar Peña. Software engineering, product design, empirical HCI, and AI systems.",
+    images: [
+      {
+        url: "/og-card.png",
+        width: 1200,
+        height: 630,
+        alt: "Bryant Peña — Engineer, Designer & Human-Centered AI",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Bryant Peña — Engineer, Designer & AI",
     description:
       "Portfolio studio of Justin Dayne Bryant Lunar Peña. Software engineering, product design, empirical HCI, and AI systems.",
+    images: ["/og-card.png"],
   },
 };
 

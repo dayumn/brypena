@@ -6,6 +6,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
+import { type GraphicsTier, getGraphicsTier, TIER_BUDGETS } from "@/lib/device-tier";
 import type { StudioStoryBeatId, StudioViewId } from "@/lib/studio-camera";
 import { StudioLighting } from "./StudioLighting";
 import { WindowLightShafts3D } from "./WindowLightShafts3D";
@@ -46,6 +47,7 @@ export function StudioCanvas({
   startFromScreen,
   paused = false,
   onEnterScreen,
+  onOpenContact,
   onSelectView,
   onInspectObject,
   fallback,
@@ -53,7 +55,7 @@ export function StudioCanvas({
   mode?: "flow" | "beyond";
   activeView: StudioViewId;
   activeStoryBeat?: StudioStoryBeatId | null;
-  screenVariant?: "hero" | "beyond";
+  screenVariant?: "hero" | "beyond-intro" | "beyond" | "finale";
   allowWheelReenter?: boolean;
   zoomProgressRef?: MutableRefObject<number>;
   exitProgressRef?: MutableRefObject<number>;
@@ -61,15 +63,32 @@ export function StudioCanvas({
   startFromScreen: boolean;
   paused?: boolean;
   onEnterScreen: () => void;
+  onOpenContact?: () => void;
   onSelectView: (view: StudioViewId) => void;
   onInspectObject?: (target: StudioInspectTarget) => void;
   fallback: ReactNode;
 }) {
   const { theme, toggleTheme } = useStudioTheme();
   const { isPlaying } = useStudioAudio();
-  const [dpr, setDpr] = useState(1.75);
+  const [tier, setTier] = useState<GraphicsTier>(() => getGraphicsTier());
+  const budget = TIER_BUDGETS[tier];
+  const [dpr, setDpr] = useState(() =>
+    typeof window !== "undefined"
+      ? Math.min(window.devicePixelRatio || 1, budget.dprMax)
+      : budget.dprMax
+  );
   const [contextLost, setContextLost] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const syncTier = () => {
+      const next = getGraphicsTier();
+      setTier(next);
+      setDpr(Math.min(window.devicePixelRatio || 1, TIER_BUDGETS[next].dprMax));
+    };
+    window.addEventListener("resize", syncTier);
+    return () => window.removeEventListener("resize", syncTier);
+  }, []);
 
   useEffect(() => {
     const canvas = containerRef.current?.querySelector("canvas");
@@ -95,7 +114,7 @@ export function StudioCanvas({
         }
       >
         <Canvas
-          shadows="percentage"
+          shadows="soft"
           frameloop={paused ? "demand" : "always"}
           dpr={dpr}
           camera={{
@@ -112,8 +131,12 @@ export function StudioCanvas({
           }}
         >
           <PerformanceMonitor
-            onDecline={() => setDpr(1.1)}
-            onIncline={() => setDpr(1.75)}
+            onDecline={() => {
+              if (!paused) setDpr(1);
+            }}
+            onIncline={() => {
+              if (!paused) setDpr(Math.min(window.devicePixelRatio || 1, budget.dprMax));
+            }}
           />
           <StudioCameraController
             mode={mode}
@@ -123,32 +146,40 @@ export function StudioCanvas({
             enteringScreen={enteringScreen}
             startFromScreen={startFromScreen}
           />
-          <StudioLighting theme={theme} />
+          <StudioLighting theme={theme} tier={tier} />
           <WindowLightShafts3D theme={theme} />
-          <StudioRoomGeometry theme={theme} />
+          <StudioRoomGeometry theme={theme} tier={tier} />
           <StudioWallProps3D
             theme={theme}
             activeStoryBeat={activeStoryBeat}
             onInspect={onInspectObject ?? (() => {})}
           />
           <DeskPeripherals3D theme={theme} />
-          <DeskLeftProps3D theme={theme} onInspect={onInspectObject ?? (() => {})} />
+          <DeskLeftProps3D
+            theme={theme}
+            tier={tier}
+            loadHirono={!paused}
+            onInspect={onInspectObject ?? (() => {})}
+          />
           <DeskRightProps3D
+            theme={theme}
             isAudioPlaying={isPlaying}
             activeStoryBeat={activeStoryBeat}
             onInspect={onInspectObject ?? (() => {})}
           />
           <StudioMonitor3D
             theme={theme}
+            tier={tier}
             activeView={activeView}
             screenVariant={screenVariant}
             allowWheelReenter={allowWheelReenter}
             exitProgressRef={exitProgressRef}
             onEnterWork={onEnterScreen}
+            onOpenContact={onOpenContact}
             onSelectView={onSelectView}
           />
           <HangingLamp3D theme={theme} onToggleTheme={toggleTheme} />
-          <StudioDustMotes3D theme={theme} />
+          <StudioDustMotes3D theme={theme} tier={tier} />
         </Canvas>
       </div>
     </CanvasErrorBoundary>

@@ -36,14 +36,12 @@ export function DeviceNav({
   visible,
   theme,
   onScrollToSection,
-  onEnterBeyond,
   onOpenPalette,
   onToggleLamp,
 }: {
   visible: boolean;
   theme: StudioTheme;
   onScrollToSection: (sectionId: string) => void;
-  onEnterBeyond: () => void;
   onOpenPalette: () => void;
   onToggleLamp: () => void;
 }) {
@@ -59,33 +57,14 @@ export function DeviceNav({
   return (
     <div aria-hidden={!visible}>
       <header
-        className={`pointer-events-none fixed inset-x-0 top-5 z-40 flex items-center justify-center px-5 transition-[opacity,transform] duration-200 sm:px-7 ${
+        className={`pointer-events-none fixed inset-x-0 top-4 z-40 flex min-h-9 items-center justify-center px-4 transition-[opacity,transform] duration-200 sm:top-5 sm:px-6 ${
           visible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
         }`}
       >
-        {/* Left: Frameless Typographic Esc Studio Signifier (desktop only) */}
-        <div
-          className={`${interactiveClass} absolute left-6 top-1/2 hidden -translate-y-1/2 md:block`}
-        >
-          <button
-            type="button"
-            onClick={onEnterBeyond}
-            tabIndex={tabIndex}
-            data-testid="nav-esc-studio"
-            aria-label="Press Esc to go back to the studio"
-            className="group inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.06em] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-          >
-            <kbd className="inline-flex h-6 items-center rounded-[5px] border border-[var(--border-paper-edge)] px-1.5 font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)] group-hover:border-[var(--accent-brand)] group-hover:text-[var(--ink-primary)]">
-              Esc
-            </kbd>
-            <span>Studio</span>
-          </button>
-        </div>
-
-        {/* Center: Seamless Tonal Box Navbar (navigation links + flush command trigger) */}
+        {/* Center: Seamless Tonal Box Navbar (Desktop + Palette Trigger; Mobile uses GlobalNav) */}
         <nav
           aria-label="Primary navigation"
-          className={`${interactiveClass} flex items-center gap-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-1.5 py-1 text-[var(--ink-secondary)] backdrop-blur-md`}
+          className={`${interactiveClass} hidden items-center gap-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-1.5 py-1 text-[var(--ink-secondary)] backdrop-blur-md md:flex`}
         >
           <button
             type="button"
@@ -130,7 +109,7 @@ export function DeviceNav({
 
         {/* Right: Seamless Frameless Morphing Theme Toggle */}
         <div
-          className={`${interactiveClass} absolute right-6 top-1/2 -translate-y-1/2`}
+          className={`${interactiveClass} absolute right-4 top-1/2 -translate-y-1/2 sm:right-6`}
         >
           <button
             type="button"

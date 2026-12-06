@@ -42,7 +42,7 @@ export const DESK_BOUNDS = {
   legFloorY: -0.74,
 } as const;
 
-export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart", CameraPreset> = {
+export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart" | "finale", CameraPreset> = {
   bootStart: {
     position: [0.0, 0.33, 0.285],
     target: [0.0, 0.33, -0.26],
@@ -77,6 +77,11 @@ export const STUDIO_CAMERA_PRESETS: Record<StudioViewId | "bootStart", CameraPre
     position: [0.0, 0.35, 0.72],
     target: [0.0, 0.33, -0.26],
     fov: 38,
+  },
+  finale: {
+    position: [0.0, 0.335, 0.62],
+    target: [0.0, 0.33, -0.26],
+    fov: 37,
   },
 };
 
@@ -128,19 +133,18 @@ export interface StoryBeatState {
 
 /** Single source of truth for story timeline across camera, overlay, and 3D props. */
 export const STORY_TIMELINE = {
-  intro: [0.1, 0.16],
-  uxlb: [0.16, 0.3],
-  yses: [0.3, 0.44],
-  outreach: [0.44, 0.58],
-  poetryIntro: [0.64, 0.74],
-  poetry: [0.74, 0.95],
+  intro: [0.09, 0.15],
+  uxlb: [0.15, 0.3],
+  yses: [0.3, 0.45],
+  outreach: [0.45, 0.6],
+  poetryIntro: [0.66, 0.66],
+  poetry: [0.66, 0.84],
   poemCount: 5,
 } as const;
 
-/** Landing point for a desk-poem click: the middle of the first poem's slice. */
+/** Landing point for a desk-poem or Writing nav click: midpoint of the poetry spotlight beat. */
 export const POETRY_STORY_EP =
-  STORY_TIMELINE.poetry[0] +
-  (STORY_TIMELINE.poetry[1] - STORY_TIMELINE.poetry[0]) / STORY_TIMELINE.poemCount / 2;
+  (STORY_TIMELINE.poetry[0] + STORY_TIMELINE.poetry[1]) / 2;
 
 function envelopeStrength(p: number, start: number, end: number, fade = 0.025): number {
   if (p <= start || p >= end) return 0;
@@ -174,13 +178,8 @@ export function evaluateStoryBeat(exitProgress: number): StoryBeatState {
   if (p >= T.uxlb[0] && p < T.uxlb[1]) return beatState("cork-uxlb", p, T.uxlb);
   if (p >= T.yses[0] && p < T.yses[1]) return beatState("cork-yses", p, T.yses);
   if (p >= T.outreach[0] && p < T.outreach[1]) return beatState("cork-outreach", p, T.outreach);
-  if (p >= T.poetryIntro[0] && p < T.poetryIntro[1]) {
-    return beatState("desk-poetry-intro", p, T.poetryIntro);
-  }
   if (p >= T.poetry[0] && p < T.poetry[1]) {
-    const slice = (T.poetry[1] - T.poetry[0]) / T.poemCount;
-    const poemIndex = Math.min(T.poemCount - 1, Math.floor((p - T.poetry[0]) / slice));
-    return { ...beatState("desk-poetry", p, T.poetry, poemIndex), poemIndex };
+    return beatState("desk-poetry", p, T.poetry, 0);
   }
   return NO_BEAT;
 }

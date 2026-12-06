@@ -7,6 +7,7 @@ import {
   FramelessResumePdf,
   FramelessUpIdCard,
 } from "./FramelessArtifacts";
+import { InteractivePoemDeck } from "./PoemTypewriterStage";
 
 export type StudioInspectTarget =
   | { kind: "cluster"; clusterId: string }
@@ -40,7 +41,7 @@ export function StudioObjectModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [target, onClose]);
 
-  if (!target || target.kind === "cluster" || target.kind === "poetry") return null;
+  if (!target || target.kind === "cluster") return null;
 
   return (
     <div
@@ -50,7 +51,7 @@ export function StudioObjectModal({
       data-lenis-prevent
       onWheel={(e) => e.stopPropagation()}
       onClick={onClose}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0E0D0C]/76 p-4 backdrop-blur-md sm:p-8"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0E0D0C]/76 px-4 pb-6 pt-14 backdrop-blur-md sm:p-8"
     >
       {/* Minimal floating close trigger in top-right corner — zero boxy modal header */}
       <button
@@ -59,9 +60,9 @@ export function StudioObjectModal({
           e.stopPropagation();
           onClose();
         }}
-        className="fixed right-5 top-5 z-[72] cursor-pointer rounded-full border border-white/20 bg-[#171614]/85 px-4 py-1.5 font-mono-archival text-[11px] text-[#F2ECE2] shadow-lg backdrop-blur-md transition hover:border-[#D98852]"
+        className="fixed right-4 top-4 z-[72] cursor-pointer rounded-full border border-white/20 bg-[#171614]/85 px-4 py-1.5 font-mono-archival text-[11px] text-[#F2ECE2] shadow-lg backdrop-blur-md transition hover:border-[#D98852] sm:right-5 sm:top-5"
       >
-        × Close (Esc)
+        × Close<span className="hidden md:inline"> (Esc)</span>
       </button>
 
       {/* Frameless Physical Artifact Floating Directly Over Dimmed Space */}
@@ -74,6 +75,8 @@ export function StudioObjectModal({
         {target.kind === "up-id" && <FramelessUpIdCard />}
 
         {target.kind === "resume" && <FramelessResumePdf />}
+
+        {target.kind === "poetry" && <InteractivePoemDeck />}
 
         {target.kind === "books" && target.bookId && (
           <FramelessBookViewer bookId={target.bookId} />

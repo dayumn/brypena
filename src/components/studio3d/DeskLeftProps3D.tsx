@@ -6,6 +6,7 @@ import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
+import { type GraphicsTier, TIER_BUDGETS } from "@/lib/device-tier";
 import type { StudioInspectTarget } from "./StudioObjectModal";
 import { DeskFlowerBouquet3D } from "./DeskFlowerBouquet3D";
 import { HironoFigurine3D } from "./HironoFigurine3D";
@@ -53,9 +54,13 @@ function createRubiksCube(): Array<{ pos: [number, number, number]; color: strin
 
 export function DeskLeftProps3D({
   theme,
+  tier = "desktop",
+  loadHirono = true,
   onInspect,
 }: {
   theme: StudioTheme;
+  tier?: GraphicsTier;
+  loadHirono?: boolean;
   onInspect: (target: StudioInspectTarget) => void;
 }) {
   const { setCursorLabel } = useStudioCursor();
@@ -119,8 +124,13 @@ export function DeskLeftProps3D({
       {/* 1. Artisan Ceramic Vase + Daisy & Eucalyptus Bouquet */}
       <DeskFlowerBouquet3D theme={theme} position={[-0.77, 0, -0.22]} />
 
-      {/* 1b. Collectible Hirono Figurine beside the flower vase */}
-      <HironoFigurine3D position={[-0.6, 0, -0.19]} rotationY={0.28} />
+      {/* 1b. Collectible Hirono Figurine beside the flower vase (lazy-loaded on studio entry) */}
+      <HironoFigurine3D
+        position={[-0.6, 0, -0.19]}
+        rotationY={0.28}
+        enabled={loadHirono}
+        anisotropy={TIER_BUDGETS[tier].anisotropy}
+      />
 
       {/* 2. Printed A4 Resume Stack + Steel Wire Paperclip (Interactive) */}
       <group

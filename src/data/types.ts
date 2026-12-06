@@ -54,6 +54,13 @@ export interface WallPhoto {
   exifStamp?: string;
 }
 
+export interface StoryInlineLink {
+  phrase: string;
+  href?: string;
+  color?: string;
+  hoverColor?: string;
+}
+
 export interface WallCluster {
   id: "uxlb" | "yses" | "los-banos";
   org: string;
@@ -62,6 +69,7 @@ export interface WallCluster {
   scaleMetric: string;
   humanLesson: string;
   storyLine: string;
+  storyLinks?: StoryInlineLink[];
   photos: WallPhoto[];
 }
 

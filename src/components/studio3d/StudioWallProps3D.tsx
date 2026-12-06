@@ -332,6 +332,7 @@ function PhotoboothStripMesh({
   position,
   rotationZ,
   pinColor,
+  isDark = false,
   isStoryActive = false,
   onInspect,
 }: {
@@ -341,6 +342,7 @@ function PhotoboothStripMesh({
   position: [number, number, number];
   rotationZ: number;
   pinColor: string;
+  isDark?: boolean;
   isStoryActive?: boolean;
   onInspect: (target: StudioInspectTarget) => void;
 }) {
@@ -361,7 +363,7 @@ function PhotoboothStripMesh({
     const paintStrip = (loadedImgs: Array<HTMLImageElement | null>) => {
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      ctx.fillStyle = "#FAF7F1";
+      ctx.fillStyle = "#FFFDF9";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       const padX = 28;
@@ -372,7 +374,7 @@ function PhotoboothStripMesh({
 
       for (let i = 0; i < slots; i++) {
         const y = topY + i * (boxH + gap);
-        ctx.fillStyle = "#24211E";
+        ctx.fillStyle = "#2E2A26";
         ctx.fillRect(padX, y, boxW, boxH);
 
         const img = loadedImgs[i];
@@ -384,7 +386,7 @@ function PhotoboothStripMesh({
           const sy = (img.naturalHeight - sh) / 2;
           ctx.drawImage(img, sx, sy, sw, sh, padX, y, boxW, boxH);
         } else {
-          ctx.fillStyle = "#3A3631";
+          ctx.fillStyle = "#48423C";
           ctx.fillRect(padX + 8, y + 8, boxW - 16, boxH - 16);
         }
       }
@@ -400,6 +402,7 @@ function PhotoboothStripMesh({
 
     if (matRef.current) {
       matRef.current.map = texture;
+      matRef.current.emissiveMap = texture;
       matRef.current.needsUpdate = true;
     }
 
@@ -435,6 +438,18 @@ function PhotoboothStripMesh({
     g.position.z = THREE.MathUtils.lerp(g.position.z, position[2] + f * 0.026 + hoverLift, 1 - Math.exp(-10 * delta));
     g.rotation.z = rotationZ * (1 - f * 0.85);
     g.scale.setScalar(1 + f * 0.05);
+    if (matRef.current) {
+      const targetEmissive = isDark
+        ? 0.06 + f * 0.12 + (hovered ? 0.03 : 0)
+        : hovered
+          ? 0.03
+          : 0;
+      matRef.current.emissiveIntensity = THREE.MathUtils.lerp(
+        matRef.current.emissiveIntensity,
+        targetEmissive,
+        k
+      );
+    }
     if (shadowMatRef.current) shadowMatRef.current.opacity = f * 0.38;
   });
 
@@ -469,12 +484,18 @@ function PhotoboothStripMesh({
       {/* Cardstock photobooth frame */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[0.118, cardHeight, 0.0025]} />
-        <meshStandardMaterial color="#FAF7F1" roughness={0.78} />
+        <meshStandardMaterial color="#FFFDF9" roughness={0.74} />
       </mesh>
       {/* Front photo strip surface */}
       <mesh position={[0, 0, 0.0016]}>
         <planeGeometry args={[0.116, frontHeight]} />
-        <meshStandardMaterial ref={matRef} roughness={0.58} metalness={0.02} />
+        <meshStandardMaterial
+          ref={matRef}
+          emissive="#FFF3E0"
+          emissiveIntensity={0}
+          roughness={0.68}
+          metalness={0.01}
+        />
       </mesh>
       <PushPin position={[0, cardHeight / 2 - 0.014, 0.003]} color={pinColor} />
     </group>
@@ -652,6 +673,7 @@ export function StudioWallProps3D({
               position={strip.pos}
               rotationZ={strip.rotZ}
               pinColor={strip.pin}
+              isDark={isDark}
               isStoryActive={isStoryActive}
               onInspect={onInspect}
             />

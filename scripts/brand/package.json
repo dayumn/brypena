@@ -1,0 +1,13 @@
+{
+  "name": "bryant-pena-brand",
+  "private": true,
+  "description": "Generates the custom pixel wordmark SVGs in public/brand.",
+  "scripts": {
+    "build": "node make-wordmark.mjs",
+    "fetch-font": "node make-wordmark.mjs --fetch-font"
+  },
+  "dependencies": {
+    "fontkit": "^3.0.0",
+    "polygon-clipping": "^0.15.7"
+  }
+}

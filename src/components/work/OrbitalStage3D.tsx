@@ -5,6 +5,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
+import { type GraphicsTier, TIER_BUDGETS } from "@/lib/device-tier";
+import { getCachedOrbitalImage, loadCachedOrbitalImage } from "@/lib/orbital-asset-cache";
 import type { FlagshipProject } from "@/data/types";
 
 const LEFT_VERT = /* glsl */ `
@@ -332,6 +334,8 @@ function LeftOrbitalScreenMesh({
   smoothFloatRef,
   velocityRef,
   isDark,
+  isPortrait,
+  tier,
   onFocusIndex,
   onOpenCaseStudy,
 }: {
@@ -342,9 +346,12 @@ function LeftOrbitalScreenMesh({
   smoothFloatRef: MutableRefObject<number>;
   velocityRef: MutableRefObject<number>;
   isDark: boolean;
+  isPortrait: boolean;
+  tier: GraphicsTier;
   onFocusIndex: (idx: number) => void;
   onOpenCaseStudy: (slug: FlagshipProject["slug"]) => void;
 }) {
+  const budget = TIER_BUDGETS[tier];
   const { setCursorLabel } = useStudioCursor();
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.ShaderMaterial>(null);
@@ -380,16 +387,18 @@ function LeftOrbitalScreenMesh({
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 1152;
-    canvas.height = 720;
+    canvas.width = budget.orbitalScreenW;
+    canvas.height = budget.orbitalScreenH;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
-    texture.anisotropy = 8;
+    texture.anisotropy = budget.anisotropy;
     textureRef.current = texture;
 
-    drawContainFrameCanvas(canvas, null, "#D98852");
+    const src = project.images[0]?.src;
+    const cached = getCachedOrbitalImage(src);
+    drawContainFrameCanvas(canvas, cached, "#D98852");
     texture.needsUpdate = true;
 
     const mat = matRef.current;
@@ -398,15 +407,12 @@ function LeftOrbitalScreenMesh({
     }
 
     let cancelled = false;
-    const src = project.images[0]?.src;
-    if (src) {
-      const img = new window.Image();
-      img.onload = () => {
-        if (cancelled) return;
+    if (src && !cached) {
+      void loadCachedOrbitalImage(src).then((img) => {
+        if (cancelled || !img) return;
         drawContainFrameCanvas(canvas, img, "#D98852");
         texture.needsUpdate = true;
-      };
-      img.src = src;
+      });
     }
 
     return () => {
@@ -414,7 +420,7 @@ function LeftOrbitalScreenMesh({
       if (textureRef.current === texture) textureRef.current = null;
       texture.dispose();
     };
-  }, [project.images]);
+  }, [budget.anisotropy, budget.orbitalScreenH, budget.orbitalScreenW, project.images]);
 
   useFrame((state, delta) => {
     const mesh = meshRef.current;
@@ -425,15 +431,25 @@ function LeftOrbitalScreenMesh({
     const absD = Math.abs(d);
     const theta = d * 0.84;
 
-    const x = -2.18 - (1 - Math.cos(theta)) * 0.85;
-    const y = Math.sin(theta) * 2.48;
-    const z = -absD * 0.42;
-    const scale = Math.max(0.6, 1 - absD * 0.25);
+    const x = isPortrait
+      ? Math.sin(theta) * 2.45
+      : -2.26 - (1 - Math.cos(theta)) * 0.72;
+    const y = isPortrait
+      ? 0.86 - (1 - Math.cos(theta)) * 0.24
+      : Math.sin(theta) * 1.68;
+    const z = isPortrait ? -absD * 0.55 : -absD * 0.42;
+    const scale = isPortrait
+      ? Math.max(0.56, 0.92 - absD * 0.24)
+      : Math.max(0.58, 1 - absD * 0.26);
     const focus = Math.max(0, 1 - absD * 1.15);
-    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.9) * 1.15);
+    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.85) * 1.35);
 
     mesh.position.set(x, y, z);
-    mesh.rotation.set(0, hoveredRef.current ? (cursorUvRef.current.x - 0.5) * 0.08 : 0.05, -d * 0.26);
+    mesh.rotation.set(
+      0,
+      hoveredRef.current ? (cursorUvRef.current.x - 0.5) * 0.08 : isPortrait ? 0 : 0.05,
+      isPortrait ? -d * 0.12 : -d * 0.26
+    );
     mesh.scale.setScalar(scale);
     mesh.visible = opacity > 0.02;
 
@@ -488,7 +504,7 @@ function LeftOrbitalScreenMesh({
         else onFocusIndex(index);
       }}
     >
-      <planeGeometry args={[1.88, 1.18, 36, 24]} />
+      <planeGeometry args={[1.88, 1.18, budget.planeSegX, budget.planeSegY]} />
       <shaderMaterial ref={matRef} args={[shaderConfig]} />
     </mesh>
   );
@@ -500,6 +516,8 @@ function RightOrbitalEmblemMesh({
   count,
   activeIdx,
   smoothFloatRef,
+  isPortrait,
+  tier,
   onFocusIndex,
   onOpenCaseStudy,
 }: {
@@ -508,9 +526,12 @@ function RightOrbitalEmblemMesh({
   count: number;
   activeIdx: number;
   smoothFloatRef: MutableRefObject<number>;
+  isPortrait: boolean;
+  tier: GraphicsTier;
   onFocusIndex: (idx: number) => void;
   onOpenCaseStudy: (slug: FlagshipProject["slug"]) => void;
 }) {
+  const budget = TIER_BUDGETS[tier];
   const { setCursorLabel } = useStudioCursor();
   const groupRef = useRef<THREE.Group>(null);
   const hoveredRef = useRef(false);
@@ -519,13 +540,14 @@ function RightOrbitalEmblemMesh({
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = budget.orbitalEmblemSize;
+    canvas.height = budget.orbitalEmblemSize;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
+    texture.anisotropy = budget.anisotropy;
 
-    drawEmblemTileCanvas(canvas, project, null);
+    const cached = getCachedOrbitalImage(project.logoSrc);
+    drawEmblemTileCanvas(canvas, project, cached);
     texture.needsUpdate = true;
 
     if (frontMatRef.current) {
@@ -534,21 +556,19 @@ function RightOrbitalEmblemMesh({
     }
 
     let cancelled = false;
-    if (project.logoSrc) {
-      const img = new window.Image();
-      img.onload = () => {
-        if (cancelled) return;
+    if (project.logoSrc && !cached) {
+      void loadCachedOrbitalImage(project.logoSrc).then((img) => {
+        if (cancelled || !img) return;
         drawEmblemTileCanvas(canvas, project, img);
         texture.needsUpdate = true;
-      };
-      img.src = project.logoSrc;
+      });
     }
 
     return () => {
       cancelled = true;
       texture.dispose();
     };
-  }, [project]);
+  }, [budget.anisotropy, budget.orbitalEmblemSize, project]);
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -558,21 +578,29 @@ function RightOrbitalEmblemMesh({
     const absD = Math.abs(d);
     const theta = d * 0.84;
 
-    const x = 1.54 + (1 - Math.cos(theta)) * 2.15;
-    const y = Math.sin(theta) * 2.42;
-    const z = -absD * 0.45;
-    const scale = Math.max(0.6, 1 - absD * 0.25);
-    const opacity = Math.max(0, 1 - Math.max(0, absD - 0.9) * 1.15);
+    const x = isPortrait
+      ? 0.78 + Math.sin(theta) * 1.9
+      : 1.62 + (1 - Math.cos(theta)) * 1.85;
+    const y = isPortrait
+      ? 0.52 - (1 - Math.cos(theta)) * 0.25
+      : Math.sin(theta) * 1.64;
+    const z = isPortrait ? -absD * 0.45 + 0.12 : -absD * 0.45;
+    const scale = isPortrait
+      ? 0.54 * Math.max(0.55, 1 - absD * 0.28)
+      : Math.max(0.58, 1 - absD * 0.26);
+    const opacity = isPortrait
+      ? Math.max(0, 1 - absD * 1.45)
+      : Math.max(0, 1 - Math.max(0, absD - 0.85) * 1.35);
 
     group.position.set(x, y, z);
     group.visible = opacity > 0.02;
 
     const targetRotX = hoveredRef.current ? -hoverPosRef.current.y * 0.22 : 0;
-    const targetRotY = -0.14 + (hoveredRef.current ? hoverPosRef.current.x * 0.26 : 0);
+    const targetRotY = (isPortrait ? -0.06 : -0.14) + (hoveredRef.current ? hoverPosRef.current.x * 0.26 : 0);
     const a = 1 - Math.exp(-10 * Math.min(delta, 0.05));
     group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, targetRotX, a);
     group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, targetRotY, a);
-    group.rotation.z = d * 0.42;
+    group.rotation.z = isPortrait ? -d * 0.2 : d * 0.42;
 
     const targetScale = scale * (hoveredRef.current ? 1.05 : 1.0);
     group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, a));
@@ -624,6 +652,8 @@ export function OrbitalStage3D({
   smoothFloatRef,
   velocityRef,
   theme,
+  isPortrait = false,
+  tier = "desktop",
   onFocusIndex,
   onOpenCaseStudy,
 }: {
@@ -632,77 +662,112 @@ export function OrbitalStage3D({
   smoothFloatRef: MutableRefObject<number>;
   velocityRef: MutableRefObject<number>;
   theme: StudioTheme;
+  isPortrait?: boolean;
+  tier?: GraphicsTier;
   onFocusIndex: (idx: number) => void;
   onOpenCaseStudy: (slug: FlagshipProject["slug"]) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
+  const [hasMountedCanvas, setHasMountedCanvas] = useState(false);
+  const budget = TIER_BUDGETS[tier];
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
+
+    const activeObs = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
+        if (entry) {
+          setInView(entry.isIntersecting);
+          if (entry.isIntersecting) setHasMountedCanvas(true);
+        }
       },
-      { rootMargin: "320px 0px" }
+      { rootMargin: "120px 0px" }
     );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    const mountObs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry?.isIntersecting) {
+          setHasMountedCanvas(true);
+          mountObs.disconnect();
+        }
+      },
+      { rootMargin: isPortrait ? "480px 0px" : "960px 0px" }
+    );
+
+    activeObs.observe(el);
+    mountObs.observe(el);
+
+    const idleMount = window.setTimeout(() => setHasMountedCanvas(true), 1200);
+
+    return () => {
+      window.clearTimeout(idleMount);
+      activeObs.disconnect();
+      mountObs.disconnect();
+    };
+  }, [isPortrait]);
 
   const isDark = theme === "darkroom";
+  const shouldMountCanvas = hasMountedCanvas || inView;
 
   return (
-    <div
-      ref={wrapRef}
-      className="absolute inset-0 z-10"
-      style={{
-        WebkitMaskImage:
-          "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
-        maskImage:
-          "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
-      }}
-    >
-      <Canvas
-        frameloop={inView ? "always" : "demand"}
-        dpr={[1, 1.75]}
-        camera={{ position: [0, 0, 6.2], fov: 36, near: 0.1, far: 30 }}
-        gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
-      >
-        <ambientLight intensity={isDark ? 1.15 : 1.45} />
-        <directionalLight position={[2.2, 3.5, 4.5]} intensity={1.85} color="#FFF4E6" />
-        <pointLight position={[-2.5, -1.5, 2.5]} intensity={0.85} color="#D98852" />
+    <div ref={wrapRef} className="absolute inset-0 z-10">
+      {shouldMountCanvas && (
+        <Canvas
+          frameloop={inView ? "always" : "demand"}
+          dpr={[1, budget.dprMax]}
+          camera={{
+            position: [0, 0, isPortrait ? 6.85 : 7.0],
+            fov: isPortrait ? 44 : 36,
+            near: 0.1,
+            far: 30,
+          }}
+          gl={{
+            alpha: true,
+            antialias: tier === "desktop",
+            powerPreference: "high-performance",
+          }}
+        >
+          <ambientLight intensity={isDark ? 1.15 : 1.45} />
+          <directionalLight position={[2.2, 3.5, 4.5]} intensity={1.85} color="#FFF4E6" />
+          <pointLight position={[-2.5, -1.5, 2.5]} intensity={0.85} color="#D98852" />
 
-        {projects.map((project, idx) => (
-          <LeftOrbitalScreenMesh
-            key={`left-${project.slug}`}
-            project={project}
-            index={idx}
-            count={projects.length}
-            activeIdx={activeIdx}
-            smoothFloatRef={smoothFloatRef}
-            velocityRef={velocityRef}
-            isDark={isDark}
-            onFocusIndex={onFocusIndex}
-            onOpenCaseStudy={onOpenCaseStudy}
-          />
-        ))}
+          {projects.map((project, idx) => (
+            <LeftOrbitalScreenMesh
+              key={`left-${project.slug}`}
+              project={project}
+              index={idx}
+              count={projects.length}
+              activeIdx={activeIdx}
+              smoothFloatRef={smoothFloatRef}
+              velocityRef={velocityRef}
+              isDark={isDark}
+              isPortrait={isPortrait}
+              tier={tier}
+              onFocusIndex={onFocusIndex}
+              onOpenCaseStudy={onOpenCaseStudy}
+            />
+          ))}
 
-        {projects.map((project, idx) => (
-          <RightOrbitalEmblemMesh
-            key={`right-${project.slug}`}
-            project={project}
-            index={idx}
-            count={projects.length}
-            activeIdx={activeIdx}
-            smoothFloatRef={smoothFloatRef}
-            onFocusIndex={onFocusIndex}
-            onOpenCaseStudy={onOpenCaseStudy}
-          />
-        ))}
-      </Canvas>
+          {!isPortrait &&
+            projects.map((project, idx) => (
+              <RightOrbitalEmblemMesh
+                key={`right-${project.slug}`}
+                project={project}
+                index={idx}
+                count={projects.length}
+                activeIdx={activeIdx}
+                smoothFloatRef={smoothFloatRef}
+                isPortrait={isPortrait}
+                tier={tier}
+                onFocusIndex={onFocusIndex}
+                onOpenCaseStudy={onOpenCaseStudy}
+              />
+            ))}
+        </Canvas>
+      )}
     </div>
   );
 }

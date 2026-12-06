@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { flagshipProjects } from "@/data/projects";
 import type { FlagshipProject } from "@/data/types";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
+import { getGraphicsTier, hasWebGLSupport } from "@/lib/device-tier";
+import { preloadOrbitalAssets } from "@/lib/orbital-asset-cache";
 import { ProjectAppEmblem, StackLogoStrip } from "./ProjectBrandMarks";
 import { KineticProjectText } from "./KineticProjectText";
 
@@ -18,24 +20,28 @@ function modIndex(i: number, len: number): number {
   return ((i % len) + len) % len;
 }
 
-function subscribeDesktopOrbit(cb: () => void): () => void {
+function subscribeOrbitCapabilities(cb: () => void): () => void {
   if (typeof window === "undefined") return () => {};
-  const mqDesktop = window.matchMedia("(min-width: 1024px)");
   const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mqDesktop.addEventListener("change", cb);
   mqReduced.addEventListener("change", cb);
+  window.addEventListener("resize", cb);
   return () => {
-    mqDesktop.removeEventListener("change", cb);
     mqReduced.removeEventListener("change", cb);
+    window.removeEventListener("resize", cb);
   };
 }
 
-function getDesktopOrbitSnapshot(): boolean {
+function getOrbitEnabledSnapshot(): boolean {
   if (typeof window === "undefined") return false;
   return (
-    window.matchMedia("(min-width: 1024px)").matches &&
+    hasWebGLSupport() &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+}
+
+function getPortraitSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.innerWidth < 768;
 }
 
 function getQuietMeta(project: FlagshipProject): string {
@@ -49,6 +55,7 @@ function OrbitalCenterColumn({
   activeIdx,
   direction,
   count,
+  showEmblemBelowCounter = false,
   onPrev,
   onNext,
   onSelect,
@@ -61,6 +68,7 @@ function OrbitalCenterColumn({
   activeIdx: number;
   direction: 1 | -1;
   count: number;
+  showEmblemBelowCounter?: boolean;
   onPrev?: () => void;
   onNext?: () => void;
   onSelect?: (index: number) => void;
@@ -79,20 +87,35 @@ function OrbitalCenterColumn({
         className="font-mono-archival text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)]"
       />
 
+      {showEmblemBelowCounter && (
+        <button
+          key={active.slug}
+          type="button"
+          data-testid="mobile-work-emblem"
+          onClick={() => onOpenCaseStudy(active.slug)}
+          aria-label={`Open ${active.title} case study`}
+          className="kinetic-char-enter mt-2.5 mb-0.5 cursor-pointer transition-transform active:scale-95"
+        >
+          <ProjectAppEmblem slug={active.slug} size="sm" />
+        </button>
+      )}
+
       <KineticProjectText
         text={active.title}
         direction={direction}
         as="h3"
-        className="mt-3 font-medium tracking-[-0.03em] text-[var(--ink-primary)]"
+        className="mt-2 font-medium tracking-[-0.03em] text-[var(--ink-primary)]"
         style={{ fontSize: "clamp(1.75rem, 2.75vw, 2.5rem)", lineHeight: 1.08 }}
       />
 
-      <KineticProjectText
-        text={active.tagline}
-        direction={direction}
-        as="p"
-        className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
-      />
+      <div className="mt-3 flex min-h-[2.85rem] items-start justify-center">
+        <KineticProjectText
+          text={active.tagline}
+          direction={direction}
+          as="p"
+          className="text-sm leading-relaxed text-[var(--ink-secondary)]"
+        />
+      </div>
 
       <KineticProjectText
         text={getQuietMeta(active)}
@@ -161,11 +184,17 @@ export function OrbitalWorkShowcase({
   onScrollToY?: (top: number, duration?: number) => void;
   onOpenCaseStudy?: (slug: FlagshipProject["slug"]) => void;
 } = {}) {
-  const isDesktopOrbit = useSyncExternalStore(
-    subscribeDesktopOrbit,
-    getDesktopOrbitSnapshot,
+  const isOrbital3D = useSyncExternalStore(
+    subscribeOrbitCapabilities,
+    getOrbitEnabledSnapshot,
     () => false
   );
+  const isPortrait = useSyncExternalStore(
+    subscribeOrbitCapabilities,
+    getPortraitSnapshot,
+    () => false
+  );
+  const tier = isPortrait ? "mobile" : getGraphicsTier();
   const { theme } = useStudioTheme();
 
   const [activeIdx, setActiveIdx] = useState(0);
@@ -193,7 +222,7 @@ export function OrbitalWorkShowcase({
   const scrollToProject = useCallback(
     (targetIndex: number) => {
       const clamped = Math.max(0, Math.min(count - 1, targetIndex));
-      if (!isDesktopOrbit) {
+      if (!isOrbital3D) {
         setDirection(clamped >= lastRoundedRef.current ? 1 : -1);
         lastRoundedRef.current = clamped;
         setActiveIdx(clamped);
@@ -213,11 +242,16 @@ export function OrbitalWorkShowcase({
         window.scrollTo({ top: targetTop, behavior: "smooth" });
       }
     },
-    [count, isDesktopOrbit, onScrollToY]
+    [count, isOrbital3D, onScrollToY]
   );
 
   useEffect(() => {
-    if (!isDesktopOrbit) return;
+    const timer = window.setTimeout(() => preloadOrbitalAssets(flagshipProjects), 250);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isOrbital3D) return;
 
     const computeRunwayState = () => {
       const runway = runwayRef.current;
@@ -349,14 +383,14 @@ export function OrbitalWorkShowcase({
         rafIdRef.current = null;
       }
     };
-  }, [count, isDesktopOrbit, onScrollToY]);
+  }, [count, isOrbital3D, onScrollToY]);
 
   const stepFallback = (dir: -1 | 1) => {
     setDirection(dir);
     setActiveIdx((i) => modIndex(i + dir, count));
   };
 
-  if (isDesktopOrbit) {
+  if (isOrbital3D) {
     return (
       <div
         ref={runwayRef}
@@ -370,7 +404,7 @@ export function OrbitalWorkShowcase({
             scrollToProject(activeIdx + 1);
           }
         }}
-        className="relative h-[460vh] outline-none"
+        className="relative h-[340vh] outline-none md:h-[460vh]"
       >
         <div className="sticky top-0 relative h-dvh w-full overflow-hidden">
           {/* Layer 1: Dual-Wheel Three.js WebGL Curved Grainy Screens + 3D Beveled Emblem Slabs */}
@@ -380,17 +414,24 @@ export function OrbitalWorkShowcase({
             smoothFloatRef={smoothFloatRef}
             velocityRef={velocityRef}
             theme={theme}
+            isPortrait={isPortrait}
+            tier={tier}
             onFocusIndex={scrollToProject}
             onOpenCaseStudy={handleOpenCaseStudy}
           />
 
-          {/* Layer 2: Center Kinetic Text + CTA */}
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          {/* Layer 2: Center Kinetic Text + CTA (Centered on Desktop, Tightened Directly Below Photos on Mobile) */}
+          <div
+            className={`pointer-events-none absolute inset-0 z-20 flex justify-center ${
+              isPortrait ? "items-end pb-[8dvh]" : "items-center"
+            }`}
+          >
             <OrbitalCenterColumn
               active={active}
               activeIdx={activeIdx}
               direction={direction}
               count={count}
+              showEmblemBelowCounter={isPortrait}
               onOpenCaseStudy={handleOpenCaseStudy}
             />
           </div>

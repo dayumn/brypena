@@ -27,6 +27,7 @@ export function HangingLamp3D({
   const [hovered, setHovered] = useState(false);
   const [dragging, setDragging] = useState(false);
 
+  const rootGroupRef = useRef<THREE.Group>(null);
   const beadGroupRef = useRef<THREE.Group>(null);
   const cordMeshRef = useRef<THREE.Mesh>(null);
   const cordPivotRef = useRef<THREE.Group>(null);
@@ -86,7 +87,21 @@ export function HangingLamp3D({
     };
   }, [finishPull]);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const aspect = state.size.width / Math.max(1, state.size.height);
+
+    // Physically anchored overhead on right-side plaster gap; extends cleanly past top edge on mobile & desktop
+    const worldX = aspect < 0.9 ? Math.min(0.35, 0.22 + aspect * 0.22) : 0.42;
+    const topAnchorY = 1.88;
+    const desktopLen = 1.26 + Math.max(0, Math.min(0.08, (aspect - 1.3) * 0.08));
+    const restCordLen = aspect < 0.9 ? 0.94 : desktopLen;
+
+    if (rootGroupRef.current) {
+      rootGroupRef.current.position.set(worldX, topAnchorY, 0.08);
+      rootGroupRef.current.visible = true;
+    }
+
     const d = dragState.current;
     if (!d.active) {
       const stiffness = 185;
@@ -100,7 +115,7 @@ export function HangingLamp3D({
       }
     }
 
-    const cordLen = BASE_CORD_LENGTH + d.pullOffset;
+    const cordLen = restCordLen + d.pullOffset;
     if (beadGroupRef.current) {
       beadGroupRef.current.position.y = -cordLen;
     }
@@ -115,7 +130,7 @@ export function HangingLamp3D({
   });
 
   return (
-    <group position={[-0.52, 1.06, 0.16]}>
+    <group ref={rootGroupRef} position={[0.42, 1.88, 0.08]}>
       <group ref={cordPivotRef}>
         {/* Braided Brass Pull String Dropping From Overhead */}
         <mesh ref={cordMeshRef} position={[0, -BASE_CORD_LENGTH / 2, 0]} castShadow>

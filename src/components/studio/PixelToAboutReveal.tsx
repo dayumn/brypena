@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AboutStage } from "./AboutStage";
 import { useStudioTheme } from "./StudioThemeProvider";
 
@@ -15,55 +15,74 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Renders a velvety, full-viewport micro-mosaic dissolve sweep from bottom to top.
- * Every cell transitions smoothly along an organic multi-wave contour with subtle
- * intermediate ash/warm-sand and terracotta embers — eliminating hard straight-line edges.
- */
+interface MosaicGridCache {
+  w: number;
+  h: number;
+  cell: number;
+  cols: number;
+  rows: number;
+  jitter: Float32Array;
+  baseWave: Float32Array;
+}
+
+function buildMosaicGridCache(w: number, h: number): MosaicGridCache {
+  const cell = Math.max(22, Math.min(30, Math.round(Math.min(w, h) / 34)));
+  const cols = Math.ceil(w / cell);
+  const rows = Math.ceil(h / cell);
+  const jitter = new Float32Array(cols * rows);
+  const baseWave = new Float32Array(cols);
+
+  for (let c = 0; c < cols; c++) {
+    baseWave[c] =
+      Math.sin(c * 0.24 + 1.4) * 0.036 + Math.cos(c * 0.09) * 0.04;
+    for (let r = 0; r < rows; r++) {
+      jitter[c * rows + r] = hashCell(c, r);
+    }
+  }
+  return { w, h, cell, cols, rows, jitter, baseWave };
+}
+
+const QUANT_ALPHAS = [0.22, 0.5, 0.78, 1.0] as const;
+
 function drawPixelDissolveBand(
   canvas: HTMLCanvasElement,
+  grid: MosaicGridCache | null,
   progress: number,
   isDarkReality: boolean
 ) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx || !grid) return;
 
-  const w = canvas.width;
-  const h = canvas.height;
+  const { w, h, cell, cols, rows, jitter, baseWave } = grid;
   ctx.clearRect(0, 0, w, h);
 
   if (progress <= 0.005 || progress >= 0.995) return;
 
-  const cell = Math.max(12, Math.min(18, Math.round(Math.min(w, h) / 56)));
-  const cols = Math.ceil(w / cell);
-  const rows = Math.ceil(h / cell);
+  const colors = isDarkReality
+    ? ["#CFC1A7", "#BCAE96", "#877A66", "#93471E"]
+    : ["#0E0D0C", "#221F1D", "#5F574E", "#B86432"];
 
-  const oldBg = isDarkReality ? "#F6F3EC" : "#0E0D0C";
-  const midDark = isDarkReality ? "#DDD6CB" : "#221F1D";
-  const midWarm = isDarkReality ? "#877E73" : "#5F574E";
-  const accentPx = isDarkReality ? "#C26D3A" : "#B86432";
+  const buckets: number[][] = Array.from({ length: 16 }, () => []);
 
   const bandWidth = 0.4;
-  // Sweep moves smoothly past 1 + bandWidth so the top edge clears to 0% opacity cleanly
   const sweep = progress * (1 + bandWidth * 1.15) - 0.04;
+  const invRowsMinusOne = 1 / Math.max(1, rows - 1);
+  const waveTime = progress * 2.2;
 
   for (let c = 0; c < cols; c++) {
-    const waveOffset =
-      Math.sin(c * 0.14 + progress * 2.2) * 0.065 +
-      Math.sin(c * 0.31 + 1.4) * 0.032 +
-      Math.cos(c * 0.065) * 0.038;
+    const waveOffset = Math.sin(c * 0.18 + waveTime) * 0.062 + baseWave[c];
+    const colBase = c * rows;
 
     for (let r = 0; r < rows; r++) {
-      const normalizedFromBottom = (rows - 1 - r) / Math.max(1, rows - 1);
-      const jitter = hashCell(c, r);
-      const cellThreshold = normalizedFromBottom + waveOffset + (jitter - 0.5) * 0.24;
+      const normalizedFromBottom = (rows - 1 - r) * invRowsMinusOne;
+      const jit = jitter[colBase + r];
+      const cellThreshold = normalizedFromBottom + waveOffset + (jit - 0.5) * 0.24;
 
       const local = (sweep - cellThreshold) / bandWidth;
       if (local <= 0 || local >= 1) continue;
 
-      // Smooth eased dissolve envelope per micro-tile
       const alpha = 1 - smoothstep(0.18, 0.98, local);
-      if (alpha <= 0.015) continue;
+      if (alpha <= 0.06) continue;
 
       const shrink = 1 - smoothstep(0.28, 1, local) * 0.38;
       const tileSize = (cell + 0.6) * shrink;
@@ -71,22 +90,29 @@ function drawPixelDissolveBand(
       const x = c * cell + inset;
       const y = r * cell + inset;
 
+      let colorIdx = 1;
       if (local < 0.26) {
-        ctx.fillStyle = jitter > 0.72 ? midDark : oldBg;
+        colorIdx = jit > 0.72 ? 1 : 0;
       } else if (local < 0.62) {
-        if (jitter < 0.11) {
-          ctx.fillStyle = accentPx;
-        } else if (jitter < 0.48) {
-          ctx.fillStyle = midWarm;
-        } else {
-          ctx.fillStyle = midDark;
-        }
+        colorIdx = jit < 0.11 ? 3 : jit < 0.48 ? 2 : 1;
       } else {
-        ctx.fillStyle = jitter < 0.16 ? accentPx : midWarm;
+        colorIdx = jit < 0.16 ? 3 : 2;
       }
 
-      ctx.globalAlpha = alpha;
-      ctx.fillRect(x, y, tileSize, tileSize);
+      const alphaIdx = alpha < 0.36 ? 0 : alpha < 0.64 ? 1 : alpha < 0.88 ? 2 : 3;
+      buckets[colorIdx * 4 + alphaIdx].push(x, y, tileSize);
+    }
+  }
+
+  for (let cIdx = 0; cIdx < 4; cIdx++) {
+    ctx.fillStyle = colors[cIdx];
+    for (let aIdx = 0; aIdx < 4; aIdx++) {
+      const coords = buckets[cIdx * 4 + aIdx];
+      if (coords.length === 0) continue;
+      ctx.globalAlpha = QUANT_ALPHAS[aIdx];
+      for (let i = 0; i < coords.length; i += 3) {
+        ctx.fillRect(coords[i], coords[i + 1], coords[i + 2], coords[i + 2]);
+      }
     }
   }
   ctx.globalAlpha = 1;
@@ -98,20 +124,24 @@ export function PixelToAboutReveal({
   onRevealChange,
   initialHidden = false,
 }: {
-  onScrollToWork: () => void;
-  onEnterBeyond: () => void;
+  onScrollToWork?: () => void;
+  onEnterBeyond?: () => void;
   onRevealChange?: (revealed: boolean) => void;
   initialHidden?: boolean;
 }) {
   const { theme } = useStudioTheme();
   const isDark = theme === "darkroom";
 
+  const [aboutStageRevealed, setAboutStageRevealed] = useState(initialHidden);
   const runwayRef = useRef<HTMLDivElement>(null);
   const oldLayerRef = useRef<HTMLDivElement>(null);
   const heroCopyRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const progressRef = useRef(initialHidden ? 1 : 0);
+  const gridCacheRef = useRef<MosaicGridCache | null>(null);
+  const dissolvePRef = useRef(initialHidden ? 1 : 0);
+  const lastDrawnPRef = useRef<number | null>(null);
   const lastRevealedRef = useRef<boolean | null>(null);
+  const boundsRef = useRef({ top: 0, scrollable: 1 });
 
   useEffect(() => {
     const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -119,6 +149,7 @@ export function PixelToAboutReveal({
     const emitReveal = (revealed: boolean) => {
       if (lastRevealedRef.current !== revealed) {
         lastRevealedRef.current = revealed;
+        setAboutStageRevealed(revealed);
         onRevealChange?.(revealed);
       }
     };
@@ -127,29 +158,45 @@ export function PixelToAboutReveal({
       if (oldLayerRef.current) {
         oldLayerRef.current.style.opacity = "0";
         oldLayerRef.current.style.pointerEvents = "none";
-        oldLayerRef.current.style.maskImage = "linear-gradient(to bottom, transparent 0%, transparent 100%)";
-        oldLayerRef.current.style.webkitMaskImage = "linear-gradient(to bottom, transparent 0%, transparent 100%)";
+        oldLayerRef.current.style.clipPath = "inset(0 0 100% 0)";
       }
       if (canvasRef.current) {
         canvasRef.current.style.opacity = "0";
         const ctx = canvasRef.current.getContext("2d");
         ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
       }
+      lastDrawnPRef.current = 1;
+    };
+
+    const measureBounds = () => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const rect = runway.getBoundingClientRect();
+      boundsRef.current = {
+        top: rect.top + window.scrollY,
+        scrollable: Math.max(1, rect.height - window.innerHeight),
+      };
     };
 
     const resizeCanvas = () => {
       const c = canvasRef.current;
       if (!c) return;
-      c.width = window.innerWidth;
-      c.height = window.innerHeight;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      c.width = w;
+      c.height = h;
+      gridCacheRef.current = buildMosaicGridCache(w, h);
+      measureBounds();
+      lastDrawnPRef.current = null;
+
       if (initialHidden || mqReduced.matches) {
         hideCurtain();
       } else {
-        drawPixelDissolveBand(c, progressRef.current, isDark);
+        drawPixelDissolveBand(c, gridCacheRef.current, dissolvePRef.current, isDark);
       }
     };
 
-    const sync = () => {
+    const syncNow = () => {
       if (initialHidden || mqReduced.matches) {
         hideCurtain();
         emitReveal(true);
@@ -160,24 +207,32 @@ export function PixelToAboutReveal({
       const canvas = canvasRef.current;
       if (!runway || !oldLayer || !canvas) return;
 
-      const rect = runway.getBoundingClientRect();
-      const scrollable = Math.max(1, rect.height - window.innerHeight);
-      const raw = Math.max(0, Math.min(1, -rect.top / scrollable));
+      const { top, scrollable } = boundsRef.current;
+      const raw = Math.max(0, Math.min(1, (window.scrollY - top) / scrollable));
+
+      // CRT Pixel Dissolve sweeps cleanly across the About Desktop OS stage
       const linearP = Math.max(0, Math.min(1, (raw - 0.04) / 0.84));
       const p = smoothstep(0, 1, linearP);
-      progressRef.current = p;
+      dissolvePRef.current = p;
 
-      // Soft feathered mask overlaps seamlessly behind the mosaic dissolve canvas
+      emitReveal(p >= 0.45);
+
+      const prevP = lastDrawnPRef.current;
+      if (prevP !== null) {
+        if ((p <= 0.002 && prevP <= 0.002) || (p >= 0.998 && prevP >= 0.998)) {
+          return;
+        }
+        if (Math.abs(p - prevP) < 0.004 && p > 0.002 && p < 0.998) {
+          return;
+        }
+      }
+      lastDrawnPRef.current = p;
+
       if (p <= 0.005) {
-        oldLayer.style.maskImage = "none";
-        oldLayer.style.webkitMaskImage = "none";
+        oldLayer.style.clipPath = "none";
       } else {
-        const fadeEdgePct = (1 - p) * 104;
-        const solidStopPct = Math.max(-18, fadeEdgePct - 24).toFixed(2);
-        const fadeStopPct = Math.min(108, fadeEdgePct + 10).toFixed(2);
-        const mask = `linear-gradient(to bottom, #000 ${solidStopPct}%, transparent ${fadeStopPct}%)`;
-        oldLayer.style.maskImage = mask;
-        oldLayer.style.webkitMaskImage = mask;
+        const bottomClipPct = Math.min(100, p * 102).toFixed(2);
+        oldLayer.style.clipPath = `inset(0 0 ${bottomClipPct}% 0)`;
       }
 
       if (heroCopyRef.current) {
@@ -189,13 +244,20 @@ export function PixelToAboutReveal({
       oldLayer.style.opacity = p >= 0.94 ? "0" : "1";
 
       canvas.style.opacity = p >= 0.995 ? "0" : "1";
-      drawPixelDissolveBand(canvas, p, isDark);
+      drawPixelDissolveBand(canvas, gridCacheRef.current, p, isDark);
+    };
 
-      emitReveal(p >= 0.56);
+    let rafId: number | null = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        syncNow();
+      });
     };
 
     resizeCanvas();
-    const initRaf = requestAnimationFrame(sync);
+    const initRaf = requestAnimationFrame(syncNow);
 
     if (initialHidden) {
       return () => {
@@ -203,21 +265,34 @@ export function PixelToAboutReveal({
       };
     }
 
-    window.addEventListener("scroll", sync, { passive: true });
+    const ro =
+      typeof ResizeObserver !== "undefined" && runwayRef.current?.parentElement?.parentElement
+        ? new ResizeObserver(() => {
+            measureBounds();
+            scheduleSync();
+          })
+        : null;
+    if (ro && runwayRef.current?.parentElement?.parentElement) {
+      ro.observe(runwayRef.current.parentElement.parentElement);
+    }
+
+    window.addEventListener("scroll", scheduleSync, { passive: true });
     window.addEventListener("resize", resizeCanvas);
-    mqReduced.addEventListener("change", sync);
+    mqReduced.addEventListener("change", scheduleSync);
     return () => {
       cancelAnimationFrame(initRaf);
-      window.removeEventListener("scroll", sync);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener("scroll", scheduleSync);
       window.removeEventListener("resize", resizeCanvas);
-      mqReduced.removeEventListener("change", sync);
+      mqReduced.removeEventListener("change", scheduleSync);
     };
   }, [initialHidden, isDark, onRevealChange]);
 
   return (
     <section
       ref={runwayRef}
-      aria-label="Design philosophy and studio introduction"
+      aria-label="Design philosophy and Desktop OS studio introduction"
       className={initialHidden ? "relative min-h-dvh w-full" : "relative h-[195vh] w-full"}
     >
       <div
@@ -227,46 +302,41 @@ export function PixelToAboutReveal({
             : "sticky top-0 h-dvh w-full overflow-hidden"
         }
       >
-        {/* Bottom Reality Layer */}
-        <AboutStage onScrollToWork={onScrollToWork} onEnterBeyond={onEnterBeyond} />
+        {/* Bottom Reality Layer: Poetic Desktop OS Stage */}
+        <AboutStage
+          revealed={aboutStageRevealed}
+          onScrollToWork={onScrollToWork}
+          onEnterBeyond={onEnterBeyond}
+        />
 
-        {/* Top Terminal Screen Dissolved by Pixel Wave (Dark CRT in Daylight, Luminous White when Lit) */}
+        {/* Top Terminal Screen Dissolved by Pixel Wave (Dark CRT in Daylight, Night Shift Parchment in Darkroom) */}
         <div
           ref={oldLayerRef}
           data-testid="old-screen-hero"
           aria-hidden={initialHidden ? "true" : undefined}
-          className={`absolute inset-0 z-30 ${isDark ? "bg-[#F6F3EC]" : "bg-[#0E0D0C]"}`}
+          className={`absolute inset-0 z-30 ${isDark ? "bg-[#CFC1A7]" : "bg-[#0E0D0C]"}`}
           style={{
             backgroundImage: isDark
-              ? "repeating-linear-gradient(0deg, rgba(23,22,20,0.025) 0px, rgba(23,22,20,0.025) 1px, transparent 1px, transparent 4px)"
+              ? "repeating-linear-gradient(0deg, rgba(29,25,21,0.028) 0px, rgba(29,25,21,0.028) 1px, transparent 1px, transparent 4px)"
               : "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
-            opacity: initialHidden ? 0 : 1,
-            pointerEvents: initialHidden ? "none" : "auto",
+            ...(initialHidden ? { opacity: 0, pointerEvents: "none" } : {}),
           }}
         >
           <div className="flex h-full w-full items-center justify-center px-6 sm:px-12">
             <div ref={heroCopyRef} className="text-center will-change-transform">
               <h2
                 className={`font-mono-archival mx-auto max-w-5xl font-medium uppercase tracking-[-0.035em] ${
-                  isDark ? "text-[#171614]" : "text-[#F2ECE2]"
+                  isDark ? "text-[#1D1915]" : "text-[#F2ECE2]"
                 }`}
                 style={{
                   fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
                   lineHeight: 1.24,
-                  textShadow: isDark
-                    ? "0 0 24px rgba(255, 255, 255, 0.45)"
-                    : "0 0 18px rgba(242, 236, 226, 0.14)",
                 }}
               >
                 <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
                 <span className="block">GREAT DESIGN MOVES HEARTS.</span>
                 <span
-                  className={`mt-1 block ${isDark ? "text-[#9E5225]" : "text-[#E59C68]"}`}
-                  style={{
-                    textShadow: isDark
-                      ? "0 0 20px rgba(158, 82, 37, 0.22)"
-                      : "0 0 22px rgba(229, 156, 104, 0.35)",
-                  }}
+                  className={`mt-1 block ${isDark ? "text-[#93471E]" : "text-[#E59C68]"}`}
                 >
                   I DO BOTH.
                 </span>
@@ -275,12 +345,14 @@ export function PixelToAboutReveal({
           </div>
         </div>
 
-        {/* Full-Viewport Eased Pixel Mosaic Dissolve Layer */}
+        {/* Full-Viewport Batched Mosaic Dissolve Canvas */}
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-40 h-full w-full"
-          style={{ opacity: initialHidden ? 0 : 1 }}
+          className="pointer-events-none fixed inset-0 z-[32]"
+          style={{
+            opacity: initialHidden ? 0 : 1,
+          }}
         />
       </div>
     </section>

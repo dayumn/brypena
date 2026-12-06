@@ -1,675 +1,836 @@
 "use client";
 
 import Image from "next/image";
-import { Check, FileDown, Mail } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { publicResume } from "@/data/resume";
+import { motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStudioAudio } from "./AudioProvider";
+import { useStudioTheme } from "./StudioThemeProvider";
+import { ConcretePoetryBg } from "./desktop/ConcretePoetryBg";
+import { AnalogClockWidget, WeatherWidget } from "./desktop/DesktopWidgets";
+import {
+  ItemQuickLookWindow,
+  MailComposeWindow,
+  ResumePreviewWindow,
+} from "./desktop/DesktopWindows";
+import { FolderCluster, MobileFolderRow } from "./desktop/FolderCluster";
+import type { ActiveDesktopApp, ClusterFileItem, ClusterId, ClusterSpec } from "./desktop/types";
+import { publicResume } from "@/data/resume";
 
-const manilaFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Manila",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false,
-});
-
-function readManilaTime(): string {
-  return `${manilaFormatter.format(new Date())} PHT`;
-}
-
-let cachedManilaTime = "--:--:-- PHT";
-const clockListeners = new Set<() => void>();
-let clockIntervalId: number | null = null;
-
-function subscribeManilaClock(listener: () => void): () => void {
-  clockListeners.add(listener);
-  if (typeof window !== "undefined") {
-    cachedManilaTime = readManilaTime();
-    if (clockIntervalId === null) {
-      clockIntervalId = window.setInterval(() => {
-        cachedManilaTime = readManilaTime();
-        clockListeners.forEach((cb) => cb());
-      }, 1000);
-    }
-  }
-  return () => {
-    clockListeners.delete(listener);
-    if (clockListeners.size === 0 && clockIntervalId !== null) {
-      window.clearInterval(clockIntervalId);
-      clockIntervalId = null;
-    }
-  };
-}
-
-function getManilaClockSnapshot(): string {
-  return cachedManilaTime;
-}
-
-function getManilaClockServerSnapshot(): string {
-  return "--:--:-- PHT";
-}
-
-const MATRIX_PALETTE = [
-  "bg-[var(--ink-muted)]/15",
-  "bg-[var(--ink-muted)]/32",
-  "bg-[#D98852]/75",
-  "bg-[#C26D3A]",
-] as const;
-
-const TELEMETRY_MATRIX = Array.from({ length: 14 * 4 }, (_, idx) => {
-  const col = idx % 14;
-  const row = Math.floor(idx / 14);
-  const weight = (col * 37 + row * 73 + col * row * 19) % 11;
-  if (weight >= 9) return MATRIX_PALETTE[3];
-  if (weight >= 6) return MATRIX_PALETTE[2];
-  if (weight >= 3) return MATRIX_PALETTE[1];
-  return MATRIX_PALETTE[0];
-});
-
-interface AboutPaperSlipData {
-  id: "education" | "honors" | "internships" | "leadership";
-  ariaLabel: string;
-  paperClass: string;
-  openPositionClass: string;
-  closedTransformClass: string;
-  delayMs: number;
-}
-
-const ABOUT_PAPER_SLIPS: AboutPaperSlipData[] = [
+const CLUSTERS: ClusterSpec[] = [
+  {
+    id: "professional",
+    label: "Professional",
+    accent: "#C26D3A",
+    items: [
+      {
+        id: "kubo",
+        clusterId: "professional",
+        title: "Kubo Community ↗",
+        subtitle: "Co-Founder & Product Lead",
+        role: "Student Housing Platform · Co-Founder & Product Lead",
+        period: "Sept 2025 – Present",
+        summary:
+          "Scaled an organic student-housing marketplace to 1,943+ users and 2,844+ telemetry sessions with a 97.2% engagement depth while cutting discovery latency by 80%.",
+        highlights: [
+          "Directed 3-wave mixed-methods usability testing (75.5 SUS, 9.3/10 LTR).",
+          "Authored an accepted ICHEC 2026 Short Paper selected in the top 13.5% of 126 submissions.",
+        ],
+        href: "https://kubo.community/",
+        hrefLabel: "Visit Kubo",
+        src: "/images/logo-kubo.jpg",
+        alt: "Kubo Community logo sticker",
+        visual: "badge",
+        badgeBg: "#FFFFFF",
+        offset: { x: -94, y: -112, rotate: -7 },
+      },
+      {
+        id: "tenxdev",
+        clusterId: "professional",
+        title: "Ten X Dev ↗",
+        subtitle: "Software Engineer Intern",
+        role: "AI Software Engineering & Product Design Intern",
+        period: "May 2026 – Present",
+        summary:
+          "Translated Figma prototypes into WCAG AA React and Flutter interfaces, Human-in-the-Loop AI review workflows, citation-guarded eval harnesses, and WebSocket pipelines.",
+        highlights: [
+          "Engineered reusable design systems alongside conversion-focused UX audits.",
+          "Built automated citation-guarded AI evaluation harnesses and WebSocket telemetry.",
+        ],
+        href: "https://www.linkedin.com/company/tenxdev/",
+        hrefLabel: "Visit Ten X Dev",
+        src: "/images/stickers/txd.jpg",
+        alt: "Ten X Dev logo sticker",
+        visual: "badge",
+        badgeBg: "#121212",
+        offset: { x: 4, y: -148, rotate: -1 },
+      },
+      {
+        id: "qe360",
+        clusterId: "professional",
+        title: "QE 360 ↗",
+        subtitle: "Past Intern",
+        role: "Software Developer Intern (Flutter)",
+        period: "Oct – Nov 2025",
+        summary:
+          "Accelerated a commercial Flutter beta launch by shipping 5+ user-facing features, fixing 15+ defects, and authoring automated smoke/regression suites.",
+        highlights: [
+          "Caught 5+ critical bugs and 10+ UX defects prior to commercial beta rollout.",
+        ],
+        href: "https://www.linkedin.com/company/qe360/",
+        hrefLabel: "Visit QE 360",
+        src: "/images/stickers/qe360.jpg",
+        alt: "QE 360 logo sticker",
+        visual: "badge",
+        badgeBg: "#FFFFFF",
+        offset: { x: 98, y: -108, rotate: 7 },
+      },
+    ],
+  },
+  {
+    id: "communities",
+    label: "Communities",
+    accent: "#3B5B9A",
+    items: [
+      {
+        id: "uxlb",
+        clusterId: "communities",
+        title: "UXLB ↗",
+        subtitle: "Founder | Internals Committee",
+        role: "Co-Founder & Internal Affairs Committee",
+        period: "Sept 2026 – Present",
+        summary:
+          "Co-founded the first User Experience organization in the UP System, scaling a human-centered 4-week onboarding pipeline for 35 applicants across 34 core members.",
+        highlights: [
+          "Established founding internal governance, peer mentorship, and design critique rituals in UPLB.",
+        ],
+        href: "https://www.facebook.com/UXLosBanos",
+        hrefLabel: "Visit UXLB",
+        src: "/images/stickers/uxlb.jpg",
+        alt: "UXLB logo sticker",
+        visual: "badge",
+        badgeBg: "#0D1048",
+        offset: { x: -66, y: -116, rotate: -5 },
+      },
+      {
+        id: "yses",
+        clusterId: "communities",
+        title: "YSES ↗",
+        subtitle: "Human Resource Head | prev. Programs Head",
+        role: "Head of Human Resources (Prev. Programs Head)",
+        period: "Jan 2025 – Present",
+        summary:
+          "Steer acquisition, training, and member welfare for 65+ trainees, 50+ mentees, 100+ active residents, and 500+ alumni; previously directed the 300+ participant HackFest & Job Fair.",
+        highlights: [
+          "Led flagship campus engineering programs and structured organization-wide HR welfare systems.",
+        ],
+        href: "https://yses.org/",
+        hrefLabel: "Visit YSES",
+        src: "/images/stickers/yses.png",
+        alt: "Young Software Engineers' Society sticker",
+        visual: "diecut",
+        offset: { x: 68, y: -134, rotate: 6 },
+      },
+    ],
+  },
   {
     id: "education",
-    ariaLabel: "Education — University of the Philippines Los Baños",
-    paperClass:
-      "bg-[#FBF8F1] text-[#1D1B18] border-[#DBD1C2] [[data-theme='darkroom']_&]:bg-[#24201C] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#3C352D]",
-    openPositionClass:
-      "lg:-top-[96px] lg:-left-6 lg:w-[274px] lg:-rotate-[2.4deg] lg:px-4 lg:pt-3.5 lg:pb-8",
-    closedTransformClass: "lg:translate-x-10 lg:translate-y-24 lg:rotate-0",
-    delayMs: 0,
+    label: "Education",
+    accent: "#4E6E58",
+    items: [
+      {
+        id: "uplb",
+        clusterId: "education",
+        title: "UP Los Baños",
+        subtitle: "BS Computer Science · 2023–2027",
+        role: "College of Arts and Sciences · UPLB",
+        period: "2023 – Expected 2027",
+        summary:
+          "Computer Science undergraduate researching Human-Computer Interaction, accessible educational tooling, and human-centered AI verification.",
+        highlights: [
+          "Consistent President's & Dean's Honor Lister · DOST-SEI S&T Undergraduate Scholar.",
+          "Authored an accepted ICHEC 2026 Short Paper (13.5% acceptance rate out of 126 submissions).",
+        ],
+        src: "/images/stickers/uplb.png",
+        alt: "UP Los Baños seal sticker",
+        visual: "diecut",
+        offset: { x: -64, y: -116, rotate: -6 },
+      },
+      {
+        id: "dlsl",
+        clusterId: "education",
+        title: "De La Salle Lipa",
+        subtitle: "High School & SHS · 2017–2023",
+        role: "STEM Strand · With Highest Honors",
+        period: "2017 – 2023",
+        summary:
+          "Completed Junior & Senior High School under the STEM track in Lipa City as a consistent academic scholar graduating With Highest Honors.",
+        highlights: [
+          "Graduated With Highest Honors under the Science, Technology, Engineering, and Mathematics (STEM) track.",
+          "Consistent academic scholar throughout Junior & Senior High School (2017–2023).",
+        ],
+        src: "/images/stickers/dlsl.png",
+        alt: "De La Salle Lipa official crest sticker",
+        visual: "diecut",
+        offset: { x: 68, y: -116, rotate: 6 },
+      },
+    ],
   },
   {
     id: "honors",
-    ariaLabel: "Scholarship and honors — DOST-SEI Scholar",
-    paperClass:
-      "bg-[#F6F1E6] text-[#1D1B18] border-[#D6CBB8] [[data-theme='darkroom']_&]:bg-[#211E1A] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#39332C]",
-    openPositionClass:
-      "lg:-top-[96px] lg:-right-6 lg:w-[278px] lg:rotate-[2.2deg] lg:px-4 lg:pt-3.5 lg:pb-8",
-    closedTransformClass: "lg:-translate-x-10 lg:translate-y-24 lg:rotate-0",
-    delayMs: 55,
-  },
-  {
-    id: "internships",
-    ariaLabel: "Past internships — Ten X Development Corporation and QE 360",
-    paperClass:
-      "bg-[#EFE6D7] text-[#1D1B18] border-[#CFC1AC] [[data-theme='darkroom']_&]:bg-[#26221D] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#423B32]",
-    openPositionClass:
-      "lg:-bottom-[114px] lg:-left-7 lg:w-[292px] lg:rotate-[2deg] lg:px-4 lg:pt-8 lg:pb-3.5",
-    closedTransformClass: "lg:translate-x-10 lg:-translate-y-24 lg:rotate-0",
-    delayMs: 110,
-  },
-  {
-    id: "leadership",
-    ariaLabel: "Student leadership — YSES and UX Los Baños",
-    paperClass:
-      "bg-[#F4EDE0] text-[#1D1B18] border-[#D4C8B4] [[data-theme='darkroom']_&]:bg-[#221E1A] [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:border-[#3B342D]",
-    openPositionClass:
-      "lg:-bottom-[114px] lg:-right-7 lg:w-[292px] lg:-rotate-[2.2deg] lg:px-4 lg:pt-8 lg:pb-3.5",
-    closedTransformClass: "lg:-translate-x-10 lg:-translate-y-24 lg:rotate-0",
-    delayMs: 165,
+    label: "Honors & Awards",
+    accent: "#B8862D",
+    items: [
+      {
+        id: "dost",
+        clusterId: "honors",
+        title: "DOST-SEI",
+        subtitle: "S&T Scholar",
+        role: "National Merit Science & Technology Scholarship",
+        period: "2023 – 2027",
+        summary:
+          "Recipient of the Philippine Department of Science and Technology (DOST-SEI) Undergraduate S&T Merit Scholarship supporting BS Computer Science studies.",
+        highlights: [
+          "Maintains strict academic standing across all Computer Science & Mathematics coursework.",
+          "Focuses scholarship research on Human-Computer Interaction and practical community software.",
+        ],
+        src: "/images/stickers/dost.png",
+        alt: "DOST-SEI seal sticker",
+        visual: "diecut",
+        offset: { x: -94, y: -108, rotate: -7 },
+      },
+      {
+        id: "honors-list",
+        clusterId: "honors",
+        title: "Honor Lister",
+        subtitle: "Dean's & President's List",
+        role: "UPLB CAS · ICHEC 2026 Short Paper Author",
+        period: "2023 – Present",
+        summary:
+          "Consistent UP Los Baños President's and Dean's Honor Lister alongside national and international research milestones.",
+        highlights: [
+          "Consistent President's & Dean's Honor Lister across BS Computer Science semesters at UPLB.",
+          "Accepted Short Paper Author at ICHEC 2026 (13.5% of 126 submissions) for Kubo Community UX research.",
+          "Certified at UX+ Conference 2025 · Best Game 2025 awardee for PassengerRush.",
+        ],
+        src: "/images/stickers/star.svg",
+        alt: "Honor Lister star icon",
+        visual: "diecut",
+        offset: { x: 2, y: -144, rotate: 1 },
+      },
+      {
+        id: "ux-univ-2025",
+        clusterId: "honors",
+        title: "UX Univ '25",
+        subtitle: "Top 5 National Finalist",
+        role: "UX University 2025: Shifting Tides · 40+ Teams",
+        period: "2025",
+        summary:
+          "Placed Top 5 nationally out of 40+ university teams across the Philippines at UX University 2025: Shifting Tides, backed by end-to-end user research and interactive prototyping.",
+        highlights: [
+          "Selected Top 5 National Finalist among 40+ competing Philippine collegiate product design teams.",
+          "Complemented by UX+ Conference 2025 Certification and Best Game 2025 recognition for PassengerRush.",
+        ],
+        src: "/images/ux-conference-badge.webp",
+        alt: "UX University 2025 Top 5 Finalist badge",
+        visual: "badge",
+        badgeBg: "#F7F3EA",
+        offset: { x: 98, y: -120, rotate: 7 },
+      },
+    ],
   },
 ];
 
-function renderPaperSlipContent(id: AboutPaperSlipData["id"], interactive: boolean) {
-  const linkTabIndex = interactive ? undefined : -1;
+const DAISY_ANGLES = Array.from({ length: 10 }, (_, i) => i * 36);
 
-  if (id === "education") {
-    return (
-      <div className="flex items-center gap-3.5">
-        <Image
-          src="/images/stickers/uplb.png"
-          alt="University of the Philippines Los Baños seal"
-          width={52}
-          height={52}
-          unoptimized
-          className="sticker-diecut h-12 w-12 shrink-0 -rotate-[6deg] object-contain select-none"
-        />
-        <div className="min-w-0">
-          <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
-            Education
-          </span>
-          <p className="mt-0.5 text-[13px] font-semibold leading-tight tracking-[-0.01em]">
-            BS Computer Science
-          </p>
-          <p className="mt-0.5 text-[11px] leading-snug opacity-80">
-            UP Los Baños
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (id === "honors") {
-    return (
-      <div className="flex items-center gap-3.5">
-        <Image
-          src="/images/stickers/dost.png"
-          alt="DOST-SEI seal"
-          width={48}
-          height={48}
-          unoptimized
-          className="sticker-diecut h-11 w-11 shrink-0 rotate-[6deg] object-contain select-none"
-        />
-        <div className="min-w-0">
-          <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
-            Scholarship & Honors
-          </span>
-          <p className="mt-0.5 text-[13px] font-semibold leading-tight tracking-[-0.01em]">
-            DOST-SEI Scholar
-          </p>
-          <p className="mt-0.5 text-[11px] leading-snug opacity-80">
-            President&apos;s & Dean&apos;s Lister
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (id === "internships") {
-    return (
-      <div>
-        <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
-          Past Internships
-        </span>
-        <div className="mt-2 flex items-center gap-3.5">
-          <a
-            href="https://txd.dev/"
-            target="_blank"
-            rel="noreferrer"
-            tabIndex={linkTabIndex}
-            data-cursor="OPEN LINK"
-            aria-label="Ten X Development Corporation (opens in new tab)"
-            className="group inline-flex items-center gap-2 focus:outline-none"
-          >
-            <span className="sticker-badge inline-flex h-11 w-14 shrink-0 -rotate-[3.5deg] items-center justify-center bg-[#090A0C] p-1.5">
-              <Image
-                src="/images/stickers/txd.jpg"
-                alt="Ten X Development Corporation logo"
-                width={90}
-                height={60}
-                unoptimized
-                className="h-full w-full object-contain"
-              />
-            </span>
-            <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
-              Ten X Dev ↗
-            </span>
-          </a>
-
-          <a
-            href="https://www.linkedin.com/company/qe360/home/"
-            target="_blank"
-            rel="noreferrer"
-            tabIndex={linkTabIndex}
-            data-cursor="OPEN LINK"
-            aria-label="QE 360 on LinkedIn (opens in new tab)"
-            className="group inline-flex items-center gap-2 focus:outline-none"
-          >
-            <span className="sticker-badge inline-flex h-11 w-11 shrink-0 rotate-[3.5deg] items-center justify-center bg-white p-1">
-              <Image
-                src="/images/stickers/qe360.jpg"
-                alt="QE 360 logo"
-                width={64}
-                height={64}
-                unoptimized
-                className="h-full w-full object-contain"
-              />
-            </span>
-            <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
-              QE 360 ↗
-            </span>
-          </a>
-        </div>
-      </div>
-    );
-  }
-
+function SoftBloomDaisy({
+  x,
+  y,
+  scale = 1,
+  rotate = 0,
+}: {
+  x: number;
+  y: number;
+  scale?: number;
+  rotate?: number;
+}) {
   return (
-    <div>
-      <span className="block font-mono-archival text-[9px] uppercase tracking-[0.14em] text-[#9E5225] [[data-theme='darkroom']_&]:text-[#E59C68]">
-        Student Leadership
-      </span>
-      <div className="mt-2 flex items-center gap-4">
-        <a
-          href="https://yses.org"
-          target="_blank"
-          rel="noreferrer"
-          tabIndex={linkTabIndex}
-          data-cursor="OPEN LINK"
-          aria-label="Young Software Engineers' Society (opens in new tab)"
-          className="group inline-flex items-center gap-2 focus:outline-none"
-        >
-          <Image
-            src="/images/stickers/yses.png"
-            alt="Young Software Engineers' Society logo"
-            width={44}
-            height={44}
-            unoptimized
-            className="sticker-diecut h-11 w-11 shrink-0 -rotate-[3.5deg] object-contain"
-          />
-          <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
-            YSES ↗
-          </span>
-        </a>
+    <g transform={`translate(${x}, ${y}) rotate(${rotate}) scale(${scale})`}>
+      {DAISY_ANGLES.map((deg) => (
+        <ellipse
+          key={deg}
+          cx="0"
+          cy="-12.5"
+          rx="3.9"
+          ry="9.2"
+          fill="#FAF8F4"
+          fillOpacity="0.92"
+          stroke="rgba(42,36,28,0.08)"
+          strokeWidth="0.6"
+          transform={`rotate(${deg})`}
+        />
+      ))}
+      <circle cx="0" cy="0" r="5.2" fill="#EBB434" />
+      <circle cx="-1" cy="-1.2" r="1.8" fill="#F8D96B" />
+    </g>
+  );
+}
 
-        <a
-          href="https://www.facebook.com/uxelbi/"
-          target="_blank"
-          rel="noreferrer"
-          tabIndex={linkTabIndex}
-          data-cursor="OPEN LINK"
-          aria-label="UX Los Baños on Facebook (opens in new tab)"
-          className="group inline-flex items-center gap-2 focus:outline-none"
-        >
-          <span className="sticker-badge inline-flex h-11 w-11 shrink-0 rotate-[4deg] items-center justify-center bg-[#09278C]">
-            <Image
-              src="/images/stickers/uxlb.jpg"
-              alt="UX Los Baños logo"
-              width={64}
-              height={64}
-              unoptimized
-              className="h-full w-full object-cover"
-            />
-          </span>
-          <span className="font-mono-archival text-[10px] font-medium text-[#1D1B18] opacity-85 transition-opacity group-hover:text-[#9E5225] group-hover:opacity-100 [[data-theme='darkroom']_&]:text-[#F2ECE2] [[data-theme='darkroom']_&]:group-hover:text-[#E59C68]">
-            UXLB ↗
-          </span>
-        </a>
-      </div>
+/**
+ * Chipped soft-focus white daisies & slender sage greenery accents layered lightly
+ * beside the original diagonal sunflower composition for gentle fullness without clutter.
+ */
+function DaisyAccentSprigs({ isDark }: { isDark: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 z-[1] overflow-hidden select-none blur-[0.8px] transition-opacity duration-700 ${
+        isDark ? "opacity-[0.22]" : "opacity-[0.68]"
+      }`}
+    >
+      <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+        {/* Lower-left companion daisies tucked beside the lower-left sunflower */}
+        <g className="concrete-sway-a">
+          <path
+            d="M 88 808 C 122 728, 174 662, 244 612"
+            fill="none"
+            stroke="#6C856B"
+            strokeWidth="2.6"
+            strokeOpacity="0.55"
+            strokeLinecap="round"
+          />
+          <path d="M 152 710 C 166 688, 192 686, 198 708 C 180 718, 162 718, 152 710 Z" fill="#7D967B" fillOpacity="0.48" />
+          <path d="M 206 646 C 218 624, 244 622, 248 642 C 232 652, 214 652, 206 646 Z" fill="#7D967B" fillOpacity="0.45" />
+          <SoftBloomDaisy x={246} y={610} scale={1.15} rotate={-12} />
+          <SoftBloomDaisy x={182} y={672} scale={0.82} rotate={18} />
+          <SoftBloomDaisy x={118} y={554} scale={0.76} rotate={-8} />
+        </g>
+
+        {/* Upper-left quiet corner sprig */}
+        <g className="concrete-sway-b">
+          <path
+            d="M 46 36 C 84 64, 128 96, 158 134"
+            fill="none"
+            stroke="#6C856B"
+            strokeWidth="2.1"
+            strokeOpacity="0.45"
+            strokeLinecap="round"
+          />
+          <path d="M 96 76 C 110 56, 134 58, 136 78 C 120 86, 104 84, 96 76 Z" fill="#7D967B" fillOpacity="0.42" />
+          <SoftBloomDaisy x={158} y={134} scale={0.88} rotate={14} />
+          <SoftBloomDaisy x={96} y={96} scale={0.64} rotate={-16} />
+        </g>
+
+        {/* Upper-right companion daisies orbiting near top-right sunflowers */}
+        <g className="concrete-sway-b">
+          <path
+            d="M 1188 34 C 1138 78, 1084 114, 1036 132"
+            fill="none"
+            stroke="#6C856B"
+            strokeWidth="2.2"
+            strokeOpacity="0.48"
+            strokeLinecap="round"
+          />
+          <SoftBloomDaisy x={1036} y={132} scale={0.96} rotate={-14} />
+          <SoftBloomDaisy x={1110} y={84} scale={0.74} rotate={22} />
+        </g>
+
+        {/* Lower-right corner blossom sprig balancing the bottom-right diagonal */}
+        <g className="concrete-sway-a">
+          <path
+            d="M 1390 798 C 1342 742, 1286 686, 1218 654"
+            fill="none"
+            stroke="#6C856B"
+            strokeWidth="2.4"
+            strokeOpacity="0.5"
+            strokeLinecap="round"
+          />
+          <path d="M 1312 714 C 1296 692, 1270 694, 1268 714 C 1286 724, 1302 722, 1312 714 Z" fill="#7D967B" fillOpacity="0.45" />
+          <SoftBloomDaisy x={1216} y={654} scale={1.06} rotate={10} />
+          <SoftBloomDaisy x={1294} y={718} scale={0.78} rotate={-20} />
+          <SoftBloomDaisy x={1354} y={632} scale={0.72} rotate={8} />
+        </g>
+      </svg>
     </div>
   );
 }
 
-function GitHubIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4" />
-      <path d="M9 18c-4.51 2-5-2-7-2" />
-    </svg>
-  );
-}
-
-function LinkedInIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-      <rect width="4" height="12" x="2" y="9" />
-      <circle cx="4" cy="4" r="2" />
-    </svg>
-  );
-}
-
-export function AboutStage({
-  onScrollToWork: _onScrollToWork,
-  onEnterBeyond,
+function EmbeddedProfileIcons({
+  activeApp,
+  isDark,
+  onOpenApp,
+  onFoley,
+  compact = false,
 }: {
+  activeApp: ActiveDesktopApp;
+  isDark: boolean;
+  onOpenApp: (app: Exclude<ActiveDesktopApp, null>) => void;
+  onFoley: () => void;
+  compact?: boolean;
+}) {
+  const iconDim = compact ? 22 : 26;
+  const labelColor = isDark
+    ? "text-[#DDD5C7] group-hover:text-[#FAF6EE]"
+    : "text-[#38342F] group-hover:text-[#171614]";
+  const hoverItem = isDark ? "hover:bg-white/[0.10]" : "hover:bg-black/[0.05]";
+
+  return (
+    <div
+      aria-label="Profile quick actions"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className={`liquid-glass-tray grid grid-cols-4 gap-1.5 rounded-[14px] ${
+        compact ? "mt-2.5 px-2 py-1.5" : "mt-3 px-2.5 py-2"
+      }`}
+    >
+      <button
+        type="button"
+        data-desktop-app="resume"
+        aria-pressed={activeApp === "resume"}
+        onClick={() => {
+          onFoley();
+          onOpenApp("resume");
+        }}
+        className={`group flex cursor-pointer flex-col items-center gap-1 rounded-[10px] py-1 transition-colors ${hoverItem} focus-visible:outline-none`}
+      >
+        <Image
+          src="/images/icons/pdf.svg"
+          alt=""
+          width={iconDim}
+          height={iconDim}
+          unoptimized
+          draggable={false}
+          className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+        />
+        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+          Resume
+        </span>
+      </button>
+
+      <button
+        type="button"
+        data-desktop-app="mail"
+        aria-pressed={activeApp === "mail"}
+        onClick={() => {
+          onFoley();
+          onOpenApp("mail");
+        }}
+        className={`group flex cursor-pointer flex-col items-center gap-1 rounded-[10px] py-1 transition-colors ${hoverItem} focus-visible:outline-none`}
+      >
+        <Image
+          src="/images/icons/mail.svg"
+          alt=""
+          width={iconDim}
+          height={iconDim}
+          unoptimized
+          draggable={false}
+          className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+        />
+        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+          Mail
+        </span>
+      </button>
+
+      <a
+        href="https://www.linkedin.com/in/bryant-pena"
+        target="_blank"
+        rel="noreferrer"
+        data-desktop-app="linkedin"
+        draggable={false}
+        className={`group flex cursor-pointer flex-col items-center gap-1 rounded-[10px] py-1 transition-colors ${hoverItem} focus-visible:outline-none`}
+      >
+        <Image
+          src="/images/icons/linkedin.svg"
+          alt=""
+          width={iconDim}
+          height={iconDim}
+          unoptimized
+          draggable={false}
+          className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
+        />
+        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+          LinkedIn
+        </span>
+      </a>
+
+      <a
+        href="https://github.com/dayumn"
+        target="_blank"
+        rel="noreferrer"
+        data-desktop-app="github"
+        draggable={false}
+        className={`group flex cursor-pointer flex-col items-center gap-1 rounded-[10px] py-1 transition-colors ${hoverItem} focus-visible:outline-none`}
+      >
+        <Image
+          src="/images/icons/github.svg"
+          alt=""
+          width={iconDim}
+          height={iconDim}
+          unoptimized
+          draggable={false}
+          className={`transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 ${
+            isDark ? "" : "brightness-0 opacity-85"
+          }`}
+        />
+        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+          GitHub
+        </span>
+      </a>
+    </div>
+  );
+}
+
+/**
+ * First-land poetic macOS Desktop OS stage:
+ * - Preserves original diagonal golden sunflowers + chips in subtle white daisies
+ * - Slowly swaying SVG concrete-poetry stems set with Bryant's real verses
+ * - Apple Liquid Glass draggable widgets in both light & dark modes (Clock, Weather, Profile + icons)
+ * - Desktop: 4 borderless draggable folders + stickers; Mobile: 4 inline per-row popped-out folders clickable to collapse
+ */
+export function AboutStage({
+  revealed = true,
+  onScrollToWork: _onScrollToWork,
+  onEnterBeyond: _onEnterBeyond,
+}: {
+  revealed?: boolean;
   onScrollToWork?: () => void;
-  onEnterBeyond: () => void;
+  onEnterBeyond?: () => void;
 }) {
   void _onScrollToWork;
-  const { playFoley } = useStudioAudio();
-  const [bioOpen, setBioOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [deckActive, setDeckActive] = useState(false);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  void _onEnterBeyond;
 
-  const localTime = useSyncExternalStore(
-    subscribeManilaClock,
-    getManilaClockSnapshot,
-    getManilaClockServerSnapshot
-  );
+  const { theme } = useStudioTheme();
+  const { playFoley } = useStudioAudio();
+  const isDark = theme === "darkroom";
+
+  const [openClusters, setOpenClusters] = useState<Record<ClusterId, boolean>>({
+    education: true,
+    honors: true,
+    professional: true,
+    communities: true,
+  });
+  const [zOrder, setZOrder] = useState<Record<string, number>>({});
+  const topZRef = useRef(26);
+  const [selectedItem, setSelectedItem] = useState<ClusterFileItem | null>(null);
+  const [activeApp, setActiveApp] = useState<ActiveDesktopApp>(null);
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
+  }, []);
+
+  const bringToFront = useCallback((id: string) => {
+    topZRef.current += 1;
+    const nextZ = topZRef.current;
+    setZOrder((prev) => ({ ...prev, [id]: nextZ }));
+  }, []);
+
+  // Capture Escape so Quick Look / Preview / Mail close before global Studio Esc
+  useEffect(() => {
+    if (!selectedItem && !activeApp) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (selectedItem) {
+        setSelectedItem(null);
+      } else if (activeApp) {
+        setActiveApp(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [activeApp, selectedItem]);
+
+  const handleToggleCluster = useCallback((id: ClusterId) => {
+    setOpenClusters((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
+
+  const handleOpenApp = useCallback((app: Exclude<ActiveDesktopApp, null>) => {
+    setSelectedItem(null);
+    setActiveApp(app);
   }, []);
 
   const handleCopyEmail = useCallback(() => {
     playFoley("paper");
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(publicResume.email).catch(() => undefined);
-    }
-    setCopied(true);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => {
-      setCopied(false);
+    setEmailCopied(true);
+    void navigator.clipboard?.writeText(publicResume.email).catch(() => undefined);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      setEmailCopied(false);
     }, 2000);
   }, [playFoley]);
 
-  const handleToggleBio = useCallback(() => {
-    playFoley("paper");
-    setBioOpen((prev) => !prev);
-  }, [playFoley]);
+  const handleScrollToContact = useCallback(() => {
+    setActiveApp(null);
+    const contactEl = document.getElementById("contact-stage");
+    contactEl?.scrollIntoView({ behavior: "smooth" });
+  }, []);
 
-  const handleToggleDeck = useCallback(() => {
-    playFoley("paper");
-    setDeckActive((prev) => !prev);
-  }, [playFoley]);
-
-  const githubLink = publicResume.links[0];
-  const linkedinLink = publicResume.links[1];
+  const profileNameColor = isDark ? "text-[#FAF6EE]" : "text-[#171614]";
+  const profileSubColor = isDark ? "text-[#DDD5C7]" : "text-[#4A4640]";
 
   return (
     <section
+      data-testid="about-desktop-os"
       aria-label="About Bryant Peña"
-      className="relative flex min-h-dvh w-full items-center justify-center overflow-x-clip px-6 pb-16 pt-24 sm:px-10"
+      className="relative min-h-dvh w-full overflow-hidden bg-transparent lg:h-dvh"
     >
-      <div className="relative z-10 flex w-full max-w-[1180px] flex-col items-center justify-center gap-6 lg:flex-row lg:items-center lg:gap-0">
-        {/* Left Raised & Tilted Time & Git Activity Card */}
-        <aside
-          aria-label="Local time and studio location"
-          className={`relative z-10 order-2 hidden w-56 shrink-0 -rotate-[5.5deg] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] py-4 pl-4 pr-5 font-mono-archival text-[10px] shadow-[var(--shadow-resting)] backdrop-blur-md transition-[transform,opacity] duration-500 md:block lg:order-1 lg:-mr-2 lg:-translate-y-12 ${
-            bioOpen ? "lg:-translate-x-8 lg:opacity-85" : ""
+      {/* Layer 1: Original Diagonal Sunflowers + Chipped Soft Daisies */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        style={{
+          maskImage: "linear-gradient(to bottom, black 0%, black 66%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 66%, transparent 100%)",
+        }}
+      >
+        <Image
+          src="/images/sunflower-bloom-bg.webp?v=2"
+          alt=""
+          fill
+          unoptimized
+          priority
+          sizes="100vw"
+          className={`sunflower-drift object-cover object-[84%_16%] lg:object-center blur-[1px] sm:blur-[1.5px] transition-opacity duration-700 ${
+            isDark
+              ? "opacity-[0.34] brightness-[0.78] saturate-[1.18] mix-blend-screen"
+              : "opacity-[0.58] saturate-[1.06]"
           }`}
+        />
+
+        <div
+          className="absolute inset-0"
+          style={{
+            background: isDark
+              ? "radial-gradient(ellipse 68% 58% at 50% 48%, rgba(17,16,15,0.45) 0%, rgba(17,16,15,0.78) 100%)"
+              : "radial-gradient(ellipse 64% 56% at 50% 48%, rgba(243,239,232,0.52) 0%, rgba(243,239,232,0.12) 100%)",
+          }}
+        />
+      </div>
+
+      {/* Layer 1b: Subtle Floating Daisy & Sage Filler Sprigs */}
+      <DaisyAccentSprigs isDark={isDark} />
+
+      {/* Layer 2: Slowly Swaying Botanical Concrete Poetry Backdrop */}
+      <ConcretePoetryBg isDark={isDark} />
+
+      {/* DESKTOP OS CANVAS (lg+): Liquid Glass Draggable Widgets & Folders */}
+      <div className="relative z-10 hidden h-full w-full lg:block">
+        <FolderCluster
+          cluster={CLUSTERS[2]}
+          isOpen={openClusters.education}
+          entered={revealed}
+          entranceDelay={0.04}
+          zIndex={zOrder.education ?? 18}
+          onBringToFront={() => bringToFront("education")}
+          onToggle={handleToggleCluster}
+          onSelectItem={setSelectedItem}
+          onFoley={(k) => playFoley(k)}
+          className="absolute left-[12.5%] top-[34%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+        />
+
+        <FolderCluster
+          cluster={CLUSTERS[3]}
+          isOpen={openClusters.honors}
+          entered={revealed}
+          entranceDelay={0.11}
+          zIndex={zOrder.honors ?? 19}
+          onBringToFront={() => bringToFront("honors")}
+          onToggle={handleToggleCluster}
+          onSelectItem={setSelectedItem}
+          onFoley={(k) => playFoley(k)}
+          className="absolute left-[87%] top-[34%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+        />
+
+        <FolderCluster
+          cluster={CLUSTERS[0]}
+          isOpen={openClusters.professional}
+          entered={revealed}
+          entranceDelay={0.18}
+          zIndex={zOrder.professional ?? 20}
+          onBringToFront={() => bringToFront("professional")}
+          onToggle={handleToggleCluster}
+          onSelectItem={setSelectedItem}
+          onFoley={(k) => playFoley(k)}
+          className="absolute left-[13.5%] top-[81.5%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+        />
+
+        <FolderCluster
+          cluster={CLUSTERS[1]}
+          isOpen={openClusters.communities}
+          entered={revealed}
+          entranceDelay={0.25}
+          zIndex={zOrder.communities ?? 21}
+          onBringToFront={() => bringToFront("communities")}
+          onToggle={handleToggleCluster}
+          onSelectItem={setSelectedItem}
+          onFoley={(k) => playFoley(k)}
+          className="absolute left-[87%] top-[81.5%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+        />
+
+        {/* Centerpiece Liquid Glass Widget Stack */}
+        <div
+          data-testid="desktop-widget-stack"
+          className="pointer-events-none absolute left-1/2 top-[50%] z-20 flex w-[min(90vw,408px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3"
         >
-          <div className="flex items-center justify-between text-[var(--ink-primary)]">
-            <span>{localTime}</span>
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent-brand)] opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--accent-brand)]" />
-            </span>
-          </div>
-
-          <p className="mt-1 text-[var(--ink-secondary)]">Los Baños, PH</p>
-
-          <div
-            aria-hidden="true"
-            className="mt-3 grid gap-1 border-t border-[var(--border-hairline)] pt-2.5"
-            style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}
-          >
-            {TELEMETRY_MATRIX.map((shade, idx) => (
-              <span key={idx} className={`h-2 w-full rounded-[2px] ${shade}`} />
-            ))}
-          </div>
-        </aside>
-
-        {/* Center Tactile Postcard + Underneath Paper Slips */}
-        <div className="relative z-20 order-1 w-full max-w-xl shrink-0 -rotate-[0.8deg] lg:order-2">
-          {/* Paper Slips Tucked Underneath the Main Postcard (z-10 < center z-20) */}
-          {ABOUT_PAPER_SLIPS.map((slip) => (
-            <aside
-              key={slip.id}
-              data-testid="about-paper-slip"
-              aria-label={slip.ariaLabel}
-              aria-hidden={!bioOpen}
-              style={{
-                transitionTimingFunction: "cubic-bezier(0.22, 1.24, 0.36, 1)",
-                transitionDelay: bioOpen ? `${slip.delayMs}ms` : "0ms",
-              }}
-              className={`hidden rounded-[4px] border bg-[image:var(--grain-cotton)] shadow-[var(--shadow-resting)] transition-[transform,opacity] duration-500 lg:absolute lg:z-10 lg:block ${slip.paperClass} ${slip.openPositionClass} ${
-                bioOpen
-                  ? "pointer-events-auto opacity-100 scale-100"
-                  : `pointer-events-none opacity-0 scale-95 ${slip.closedTransformClass}`
-              }`}
+          <div className="flex items-center gap-3">
+            <motion.div
+              drag
+              dragMomentum={false}
+              dragElastic={0.05}
+              whileDrag={{ scale: 1.04 }}
+              onPointerDown={() => bringToFront("clock")}
+              style={{ zIndex: zOrder.clock ?? 22 }}
+              className="pointer-events-auto cursor-grab select-none active:cursor-grabbing"
             >
-              {renderPaperSlipContent(slip.id, bioOpen)}
-            </aside>
-          ))}
+              <AnalogClockWidget isDark={isDark} />
+            </motion.div>
 
-          {/* Metallic SVG Paperclip hooked over top center-left seam (clear of top slips) */}
-          <svg
-            viewBox="0 0 36 72"
-            fill="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-6 left-[268px] z-30 h-16 w-8 drop-shadow-[0_3px_4px_rgba(0,0,0,0.22)]"
+            <motion.div
+              drag
+              dragMomentum={false}
+              dragElastic={0.05}
+              whileDrag={{ scale: 1.03 }}
+              onPointerDown={() => bringToFront("weather")}
+              style={{ zIndex: zOrder.weather ?? 23 }}
+              className="pointer-events-auto min-w-0 flex-1 cursor-grab select-none active:cursor-grabbing"
+            >
+              <WeatherWidget isDark={isDark} />
+            </motion.div>
+          </div>
+
+          <motion.div
+            drag
+            dragMomentum={false}
+            dragElastic={0.05}
+            whileDrag={{ scale: 1.02 }}
+            onPointerDown={() => bringToFront("profile")}
+            style={{ zIndex: zOrder.profile ?? 24 }}
+            data-testid="profile-widget"
+            className="liquid-glass-widget pointer-events-auto cursor-grab select-none rounded-[22px] px-4.5 py-4 active:cursor-grabbing"
           >
-            <defs>
-              <linearGradient id="paperclip-steel" x1="0" y1="0" x2="36" y2="72" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#D7D1C7" />
-                <stop offset="48%" stopColor="#8E877D" />
-                <stop offset="100%" stopColor="#C8C0B4" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M11 50V17.5C11 10.6 16.6 5 23.5 5C30.4 5 33 10.6 33 17.5V54.5C33 62.5 26.5 68 18.5 68C10.5 68 5 62.5 5 54.5V23.5C5 18.8 8.8 15 13.5 15C18.2 15 22 18.8 22 23.5V48"
-              stroke="url(#paperclip-steel)"
-              strokeWidth="2.6"
-              strokeLinecap="round"
+            <div className="flex items-center gap-3.5">
+              <div className="pointer-events-none relative h-[86px] w-[72px] shrink-0 overflow-hidden rounded-[14px] bg-[#26221F] shadow-sm">
+                <Image
+                  src="/images/bry-portrait.jpg"
+                  alt="Portrait of Bryant Peña"
+                  fill
+                  unoptimized
+                  draggable={false}
+                  sizes="72px"
+                  className="object-cover object-top"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                {/* WORDMARK_SLOT */}
+                <h1 className={`text-[24px] font-light leading-[1.08] tracking-[-0.03em] ${profileNameColor}`}>
+                  Bryant Peña
+                </h1>
+                <p className={`mt-1.5 text-[12px] leading-[1.42] ${profileSubColor}`}>
+                  Software, interfaces, and human-centered AI — built with a heart.
+                </p>
+              </div>
+            </div>
+
+            <EmbeddedProfileIcons
+              isDark={isDark}
+              activeApp={activeApp}
+              onOpenApp={handleOpenApp}
+              onFoley={() => playFoley("paper")}
             />
-          </svg>
+          </motion.div>
+        </div>
+      </div>
 
-          <article
-            data-testid="about-center-card"
-            className="relative z-20 rounded-2xl border border-[var(--border-paper-edge)] bg-[#FAF7F2] p-6 shadow-[var(--shadow-lifted)] [[data-theme='darkroom']_&]:bg-[#1D1A17] sm:p-7"
-          >
-            <div className="grid items-stretch gap-6 sm:grid-cols-[0.88fr_1.12fr]">
-              {/* Left: Perforated Postage Stamp Frame with Real Studio Portrait */}
-              <div className="relative mx-auto w-full max-w-[260px] sm:max-w-none">
-                <div className="relative rounded-sm border-2 border-dashed border-[var(--border-paper-edge)] bg-[var(--surface-photo-matte)] p-2.5 shadow-[var(--shadow-contact)]">
-                  <div className="relative h-[268px] w-full overflow-hidden rounded-[2px] bg-[#1A1816] text-[#F2ECE2]">
-                    <Image
-                      src="/images/bry-portrait.jpg"
-                      alt="Portrait of Bryant Peña seated under warm studio lamp light"
-                      fill
-                      sizes="(max-width: 640px) 260px, 240px"
-                      unoptimized
-                      loading="eager"
-                      className="object-cover object-[56%_32%]"
-                    />
+      {/* MOBILE / TABLET FIRST-LAND CANVAS (< lg): Liquid Glass Widgets + 4 Inline Popped-Out Folder Rows */}
+      <div className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-start gap-2.5 px-3.5 pb-6 pt-[54px] lg:hidden">
+        <div className="flex w-full max-w-[366px] flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <AnalogClockWidget compact isDark={isDark} />
+            <WeatherWidget compact isDark={isDark} />
+          </div>
 
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#12100E]/95 via-[#12100E]/45 to-transparent"
-                    />
-
-                    <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 px-3.5 pb-3 pt-6">
-                      <h1 className="text-base font-semibold tracking-[-0.02em] text-[#F2ECE2]">
-                        Bryant Peña
-                      </h1>
-                    </div>
-                  </div>
-
-                  {/* Wavy postal cancellation marks */}
-                  <svg
-                    viewBox="0 0 120 48"
-                    fill="none"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-3 bottom-3 h-10 w-24 text-[var(--ink-muted)] opacity-45"
-                  >
-                    <path
-                      d="M4 12C16 6 28 18 40 12C52 6 64 18 76 12C88 6 100 18 112 12"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M4 22C16 16 28 28 40 22C52 16 64 28 76 22C88 16 100 28 112 22"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M4 32C16 26 28 38 40 32C52 26 64 38 76 32C88 26 100 38 112 32"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
-                </div>
+          <div className="liquid-glass-widget rounded-[20px] px-3.5 py-3">
+            <div className="flex items-center gap-3">
+              <div className="relative h-[64px] w-[54px] shrink-0 overflow-hidden rounded-[12px] bg-[#26221F]">
+                <Image
+                  src="/images/bry-portrait.jpg"
+                  alt="Portrait of Bryant Peña"
+                  fill
+                  unoptimized
+                  sizes="54px"
+                  className="object-cover object-top"
+                />
               </div>
 
-              {/* Right: Top Stamp + Compressed Bottom Action Cluster */}
-              <div className="flex h-full flex-col justify-between gap-4">
-                <div className="flex justify-end opacity-55">
-                  <div className="flex h-12 w-12 rotate-6 flex-col items-center justify-center rounded-full border border-[var(--ink-muted)]/60 font-mono-archival text-[6.5px] uppercase leading-tight tracking-[0.06em] text-[var(--ink-secondary)]">
-                    <span>LOS BAÑOS</span>
-                    <span>PH</span>
-                  </div>
-                </div>
-
-                <div className="mt-auto flex flex-col gap-3">
-                  <p className="text-[13.5px] leading-snug text-[var(--ink-primary)]">
-                    Software, interfaces, and human-centered AI — built with a heart.
-                  </p>
-
-                  {/* Compact Icon & Action Row */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <a
-                      href={githubLink.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="Open GitHub profile"
-                      data-cursor="OPEN LINK"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                    >
-                      <GitHubIcon className="h-4 w-4" />
-                    </a>
-
-                    <a
-                      href={linkedinLink.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label="Open LinkedIn profile"
-                      data-cursor="OPEN LINK"
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                    >
-                      <LinkedInIcon className="h-4 w-4" />
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={handleCopyEmail}
-                      aria-label={`Copy email ${publicResume.email}`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-2.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-[var(--accent-ink)]" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Mail className="h-3.5 w-3.5" />
-                          <span>Email</span>
-                        </>
-                      )}
-                    </button>
-
-                    <a
-                      href={publicResume.pdfPath}
-                      download
-                      aria-label="Download Resume PDF"
-                      className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-2.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                    >
-                      <FileDown className="h-3.5 w-3.5" />
-                      <span>CV</span>
-                    </a>
-                  </div>
-
-                  {/* About me + Pop-Out Trigger */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                    <button
-                      type="button"
-                      onClick={handleToggleBio}
-                      aria-expanded={bioOpen}
-                      className={`inline-flex items-center gap-2 rounded-[6px] px-4 py-1.5 text-xs font-medium transition ${
-                        bioOpen
-                          ? "bg-[var(--accent-brand)] text-[#FAF8F4]"
-                          : "border border-[var(--border-paper-edge)] bg-[var(--bg-wall)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
-                      }`}
-                    >
-                      <span>About me</span>
-                      <span aria-hidden="true" className="font-mono-archival text-[10px]">
-                        {bioOpen ? "−" : "+"}
-                      </span>
-                    </button>
-                  </div>
-                </div>
+              <div className="min-w-0 flex-1">
+                {/* WORDMARK_SLOT */}
+                <h1 className={`text-[20px] font-light leading-[1.1] tracking-[-0.03em] ${profileNameColor}`}>
+                  Bryant Peña
+                </h1>
+                <p className={`mt-1 text-[11px] leading-[1.35] ${profileSubColor}`}>
+                  Software, interfaces, and human-centered AI — built with a heart.
+                </p>
               </div>
             </div>
-          </article>
 
-          {/* Responsive Small-Viewport Fallback for Paper Slips (< lg) */}
-          {bioOpen && (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:hidden">
-              {ABOUT_PAPER_SLIPS.map((slip, idx) => (
-                <aside
-                  key={`mobile-${slip.id}`}
-                  aria-label={slip.ariaLabel}
-                  className={`rounded-[4px] border bg-[image:var(--grain-cotton)] p-4 shadow-[var(--shadow-resting)] ${slip.paperClass} ${
-                    idx % 2 === 0 ? "-rotate-[1deg]" : "rotate-[1deg]"
-                  }`}
-                >
-                  {renderPaperSlipContent(slip.id, true)}
-                </aside>
-              ))}
-            </div>
-          )}
+            <EmbeddedProfileIcons
+              compact
+              isDark={isDark}
+              activeApp={activeApp}
+              onOpenApp={handleOpenApp}
+              onFoley={() => playFoley("paper")}
+            />
+          </div>
         </div>
 
-        {/* Right Raised & Tilted Studio Deck Card */}
-        <aside
-          aria-label="Studio sound deck"
-          className={`relative z-10 order-3 hidden w-60 shrink-0 rotate-[5.2deg] rounded-xl border border-[var(--border-hairline)] bg-[#191715] py-4 pl-5 pr-4 text-[#F2ECE2] shadow-[var(--shadow-lifted)] transition-[transform,opacity] duration-500 md:block lg:order-3 lg:-ml-2 lg:-translate-y-10 ${
-            bioOpen ? "lg:translate-x-8 lg:opacity-85" : ""
-          }`}
+        {/* Inline Per-Row Folders with Popped-Out Contents (Click folder to collapse/expand, no modal!) */}
+        <div
+          data-testid="mobile-inline-folders"
+          className="mt-auto flex w-full max-w-[366px] flex-col gap-1 pb-1"
         >
-          <div className="flex items-center gap-3.5">
-            <button
-              type="button"
-              onClick={handleToggleDeck}
-              aria-pressed={deckActive}
-              aria-label="Toggle studio deck platter"
-              data-cursor={deckActive ? "PAUSE DECK" : "SPIN DECK"}
-              className="group relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0E0D0C] shadow-inner transition hover:border-[#D98852]/70"
-            >
-              <div
-                className={`relative flex h-12 w-12 items-center justify-center rounded-full border border-white/10 ${
-                  deckActive ? "animate-[spin_6s_linear_infinite]" : ""
-                }`}
-                style={{
-                  background:
-                    "repeating-radial-gradient(circle at center, #1E1C1A 0px, #1E1C1A 2px, #11100F 3px, #11100F 5px)",
-                }}
-              >
-                <span className="h-4 w-4 rounded-full border border-[#D98852]/50 bg-[#C26D3A]" />
-                <span className="absolute h-1.5 w-1.5 rounded-full bg-[#11100F]" />
-                <span className="absolute right-1.5 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-[#F2ECE2]/60" />
-              </div>
-            </button>
-
-            <div className="min-w-0 flex-1 font-mono-archival text-[10px] leading-relaxed">
-              <p className="truncate text-[#F2ECE2]">Studio Tape</p>
-              <p className="truncate text-[#ABA397]">{deckActive ? "Playing" : "Paused"}</p>
-            </div>
-          </div>
-
-          <div className="mt-3 border-t border-white/10 pt-2.5">
-            <button
-              type="button"
-              onClick={onEnterBeyond}
-              className="inline-flex w-full items-center justify-between font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[#F2ECE2]/85 transition hover:text-[#E59C68]"
-            >
-              <span>Life Beyond the Screen ↗</span>
-            </button>
-          </div>
-        </aside>
+          {CLUSTERS.map((cluster) => (
+            <MobileFolderRow
+              key={cluster.id}
+              cluster={cluster}
+              isOpen={openClusters[cluster.id]}
+              onToggle={handleToggleCluster}
+              onSelectItem={setSelectedItem}
+              onFoley={(k) => playFoley(k)}
+            />
+          ))}
+        </div>
       </div>
+
+      {/* macOS Quick Look / Resume Preview / Mail Sheet Windows */}
+      {selectedItem && (
+        <ItemQuickLookWindow
+          item={selectedItem}
+          items={CLUSTERS.flatMap((c) => c.items)}
+          onSelectItem={setSelectedItem}
+          onClose={() => setSelectedItem(null)}
+        />
+      )}
+      {activeApp === "resume" && (
+        <ResumePreviewWindow
+          onClose={() => setActiveApp(null)}
+          onDownload={() => playFoley("paper")}
+        />
+      )}
+      {activeApp === "mail" && (
+        <MailComposeWindow
+          copied={emailCopied}
+          onCopyEmail={handleCopyEmail}
+          onScrollToContact={handleScrollToContact}
+          onClose={() => setActiveApp(null)}
+        />
+      )}
     </section>
   );
 }
