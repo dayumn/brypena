@@ -60,7 +60,7 @@ export function StudioObjectModal({
           e.stopPropagation();
           onClose();
         }}
-        className="fixed right-4 top-4 z-[72] cursor-pointer rounded-full border border-white/20 bg-[#171614]/85 px-4 py-1.5 font-mono-archival text-[11px] text-[#F2ECE2] shadow-lg backdrop-blur-md transition hover:border-[#D98852] sm:right-5 sm:top-5"
+        className="fixed right-4 top-4 z-[72] cursor-pointer rounded-full border border-white/38 bg-[#171614]/92 px-4 py-1.5 font-mono-archival text-[11px] text-[#FAF6EE] shadow-lg backdrop-blur-md transition hover:border-[#D98852] sm:right-5 sm:top-5"
       >
         × Close<span className="hidden md:inline"> (Esc)</span>
       </button>

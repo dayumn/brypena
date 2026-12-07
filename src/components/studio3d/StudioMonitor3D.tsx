@@ -20,7 +20,6 @@ type HitRegionId =
   | "printed-resume"
   | "look-wall"
   | "copy-email"
-  | "resume-pdf"
   | "github"
   | "linkedin"
   | "back-studio";
@@ -34,9 +33,8 @@ interface HitRect {
 }
 
 const FINALE_HITBOXES: HitRect[] = [
-  { id: "open-contact", x: 458, y: 746, w: 552, h: 124 },
-  { id: "resume-pdf", x: 1038, y: 746, w: 552, h: 124 },
-  { id: "copy-email", x: 780, y: 910, w: 488, h: 72 },
+  { id: "open-contact", x: 754, y: 670, w: 540, h: 104 },
+  { id: "copy-email", x: 744, y: 815, w: 560, h: 68 },
 ];
 
 function drawRoundedRectPath(
@@ -76,6 +74,8 @@ function paintMonitorScreen(
   if (!ctx) return;
 
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.scale(canvas.width / SCREEN_W, canvas.height / SCREEN_H);
 
   // Daylight: Dark CRT screen (#0E0D0C); Darkroom: Night Shift warm amber-parchment (#CFC1A7)
@@ -94,7 +94,6 @@ function paintMonitorScreen(
   const accentText = isDark ? "#93471E" : "#E59C68";
   const mutedText = isDark ? "#5A5043" : "#ABA397";
   const primaryGlow = "transparent";
-  const accentGlow = "transparent";
 
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
@@ -118,30 +117,22 @@ function paintMonitorScreen(
 
   if (screenVariant === "finale" || screenVariant === "beyond") {
     const contactHovered = hoveredRegion === "open-contact";
-    const resumeHovered = hoveredRegion === "resume-pdf";
     const emailHovered = hoveredRegion === "copy-email";
-
-    ctx.fillStyle = accentText;
-    ctx.font = `500 30px ${monoFont}`;
-    ctx.fillText("ONLY A FEW MAKE IT THIS FAR.", SCREEN_W / 2, 330);
 
     ctx.fillStyle = primaryText;
     ctx.font = `600 88px ${sansFont}`;
     ctx.shadowColor = primaryGlow;
     ctx.shadowBlur = 0;
-    ctx.fillText("You stayed for the story.", SCREEN_W / 2, 450);
-    ctx.fillText("Let's build yours next.", SCREEN_W / 2, 552);
+    ctx.fillText("You stayed for the story.", SCREEN_W / 2, 460);
+    ctx.fillText("Let's build yours next.", SCREEN_W / 2, 562);
 
-    ctx.fillStyle = mutedText;
-    ctx.font = `400 31px ${sansFont}`;
-    ctx.fillText("Product engineering, interfaces, or a quiet coffee—my desk is open.", SCREEN_W / 2, 656);
-
-    // Primary Left Button: Start a conversation
-    const btnY = 746;
-    const btnW = 532;
+    // Centered primary CTA: Start a conversation
+    const btnX = 754;
+    const btnY = 670;
+    const btnW = 540;
     const btnH = 104;
-    const contactX = 468;
-    drawRoundedRectPath(ctx, contactX, btnY, btnW, btnH, 16);
+
+    drawRoundedRectPath(ctx, btnX, btnY, btnW, btnH, 16);
     ctx.fillStyle = contactHovered
       ? isDark
         ? "#B86432"
@@ -153,49 +144,30 @@ function paintMonitorScreen(
 
     ctx.fillStyle = "#FAF8F4";
     ctx.font = `500 30px ${monoFont}`;
-    ctx.fillText("Start a conversation  ↗", contactX + btnW / 2, btnY + btnH / 2 + 2);
-
-    // Secondary Right Button: Download resume
-    const resumeX = 1048;
-    drawRoundedRectPath(ctx, resumeX, btnY, btnW, btnH, 16);
-    ctx.fillStyle = resumeHovered
-      ? isDark
-        ? "rgba(23, 22, 20, 0.08)"
-        : "rgba(242, 236, 226, 0.1)"
-      : "transparent";
-    ctx.fill();
-    ctx.strokeStyle = resumeHovered
-      ? accentText
-      : isDark
-        ? "rgba(23, 22, 20, 0.28)"
-        : "rgba(242, 236, 226, 0.28)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = primaryText;
-    ctx.font = `500 30px ${monoFont}`;
-    ctx.fillText("Download resume  ↓", resumeX + btnW / 2, btnY + btnH / 2 + 2);
+    ctx.fillText("Start a conversation  ↗", SCREEN_W / 2, btnY + btnH / 2 + 2);
 
     // Quiet clickable bottom signature
     ctx.fillStyle = emailHovered ? accentText : mutedText;
     ctx.font = `400 26px ${monoFont}`;
-    ctx.fillText(publicResume.email, SCREEN_W / 2, 948);
+    ctx.fillText(publicResume.email, SCREEN_W / 2, 850);
     ctx.restore();
     return;
   }
 
-  // STUDIO DEFAULT VIEW (Razor-sharp text matching PixelToAboutReveal)
+  // STUDIO DEFAULT VIEW: synchronized 1:1 with the inside-desktop opening screen (zero CTAs).
   ctx.fillStyle = primaryText;
-  ctx.font = `600 86px ${monoFont}`;
+  ctx.font = `500 94px ${monoFont}`;
   ctx.shadowColor = primaryGlow;
   ctx.shadowBlur = 0;
-  ctx.fillText("GOOD DESIGN SOLVES PROBLEMS.", SCREEN_W / 2, 510);
-  ctx.fillText("GREAT DESIGN MOVES HEARTS.", SCREEN_W / 2, 620);
+  ctx.fillText("DESIGN IS A MINDSET.", SCREEN_W / 2, 530);
 
   ctx.fillStyle = accentText;
-  ctx.shadowColor = accentGlow;
-  ctx.shadowBlur = 0;
-  ctx.fillText("I DO BOTH.", SCREEN_W / 2, 730);
+  ctx.fillText("I BUILD WITH IT.", SCREEN_W / 2, 640);
+
+  ctx.fillStyle = mutedText;
+  ctx.font = `400 38px ${sansFont}`;
+  ctx.fillText("Product, software engineering, AI.", SCREEN_W / 2, 755);
+
   ctx.restore();
 }
 
@@ -209,8 +181,6 @@ function cursorLabelForHit(hit: HitRegionId | null): string {
       return "STUDIO WALL";
     case "copy-email":
       return "COPY EMAIL";
-    case "resume-pdf":
-      return "DOWNLOAD PDF";
     case "github":
       return "OPEN GITHUB";
     case "linkedin":
@@ -219,7 +189,7 @@ function cursorLabelForHit(hit: HitRegionId | null): string {
       return "BACK TO STUDIO";
     case "open-work":
     default:
-      return "ENTER MONITOR";
+      return "STEP INSIDE";
   }
 }
 
@@ -328,9 +298,11 @@ export function StudioMonitor3D({
   const hitTestUV = useCallback(
     (uv?: THREE.Vector2): HitRegionId | null => {
       if (!uv) return null;
-      if (resolvedVariant !== "finale" && resolvedVariant !== "beyond") return null;
       const cx = uv.x * SCREEN_W;
       const cy = (1 - uv.y) * SCREEN_H;
+
+      if (resolvedVariant !== "finale" && resolvedVariant !== "beyond") return null;
+
       for (const box of FINALE_HITBOXES) {
         if (cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h) {
           return box.id;
@@ -340,15 +312,6 @@ export function StudioMonitor3D({
     },
     [resolvedVariant]
   );
-
-  const triggerResumeDownload = () => {
-    const a = document.createElement("a");
-    a.href = publicResume.pdfPath;
-    a.download = "";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
 
   const handleScreenClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -369,10 +332,6 @@ export function StudioMonitor3D({
     }
     if (hit === "back-studio") {
       onSelectView("studio");
-      return;
-    }
-    if (hit === "resume-pdf") {
-      triggerResumeDownload();
       return;
     }
     if (hit === "copy-email") {

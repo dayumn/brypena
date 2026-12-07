@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { flagshipProjects } from "@/data/projects";
 import type { FlagshipProject } from "@/data/types";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { ProjectAppEmblem } from "./ProjectBrandMarks";
 import { CaseStudyReaderBody } from "./CaseStudyReaderBody";
 
@@ -61,18 +62,11 @@ export function CaseStudyReaderOverlay({
     };
   }, []);
 
-  // Lock background page scroll & clear lingering trigger cursor label while open
+  // Lock root page scroll via ref-counted lock & clear lingering trigger cursor label while open
   useEffect(() => {
     if (!project) return;
     setCursorLabel(null);
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
-    };
+    return acquireScrollLock();
   }, [project, setCursorLabel]);
 
   // Reset reader scroll position cleanly when switching projects
@@ -163,7 +157,6 @@ export function CaseStudyReaderOverlay({
               <button
                 type="button"
                 onClick={triggerClose}
-                data-cursor="CLOSE READER"
                 aria-label="Close reader"
                 className="group flex h-2.5 w-2.5 cursor-pointer items-center justify-center rounded-full bg-[#FF5F56] text-[#4C0D09]"
               >
@@ -232,30 +225,28 @@ export function CaseStudyReaderOverlay({
         onClick={(e) => e.stopPropagation()}
         className="fixed bottom-5 left-1/2 z-[92] flex -translate-x-1/2 flex-col items-center gap-2"
       >
-        <div className="flex items-center gap-4 whitespace-nowrap font-mono-archival text-xs text-[#F2ECE2]/90">
+        <div className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-[#171614]/92 p-1.5 font-mono-archival shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-md">
           <button
             type="button"
             aria-label="Previous case study"
             onClick={() => prevProject && onSelectSlug(prevProject.slug)}
-            data-cursor="PREV"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#141312]/72 text-[#F2ECE2] backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/38 bg-[#24221F] text-[#FAF6EE] transition hover:border-[#E59C68] hover:bg-[#2E2A26] hover:text-[#E59C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E59C68]"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <span className="tracking-[0.12em] text-[#E6DFD3]">
+          <span className="px-2.5 text-[12px] font-medium tracking-[0.14em] text-[#FAF6EE]">
             {project.index} / 05
           </span>
           <button
             type="button"
             aria-label="Next case study"
             onClick={() => nextProject && onSelectSlug(nextProject.slug)}
-            data-cursor="NEXT"
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#141312]/72 text-[#F2ECE2] backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/38 bg-[#24221F] text-[#FAF6EE] transition hover:border-[#E59C68] hover:bg-[#2E2A26] hover:text-[#E59C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E59C68]"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <p className="pointer-events-none whitespace-nowrap font-mono-archival text-[10px] tracking-[0.06em] text-white/75">
+        <p className="pointer-events-none whitespace-nowrap rounded-full bg-[#171614]/82 px-3 py-0.5 font-mono-archival text-[11px] tracking-[0.06em] text-[#F2ECE2]">
           <span className="md:hidden">Tap outside to close</span>
           <span className="hidden md:inline">Click outside to close</span>
         </p>

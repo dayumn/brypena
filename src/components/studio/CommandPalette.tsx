@@ -175,7 +175,7 @@ function CommandPaletteDialog({
           playFoley("paper");
           const anchor = document.createElement("a");
           anchor.href = publicResume.pdfPath;
-          anchor.download = "bryant-pena-resume.pdf";
+          anchor.download = publicResume.pdfPath.split("/").pop() ?? "resume.pdf";
           document.body.appendChild(anchor);
           anchor.click();
           anchor.remove();

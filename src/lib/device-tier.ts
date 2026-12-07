@@ -24,13 +24,13 @@ export interface TierBudget {
 
 export const TIER_BUDGETS: Record<GraphicsTier, TierBudget> = {
   desktop: {
-    dprMax: 2,
+    dprMax: 2.5,
     shadowMapSize: 1024,
     pbrSize: 512,
     engravedW: 1024,
     engravedH: 512,
-    monitorW: 2048,
-    monitorH: 1240,
+    monitorW: 3072,
+    monitorH: 1860,
     envRes: 256,
     contactRes: 512,
     beamMotes: 100,
@@ -43,13 +43,13 @@ export const TIER_BUDGETS: Record<GraphicsTier, TierBudget> = {
     planeSegY: 22,
   },
   mobile: {
-    dprMax: 2,
+    dprMax: 2.5,
     shadowMapSize: 512,
     pbrSize: 256,
     engravedW: 768,
     engravedH: 384,
-    monitorW: 2048,
-    monitorH: 1240,
+    monitorW: 2560,
+    monitorH: 1550,
     envRes: 128,
     contactRes: 256,
     beamMotes: 45,

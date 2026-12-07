@@ -207,8 +207,9 @@ export function PixelToAboutReveal({
       const canvas = canvasRef.current;
       if (!runway || !oldLayer || !canvas) return;
 
-      const { top, scrollable } = boundsRef.current;
-      const raw = Math.max(0, Math.min(1, (window.scrollY - top) / scrollable));
+      const rect = runway.getBoundingClientRect();
+      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const raw = Math.max(0, Math.min(1, -rect.top / scrollable));
 
       // CRT Pixel Dissolve sweeps cleanly across the About Desktop OS stage
       const linearP = Math.max(0, Math.min(1, (raw - 0.04) / 0.84));
@@ -299,7 +300,7 @@ export function PixelToAboutReveal({
         className={
           initialHidden
             ? "relative min-h-dvh w-full"
-            : "sticky top-0 h-dvh w-full overflow-hidden"
+            : "sticky top-0 h-dvh w-full overflow-clip"
         }
       >
         {/* Bottom Reality Layer: Poetic Desktop OS Stage */}
@@ -329,18 +330,25 @@ export function PixelToAboutReveal({
                   isDark ? "text-[#1D1915]" : "text-[#F2ECE2]"
                 }`}
                 style={{
-                  fontSize: "clamp(1.25rem, 3.1vw, 2.75rem)",
-                  lineHeight: 1.24,
+                  fontSize: "clamp(1.6rem, 4.4vw, 4rem)",
+                  lineHeight: 1.14,
                 }}
               >
-                <span className="block">GOOD DESIGN SOLVES PROBLEMS.</span>
-                <span className="block">GREAT DESIGN MOVES HEARTS.</span>
+                <span className="block">DESIGN IS A MINDSET.</span>
                 <span
                   className={`mt-1 block ${isDark ? "text-[#93471E]" : "text-[#E59C68]"}`}
                 >
-                  I DO BOTH.
+                  I BUILD WITH IT.
                 </span>
               </h2>
+
+              <p
+                className={`mx-auto mt-6 max-w-xl text-[12px] leading-relaxed tracking-[0.02em] sm:text-[13px] ${
+                  isDark ? "text-[#3B342C]" : "text-[#C7BFB1]"
+                }`}
+              >
+                Product, software engineering, AI.
+              </p>
             </div>
           </div>
         </div>
@@ -349,7 +357,7 @@ export function PixelToAboutReveal({
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[32]"
+          className="pointer-events-none absolute inset-0 z-[32]"
           style={{
             opacity: initialHidden ? 0 : 1,
           }}

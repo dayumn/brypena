@@ -642,17 +642,17 @@ export function ContactBloomFooter({
             </div>
           </div>
 
-          {/* Tier 3: Primary Resume Call-to-Action */}
+          {/* Tier 3: Full-Label Resume Download CTA */}
           <div className="mt-9 flex justify-center">
             <a
               href={publicResume.pdfPath}
               download
               data-testid="contact-resume-cta"
-              className="group inline-flex cursor-pointer items-center gap-3 rounded-[6px] bg-[var(--accent-brand)] px-6 py-3 text-sm font-medium tracking-[-0.01em] text-[#FAF8F4] shadow-[var(--shadow-resting)] hover:brightness-110"
+              className="group inline-flex cursor-pointer items-center gap-2.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-6 py-3 text-[13px] font-medium text-[var(--ink-primary)] shadow-[var(--shadow-contact)] transition-all hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-wall)]"
             >
-              <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <FileDown className="h-4 w-4 text-[var(--accent-brand)]" strokeWidth={1.8} aria-hidden="true" />
               <span>Download Resume</span>
-              <span className="rounded-[4px] bg-black/15 px-1.5 py-0.5 font-mono-archival text-[10px] uppercase tracking-[0.1em] text-[#FAF8F4]/90">
+              <span className="font-mono-archival text-[10px] uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                 PDF
               </span>
             </a>

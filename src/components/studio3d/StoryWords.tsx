@@ -126,7 +126,6 @@ export function StoryWords({
                   href={seg.href}
                   target="_blank"
                   rel="noreferrer"
-                  data-cursor="OPEN LINK"
                   style={{ color }}
                   className="pointer-events-auto font-semibold no-underline underline-offset-4 transition-opacity hover:underline hover:opacity-85"
                 >

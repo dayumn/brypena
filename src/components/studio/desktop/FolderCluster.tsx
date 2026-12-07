@@ -55,7 +55,7 @@ function FolderGlyph({
       >
         <div className="flex h-full items-end justify-end p-1.5">
           {!isOpen && (
-            <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-black/22 px-1 font-mono-archival text-[9px] font-medium text-white/95">
+            <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-black/22 px-1.5 font-mono-archival text-[11px] font-medium text-white/95">
               {count}
             </span>
           )}
@@ -242,10 +242,10 @@ export function FolderCluster({
             }`}
           >
             <StickerThumb item={item} />
-            <span className="mt-1.5 whitespace-nowrap text-[10.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall),0_0_2px_var(--bg-wall)] group-hover:text-[var(--accent-ink)]">
+            <span className="mt-1.5 whitespace-nowrap text-[12px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall),0_0_2px_var(--bg-wall)] group-hover:text-[var(--accent-ink)]">
               {item.title}
             </span>
-            <span className="mt-0.5 max-w-[126px] text-center font-mono-archival text-[8.8px] leading-[1.18] text-[var(--ink-secondary)] [text-shadow:0_1px_6px_var(--bg-wall)]">
+            <span className="mt-0.5 max-w-[126px] text-center text-[11px] font-normal leading-[1.22] text-[var(--ink-secondary)] [text-shadow:0_1px_6px_var(--bg-wall)]">
               {item.subtitle}
             </span>
           </motion.button>
@@ -276,7 +276,7 @@ export function FolderCluster({
           className="group relative z-10 flex cursor-grab flex-col items-center gap-1.5 rounded-2xl p-1.5 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-brand)]"
         >
           <FolderGlyph accent={cluster.accent} isOpen={effectiveOpen} count={cluster.items.length} />
-          <span className="font-mono-archival text-[11px] font-medium tracking-[-0.01em] text-[var(--ink-primary)] [text-shadow:0_1px_8px_var(--bg-wall),0_0_2px_var(--bg-wall)]">
+          <span className="font-mono-archival text-[12px] font-medium tracking-[-0.01em] text-[var(--ink-primary)] [text-shadow:0_1px_8px_var(--bg-wall),0_0_2px_var(--bg-wall)]">
             {cluster.label}
           </span>
         </motion.button>
@@ -317,12 +317,12 @@ export function MobileFolderRow({
           onFoley("tick");
           onToggle(cluster.id);
         }}
-        className="group flex w-[66px] shrink-0 cursor-pointer flex-col items-center gap-0.5 focus-visible:outline-none"
+        className="group flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-0.5 focus-visible:outline-none"
       >
         <div className="origin-center scale-[0.66] -my-2.5">
           <FolderGlyph accent={cluster.accent} isOpen={isOpen} count={cluster.items.length} />
         </div>
-        <span className="max-w-full truncate font-mono-archival text-[9px] font-medium leading-tight text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall)]">
+        <span className="line-clamp-2 max-w-full text-center font-mono-archival text-[11px] font-medium leading-tight text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall)]">
           {cluster.label}
         </span>
       </button>
@@ -357,10 +357,10 @@ export function MobileFolderRow({
                     onFoley("paper");
                     onSelectItem(item);
                   }}
-                  className="group flex min-w-[58px] max-w-[74px] flex-1 shrink-0 cursor-pointer flex-col items-center text-center focus-visible:outline-none"
+                  className="group flex min-w-[68px] max-w-[92px] flex-1 shrink-0 cursor-pointer flex-col items-center text-center focus-visible:outline-none"
                 >
                   <StickerThumb item={item} compact />
-                  <span className="mt-1 line-clamp-2 text-[8.5px] font-semibold leading-[1.12] tracking-[-0.01em] text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall)]">
+                  <span className="mt-1 line-clamp-2 text-[11px] font-semibold leading-[1.2] tracking-[-0.01em] text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall)]">
                     {item.title}
                   </span>
                 </motion.button>

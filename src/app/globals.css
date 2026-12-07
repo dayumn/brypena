@@ -241,7 +241,6 @@ body {
     radial-gradient(ellipse 72% 52% at 18% 12%, rgba(255, 250, 240, 0.85) 0%, transparent 64%),
     radial-gradient(ellipse 64% 48% at 86% 84%, rgba(217, 136, 82, 0.085) 0%, transparent 62%),
     radial-gradient(ellipse 90% 58% at 50% 100%, rgba(154, 132, 108, 0.08) 0%, transparent 68%);
-  background-attachment: fixed;
 }
 
 [data-theme="darkroom"] .studio-grid-bg {

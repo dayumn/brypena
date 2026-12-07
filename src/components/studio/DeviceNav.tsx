@@ -115,7 +115,6 @@ export function DeviceNav({
             type="button"
             onClick={onToggleLamp}
             tabIndex={tabIndex}
-            data-cursor="LIGHT"
             aria-label={`Toggle studio lighting (${isDark ? "switch to daylight" : "switch to darkroom"})`}
             aria-pressed={isDark}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[6px] text-[var(--ink-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--ink-primary)]"

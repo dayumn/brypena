@@ -68,7 +68,8 @@ createServer((req, res) => {
   }
 
   const type = types[extname(file).toLowerCase()] || "application/octet-stream";
-  const cache = file.endsWith(".html") ? "no-store" : "public, max-age=31536000, immutable";
+  const isImmutableChunk = file.includes("/_next/static/") || file.includes("\\_next\\static\\");
+  const cache = isImmutableChunk ? "public, max-age=31536000, immutable" : "no-store";
   res.writeHead(200, { "Content-Type": type, "Cache-Control": cache });
   if (req.method === "HEAD") {
     res.end();

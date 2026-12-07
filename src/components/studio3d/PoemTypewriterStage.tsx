@@ -79,7 +79,7 @@ export function PoemPaperContent({
         })}
       </div>
 
-      <span className="self-end pt-2 font-mono-archival text-[10px] text-[#5E5A54]/50">
+      <span className="self-end pt-2 font-mono-archival text-[11px] text-[#5E5A54]">
         0{index + 1} / 0{total}
       </span>
     </div>
@@ -237,24 +237,24 @@ export function InteractivePoemDeck() {
         })}
       </motion.div>
 
-      {/* Single-line minimalist icon pagination */}
-      <div className="flex items-center justify-center gap-6 whitespace-nowrap font-mono-archival text-xs text-[#F2ECE2]/85">
+      {/* High-contrast dark frosted pagination dock */}
+      <div className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-[#171614]/92 p-1.5 font-mono-archival shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-md">
         <button
           type="button"
           aria-label="Previous poem"
           onClick={() => setIndex((prev) => (prev - 1 + count) % count)}
-          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 text-[#F2ECE2] transition hover:border-[#E59C68] hover:text-[#E59C68]"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/38 bg-[#24221F] text-[#FAF6EE] transition hover:border-[#E59C68] hover:bg-[#2E2A26] hover:text-[#E59C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E59C68]"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
-        <span className="whitespace-nowrap tracking-[0.14em] text-[#ABA397]">
+        <span className="whitespace-nowrap px-2.5 text-[12px] font-medium tracking-[0.14em] text-[#FAF6EE]">
           0{index + 1} / 0{count}
         </span>
         <button
           type="button"
           aria-label="Next poem"
           onClick={() => setIndex((prev) => (prev + 1) % count)}
-          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/18 text-[#F2ECE2] transition hover:border-[#E59C68] hover:text-[#E59C68]"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/38 bg-[#24221F] text-[#FAF6EE] transition hover:border-[#E59C68] hover:bg-[#2E2A26] hover:text-[#E59C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E59C68]"
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>

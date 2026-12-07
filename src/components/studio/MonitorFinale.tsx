@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { FileDown } from "lucide-react";
 import { publicResume } from "@/data/resume";
 import { useStudioTheme } from "./StudioThemeProvider";
 
@@ -34,11 +35,8 @@ export function MonitorFinale({ onBackToTop }: { onBackToTop: () => void }) {
       className="material-wall relative flex min-h-[85vh] items-center justify-center border-t border-[var(--border-hairline)] px-6 py-24"
     >
       <div className="relative w-full max-w-3xl rounded-2xl border border-[var(--border-paper-edge)] bg-[var(--surface-popover)] p-10 text-center shadow-[var(--shadow-lifted)] sm:p-14">
-        <p className="font-mono-archival text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-          Act 04 · Back to the Monitor
-        </p>
         <h2
-          className="mt-5 font-light tracking-[-0.03em] text-[var(--ink-primary)]"
+          className="font-light tracking-[-0.03em] text-[var(--ink-primary)]"
           style={{ fontSize: "var(--type-display)", lineHeight: 1.08 }}
         >
           Let&apos;s build a story, together
@@ -54,9 +52,12 @@ export function MonitorFinale({ onBackToTop }: { onBackToTop: () => void }) {
           <a
             href={publicResume.pdfPath}
             download
-            className="rounded-full border border-[var(--border-hairline)] px-4 py-2 text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
+            aria-label="Download resume (PDF)"
+            title="Download resume (PDF)"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-brand)]"
           >
-            Resume PDF
+            <FileDown className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only">Download resume (PDF)</span>
           </a>
           {publicResume.links.map((link) => (
             <a

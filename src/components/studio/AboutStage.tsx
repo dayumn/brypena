@@ -401,7 +401,7 @@ function EmbeddedProfileIcons({
           draggable={false}
           className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
         />
-        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+        <span className={`font-mono-archival text-[11px] font-medium ${labelColor}`}>
           Resume
         </span>
       </button>
@@ -425,7 +425,7 @@ function EmbeddedProfileIcons({
           draggable={false}
           className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
         />
-        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+        <span className={`font-mono-archival text-[11px] font-medium ${labelColor}`}>
           Mail
         </span>
       </button>
@@ -447,7 +447,7 @@ function EmbeddedProfileIcons({
           draggable={false}
           className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105"
         />
-        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+        <span className={`font-mono-archival text-[11px] font-medium ${labelColor}`}>
           LinkedIn
         </span>
       </a>
@@ -471,7 +471,7 @@ function EmbeddedProfileIcons({
             isDark ? "" : "brightness-0 opacity-85"
           }`}
         />
-        <span className={`font-mono-archival text-[9px] font-medium ${labelColor}`}>
+        <span className={`font-mono-archival text-[11px] font-medium ${labelColor}`}>
           GitHub
         </span>
       </a>
@@ -578,7 +578,7 @@ export function AboutStage({
     <section
       data-testid="about-desktop-os"
       aria-label="About Bryant Peña"
-      className="relative min-h-dvh w-full overflow-hidden bg-transparent lg:h-dvh"
+      className="relative min-h-dvh w-full overflow-clip bg-transparent lg:h-dvh"
     >
       {/* Layer 1: Original Diagonal Sunflowers + Chipped Soft Daisies */}
       <div
@@ -631,7 +631,7 @@ export function AboutStage({
           onToggle={handleToggleCluster}
           onSelectItem={setSelectedItem}
           onFoley={(k) => playFoley(k)}
-          className="absolute left-[12.5%] top-[34%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+          className="absolute left-[12.5%] top-[34%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.94] xl:scale-100"
         />
 
         <FolderCluster
@@ -644,7 +644,7 @@ export function AboutStage({
           onToggle={handleToggleCluster}
           onSelectItem={setSelectedItem}
           onFoley={(k) => playFoley(k)}
-          className="absolute left-[87%] top-[34%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+          className="absolute left-[87%] top-[34%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.94] xl:scale-100"
         />
 
         <FolderCluster
@@ -657,7 +657,7 @@ export function AboutStage({
           onToggle={handleToggleCluster}
           onSelectItem={setSelectedItem}
           onFoley={(k) => playFoley(k)}
-          className="absolute left-[13.5%] top-[81.5%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+          className="absolute left-[13.5%] top-[81.5%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.94] xl:scale-100"
         />
 
         <FolderCluster
@@ -670,7 +670,7 @@ export function AboutStage({
           onToggle={handleToggleCluster}
           onSelectItem={setSelectedItem}
           onFoley={(k) => playFoley(k)}
-          className="absolute left-[87%] top-[81.5%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.86] xl:scale-100"
+          className="absolute left-[87%] top-[81.5%] -translate-x-1/2 -translate-y-1/2 origin-center scale-[0.94] xl:scale-100"
         />
 
         {/* Centerpiece Liquid Glass Widget Stack */}
@@ -732,8 +732,8 @@ export function AboutStage({
                 <h1 className={`text-[24px] font-light leading-[1.08] tracking-[-0.03em] ${profileNameColor}`}>
                   Bryant Peña
                 </h1>
-                <p className={`mt-1.5 text-[12px] leading-[1.42] ${profileSubColor}`}>
-                  Software, interfaces, and human-centered AI — built with a heart.
+                <p className={`mt-1.5 text-[12.5px] leading-[1.42] ${profileSubColor}`}>
+                  Design is a mindset — across interfaces, software engineering, and AI.
                 </p>
               </div>
             </div>
@@ -745,6 +745,18 @@ export function AboutStage({
               onFoley={() => playFoley("paper")}
             />
           </motion.div>
+        </div>
+
+        {/* Quiet desktop footer: the studio philosophy lives inside the OS, not on the first screen */}
+        <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 w-full -translate-x-1/2 px-6 text-center">
+          <p
+            className={`font-mono-archival text-[11px] uppercase leading-relaxed tracking-[0.2em] ${
+              isDark ? "text-[#F2ECE2]/48" : "text-[#171614]/44"
+            }`}
+          >
+            Good design solves problems.
+            <br className="sm:hidden" /> Great design moves hearts.
+          </p>
         </div>
       </div>
 
@@ -774,8 +786,8 @@ export function AboutStage({
                 <h1 className={`text-[20px] font-light leading-[1.1] tracking-[-0.03em] ${profileNameColor}`}>
                   Bryant Peña
                 </h1>
-                <p className={`mt-1 text-[11px] leading-[1.35] ${profileSubColor}`}>
-                  Software, interfaces, and human-centered AI — built with a heart.
+                <p className={`mt-1 text-[12px] leading-[1.35] ${profileSubColor}`}>
+                  Design is a mindset — across interfaces, software engineering, and AI.
                 </p>
               </div>
             </div>

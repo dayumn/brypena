@@ -1,16 +1,21 @@
-import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import { copyFileSync } from "node:fs";
+import path from "node:path";
 
-const url = process.env.RESUME_URL || "http://127.0.0.1:3000/resume";
-const outPath = "public/bryant-pena-resume.pdf";
+const resumesWorkspace = "/Users/bry/Documents/Career/Resumes";
+const compiledPdf = path.join(resumesWorkspace, "dist", "Pena_Resume_Portfolio.pdf");
+const targetPdf = path.resolve("public/bryant-pena-resume.pdf");
+const targetPngPrefix = path.resolve("public/images/resume-sheet-render");
 
-const browser = await chromium.launch();
-const page = await browser.newPage();
-await page.goto(url, { waitUntil: "networkidle" });
-await page.pdf({
-  path: outPath,
-  format: "A4",
-  printBackground: true,
-  margin: { top: "10mm", right: "10mm", bottom: "10mm", left: "10mm" },
+execFileSync("make", ["portfolio-resume"], {
+  cwd: resumesWorkspace,
+  stdio: "inherit",
 });
-await browser.close();
-console.log(`Generated ${outPath}`);
+
+copyFileSync(compiledPdf, targetPdf);
+
+execFileSync("/opt/homebrew/bin/pdftoppm", ["-png", "-r", "240", "-singlefile", targetPdf, targetPngPrefix], {
+  stdio: "inherit",
+});
+
+console.log(`Synced LaTeX SSOT PDF -> ${targetPdf} and ${targetPngPrefix}.png`);

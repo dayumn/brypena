@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion } from "motion/react";
 import {
   Check,
@@ -17,6 +16,7 @@ import {
 import { type ReactNode, type TouchEventHandler, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { publicResume } from "@/data/resume";
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import type { ClusterFileItem } from "./types";
 
 let hasShownQuickLookSwipeHint = false;
@@ -45,14 +45,7 @@ function MacWindowShell({
   children: ReactNode;
 }) {
   useEffect(() => {
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
-    };
+    return acquireScrollLock();
   }, []);
 
   if (typeof document === "undefined") return null;
@@ -99,7 +92,7 @@ function MacWindowShell({
             </button>
             <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FFBD2E]/85" />
             <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#27C93F]/85" />
-            <span className="ml-1.5 min-w-0 flex-1 truncate font-mono-archival text-[10px] font-medium text-[var(--ink-secondary)]">
+            <span className="ml-1.5 min-w-0 flex-1 truncate font-mono-archival text-[11.5px] font-medium text-[var(--ink-secondary)]">
               {pathLabel}
             </span>
           </div>
@@ -107,7 +100,7 @@ function MacWindowShell({
           <button
             type="button"
             onClick={onClose}
-            className="hidden shrink-0 cursor-pointer rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono-archival text-[9px] uppercase text-[var(--ink-muted)] hover:text-[var(--ink-primary)] md:inline-flex"
+            className="hidden shrink-0 cursor-pointer rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono-archival text-[11px] uppercase text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] md:inline-flex"
           >
             esc
           </button>
@@ -122,7 +115,7 @@ function MacWindowShell({
         className="fixed bottom-5 left-1/2 z-[92] flex -translate-x-1/2 flex-col items-center gap-2"
       >
         {bottomControls}
-        <p className="pointer-events-none whitespace-nowrap font-mono-archival text-[10px] tracking-[0.06em] text-white/75">
+        <p className="pointer-events-none whitespace-nowrap rounded-full bg-[#171614]/82 px-3 py-0.5 font-mono-archival text-[11px] tracking-[0.06em] text-[#F2ECE2]">
           <span className="md:hidden">Tap outside to close</span>
           <span className="hidden md:inline">Click outside to close</span>
         </p>
@@ -213,23 +206,23 @@ export function ItemQuickLookWindow({
       }}
       bottomControls={
         hasMultiple ? (
-          <div className="flex items-center gap-4 whitespace-nowrap font-mono-archival text-xs text-[#F2ECE2]/90">
+          <div className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-[#171614]/92 p-1.5 font-mono-archival shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-md">
             <button
               type="button"
               aria-label="Previous card"
               onClick={() => stepItem(-1)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#141312]/72 text-[#F2ECE2] backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/38 bg-[#24221F] text-[#FAF6EE] transition hover:border-[#E59C68] hover:bg-[#2E2A26] hover:text-[#E59C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E59C68]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span className="tracking-[0.12em] text-[#E6DFD3]">
+            <span className="px-2.5 text-[12px] font-medium tracking-[0.14em] text-[#FAF6EE]">
               {String(currentIdx + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")}
             </span>
             <button
               type="button"
               aria-label="Next card"
               onClick={() => stepItem(1)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/22 bg-[#141312]/72 text-[#F2ECE2] backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/38 bg-[#24221F] text-[#FAF6EE] transition hover:border-[#E59C68] hover:bg-[#2E2A26] hover:text-[#E59C68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E59C68]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -257,12 +250,12 @@ export function ItemQuickLookWindow({
                 {item.title}
               </h2>
               {item.period && (
-                <span className="font-mono-archival text-[9.5px] text-[var(--accent-ink)]">
+                <span className="font-mono-archival text-[11px] text-[var(--accent-ink)]">
                   {item.period}
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--ink-secondary)]">
+            <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-secondary)]">
               {item.role ?? item.subtitle}
             </p>
           </div>
@@ -291,7 +284,7 @@ export function ItemQuickLookWindow({
               href={item.href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 font-mono-archival text-[10px] font-medium text-[#FAF8F4] hover:brightness-110"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 font-mono-archival text-[11.5px] font-medium text-[#FAF8F4] hover:brightness-110"
             >
               <span>Visit</span>
               <ExternalLink className="h-2.5 w-2.5" />
@@ -321,26 +314,29 @@ export function ResumePreviewWindow({
       onClose={onClose}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-4 py-2">
-        <span className="font-mono-archival text-[10.5px] text-[var(--ink-secondary)]">
+        <span className="font-mono-archival text-[11.5px] text-[var(--ink-secondary)]">
           Justin Dayne Bryant Lunar Peña · CV
         </span>
         <div className="flex items-center gap-2">
-          <Link
-            href="/resume"
-            onClick={onClose}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2.5 font-mono-archival text-[10px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
+          <a
+            href={publicResume.pdfPath}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-2.5 font-mono-archival text-[11.5px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
           >
-            <span>Open Page</span>
+            <span>Open PDF</span>
             <ExternalLink className="h-2.5 w-2.5" />
-          </Link>
+          </a>
           <a
             href={publicResume.pdfPath}
             download
             onClick={onDownload}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent-brand)] px-3 font-mono-archival text-[10px] font-medium text-[#FAF8F4] hover:brightness-110"
+            aria-label="Download resume (PDF)"
+            title="Download resume (PDF)"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent-brand)] text-[#FAF8F4] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-brand)]"
           >
-            <FileDown className="h-3 w-3" />
-            <span>Download PDF</span>
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="sr-only">Download resume (PDF)</span>
           </a>
         </div>
       </div>
@@ -348,7 +344,7 @@ export function ResumePreviewWindow({
       <div className="max-h-[65vh] overflow-y-auto overscroll-contain bg-[var(--bg-desk-recess)] p-4 sm:p-6">
         <div className="mx-auto max-w-[540px] overflow-hidden rounded-sm border border-[var(--border-paper-edge)] bg-white shadow-[var(--shadow-lifted)]">
           <Image
-            src="/images/resume-sheet-render.png"
+            src="/images/resume-sheet-render.png?v=2"
             alt="Bryant Peña Curriculum Vitae rendered sheet"
             width={1100}
             height={1420}
@@ -375,6 +371,9 @@ export function MailComposeWindow({
   onScrollToContact: () => void;
   onClose: () => void;
 }) {
+  const siteHost = publicResume.links[2]?.label ?? "brypena.com";
+  const mailSubject = `Hello from ${siteHost}`;
+
   return (
     <MacWindowShell
       ariaLabel="Mail — New Message"
@@ -383,16 +382,16 @@ export function MailComposeWindow({
       onClose={onClose}
     >
       <div className="space-y-3 p-4 sm:p-5">
-        <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] font-mono-archival text-[11px]">
+        <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] font-mono-archival text-[12px]">
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
             <span className="text-[var(--ink-muted)]">To:</span>
-            <span className="flex-1 font-medium text-[var(--ink-primary)]">
+            <span className="min-w-0 flex-1 truncate font-medium text-[var(--ink-primary)]">
               {publicResume.email}
             </span>
             <button
               type="button"
               onClick={onCopyEmail}
-              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-hairline)] px-2 py-0.5 text-[11px] text-[var(--ink-primary)] hover:border-[var(--accent-brand)] hover:text-[var(--accent-ink)]"
             >
               {copied ? (
                 <>
@@ -409,7 +408,7 @@ export function MailComposeWindow({
           </div>
           <div className="flex items-center gap-2 px-3.5 py-2.5">
             <span className="text-[var(--ink-muted)]">Subject:</span>
-            <span className="text-[var(--ink-secondary)]">Hello from brypena.com</span>
+            <span className="text-[var(--ink-secondary)]">{mailSubject}</span>
           </div>
         </div>
 
@@ -422,14 +421,14 @@ export function MailComposeWindow({
           <button
             type="button"
             onClick={onScrollToContact}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-3 font-mono-archival text-[10.5px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-chrome)] px-3 font-mono-archival text-[11.5px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent-brand)]"
           >
             <Send className="h-3 w-3" />
             <span>Contact Form</span>
           </button>
           <a
-            href={`mailto:${publicResume.email}?subject=Hello%20from%20brypena.com`}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 font-mono-archival text-[10.5px] font-medium text-[#FAF8F4] hover:brightness-110"
+            href={`mailto:${publicResume.email}?subject=${encodeURIComponent(mailSubject)}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--accent-brand)] px-3.5 font-mono-archival text-[11.5px] font-medium text-[#FAF8F4] hover:brightness-110"
           >
             <Mail className="h-3 w-3" />
             <span>Open Mail App</span>

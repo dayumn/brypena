@@ -139,7 +139,6 @@ function OrbitalCenterColumn({
             type="button"
             onClick={onPrev}
             disabled={disablePrev}
-            data-cursor="PREV"
             aria-label="Previous project"
             className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
           >
@@ -165,7 +164,6 @@ function OrbitalCenterColumn({
             type="button"
             onClick={onNext}
             disabled={disableNext}
-            data-cursor="NEXT"
             aria-label="Next project"
             className="rounded-full border border-[var(--border-hairline)] px-3 py-1.5 font-mono-archival text-[11px] whitespace-nowrap text-[var(--ink-secondary)] transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)] disabled:pointer-events-none disabled:opacity-35"
           >

@@ -21,6 +21,7 @@ import { ScrollStoryOverlay } from "@/components/studio3d/ScrollStoryOverlay";
 import { StudioObjectModal, type StudioInspectTarget } from "@/components/studio3d/StudioObjectModal";
 import { publicResume } from "@/data/resume";
 import { hasWebGLSupport, isCoarseTouchDevice } from "@/lib/device-tier";
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import type { FlagshipProject } from "@/data/types";
 import {
   evaluateStoryBeat,
@@ -40,7 +41,7 @@ const StudioCanvas = dynamic(
   () => import("@/components/studio3d/StudioCanvas").then((m) => m.StudioCanvas),
   {
     ssr: false,
-    loading: () => <div className="fixed inset-0 bg-[var(--bg-wall)]" />,
+    loading: () => <div className="fixed inset-0 z-[22] bg-[var(--bg-wall)]" />,
   }
 );
 
@@ -90,10 +91,10 @@ export default function HomePage() {
   const [inspectTarget, setInspectTarget] = useState<StudioInspectTarget>(null);
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
   const [copied, setCopied] = useState(false);
+  const [fadeVeil, setFadeVeil] = useState(false);
 
   const zoomRunwayRef = useRef<HTMLDivElement>(null);
   const studioCueWrapRef = useRef<HTMLDivElement>(null);
-  const scrollCueRef = useRef<HTMLDivElement>(null);
   const pixelRevealWrapperRef = useRef<HTMLDivElement>(null);
   const insideContainerRef = useRef<HTMLDivElement>(null);
   const retroBridgeRef = useRef<HTMLDivElement>(null);
@@ -109,7 +110,7 @@ export default function HomePage() {
   const hasLandedLenisRef = useRef(false);
   const lenisRef = useRef<Lenis | null>(null);
   const copyTimerRef = useRef<number | null>(null);
-  const enterTimerRef = useRef<number | null>(null);
+  const fadeTimersRef = useRef<number[]>([]);
   const runwayMetricsRef = useRef({ zoomH: 1, exitTop: 10000, exitH: 1 });
 
   useEffect(() => {
@@ -129,7 +130,8 @@ export default function HomePage() {
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
+      fadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      fadeTimersRef.current = [];
     };
   }, []);
 
@@ -174,10 +176,6 @@ export default function HomePage() {
 
     if (inExit) {
       setExitTransitioning((prev) => (prev ? prev : true));
-      if (scrollCueRef.current) {
-        scrollCueRef.current.style.opacity = "0";
-        scrollCueRef.current.style.visibility = "hidden";
-      }
       if (studioCueWrapRef.current) {
         studioCueWrapRef.current.style.opacity = "0";
         studioCueWrapRef.current.style.visibility = "hidden";
@@ -213,16 +211,9 @@ export default function HomePage() {
       }
 
       // Phase B: once solid sheet fully covers viewport (>= 0.09), swap to Studio First Phase & scrub tour
+      // Keep insideEl permanently visible so Firefox Gecko never invalidates position: sticky on return
       const exitSwapped = exitRaw >= 0.09;
-      if (exitSwapped) {
-        insideEl.style.opacity = "0";
-        insideEl.style.visibility = "hidden";
-        insideEl.style.pointerEvents = "none";
-      } else {
-        insideEl.style.opacity = "1";
-        insideEl.style.visibility = "visible";
-        insideEl.style.pointerEvents = "auto";
-      }
+      insideEl.style.pointerEvents = exitSwapped ? "none" : "auto";
 
       zoomProgressRef.current = 1;
       const ep = clamp01((exitRaw - 0.135) / 0.865);
@@ -297,8 +288,6 @@ export default function HomePage() {
       bridgeEl.style.visibility = bridgeOpacity > 0.01 ? "visible" : "hidden";
     }
 
-    insideEl.style.opacity = docked ? "1" : "0";
-    insideEl.style.visibility = docked ? "visible" : "hidden";
     insideEl.style.pointerEvents = docked ? "auto" : "none";
 
     const isIn = docked || zp >= 0.92;
@@ -327,13 +316,23 @@ export default function HomePage() {
       studioCueWrapRef.current.style.opacity = studioCueOpacity.toFixed(3);
       studioCueWrapRef.current.style.visibility = studioCueOpacity > 0.01 ? "visible" : "hidden";
     }
-
-    const heroCueOpacity = docked ? clamp01(1 - Math.abs(runwayBottom) / 160) : 0;
-    if (scrollCueRef.current) {
-      scrollCueRef.current.style.opacity = heroCueOpacity.toFixed(3);
-      scrollCueRef.current.style.visibility = heroCueOpacity > 0.01 ? "visible" : "hidden";
-    }
   }, [use3D]);
+
+  // Seamless full-screen fade used for every desktop <-> studio hand-off.
+  const runFadeTransition = useCallback((action: () => void) => {
+    fadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+    fadeTimersRef.current = [];
+    setFadeVeil(true);
+
+    const swapTimer = window.setTimeout(() => {
+      action();
+    }, 300);
+    const clearTimer = window.setTimeout(() => {
+      setFadeVeil(false);
+      fadeTimersRef.current = [];
+    }, 620);
+    fadeTimersRef.current = [swapTimer, clearTimer];
+  }, []);
 
   // Ensure first load and every page reload start docked directly on the CRT hero screen
   useLayoutEffect(() => {
@@ -443,7 +442,7 @@ export default function HomePage() {
         if (target === "about" && pixelRevealWrapperRef.current) {
           const w = pixelRevealWrapperRef.current;
           const docTop = w.getBoundingClientRect().top + window.scrollY;
-          const y = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
+          const y = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.89;
           window.scrollTo(0, y);
         } else if (target === "work") {
           const el = document.getElementById("work-showcase");
@@ -468,7 +467,7 @@ export default function HomePage() {
       } else if (hash === "#about-stage" && pixelRevealWrapperRef.current) {
         const w = pixelRevealWrapperRef.current;
         const docTop = w.getBoundingClientRect().top + window.scrollY;
-        targetY = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
+        targetY = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.89;
       } else if (hash === "#craft-lab") {
         const target = document.getElementById("craft-lab");
         if (target) targetY = target.getBoundingClientRect().top + window.scrollY;
@@ -507,19 +506,15 @@ export default function HomePage() {
     };
   }, [isMounted, mode, syncFlowZoom]);
 
-  // Stop Lenis smooth scroll & lock viewport scrolling whenever any modal/reader/palette is open
+  // Stop Lenis smooth scroll & lock root scrolling whenever any modal/reader/palette is open
   const anyModalOpen = Boolean(inspectTarget || paletteOpen || openCaseStudySlug);
   useEffect(() => {
     if (!anyModalOpen) return;
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
+    const releaseScrollLock = acquireScrollLock();
     lenisRef.current?.stop();
 
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
+      releaseScrollLock();
       lenisRef.current?.start();
     };
   }, [anyModalOpen]);
@@ -538,7 +533,7 @@ export default function HomePage() {
         const w = pixelRevealWrapperRef.current;
         const docTop = w.getBoundingClientRect().top + window.scrollY;
         const targetY = use3D
-          ? docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94
+          ? docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.89
           : docTop;
         scrollToY(targetY, 1.0);
         return;
@@ -589,10 +584,12 @@ export default function HomePage() {
         window.scrollTo(0, 0);
         return;
       }
-      setStudioMounted(true);
-      scrollToStoryEp(1, false);
+      runFadeTransition(() => {
+        setStudioMounted(true);
+        scrollToStoryEp(1, false);
+      });
     },
-    [scrollToStoryEp, setCursorLabel, use3D]
+    [runFadeTransition, scrollToStoryEp, setCursorLabel, use3D]
   );
 
   const enterStoryEp = useCallback(
@@ -614,7 +611,9 @@ export default function HomePage() {
   const handleInspectObject = useCallback(
     (target: StudioInspectTarget) => {
       if (target?.kind === "cluster") {
-        enterStoryEp(CLUSTER_STORY_EP[target.clusterId] ?? 0.23);
+        const go = () => enterStoryEp(CLUSTER_STORY_EP[target.clusterId] ?? 0.23);
+        if (mode === "beyond") runFadeTransition(go);
+        else go();
         return;
       }
       if (target?.kind === "poetry") {
@@ -627,7 +626,7 @@ export default function HomePage() {
       }
       setInspectTarget(target);
     },
-    [activeStoryBeat, enterStoryEp, mode]
+    [activeStoryBeat, enterStoryEp, mode, runFadeTransition]
   );
 
   const jumpIntoScreenAt = useCallback(
@@ -639,9 +638,7 @@ export default function HomePage() {
         return;
       }
       setEnteringScreen(true);
-      if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
-      enterTimerRef.current = window.setTimeout(() => {
-        enterTimerRef.current = null;
+      runFadeTransition(() => {
         setEnteringScreen(false);
         exitProgressRef.current = 0;
         setInExitStage(false);
@@ -655,9 +652,9 @@ export default function HomePage() {
           }
           requestAnimationFrame(syncFlowZoom);
         });
-      }, 440);
+      });
     },
-    [setCursorLabel, syncFlowZoom, use3D]
+    [runFadeTransition, setCursorLabel, syncFlowZoom, use3D]
   );
 
   const reenterMonitorLoop = useCallback(() => {
@@ -673,6 +670,16 @@ export default function HomePage() {
       if (!el) return 0;
       const docTop = el.getBoundingClientRect().top + window.scrollY;
       return docTop + Math.round(window.innerHeight * 0.52);
+    });
+  }, [jumpIntoScreenAt]);
+
+  // Clicking the hero monitor (or its CTA) steps into the desktop with the same veil.
+  const stepIntoDesktop = useCallback(() => {
+    jumpIntoScreenAt(() => {
+      const w = pixelRevealWrapperRef.current;
+      if (!w) return 0;
+      const docTop = w.getBoundingClientRect().top + window.scrollY;
+      return docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.89;
     });
   }, [jumpIntoScreenAt]);
 
@@ -733,16 +740,20 @@ export default function HomePage() {
           return;
         }
         setStudioMounted(true);
-        exitProgressRef.current = 0;
-        setInExitStage(false);
-        setStudioFinaleReached(false);
-        setMode("flow");
-        requestAnimationFrame(() => {
-          if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
-          else window.scrollTo(0, 0);
-          syncFlowZoom();
-          requestAnimationFrame(syncFlowZoom);
-        });
+        const goToStudio = () => {
+          exitProgressRef.current = 0;
+          setInExitStage(false);
+          setStudioFinaleReached(false);
+          setMode("flow");
+          requestAnimationFrame(() => {
+            if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
+            else window.scrollTo(0, 0);
+            syncFlowZoom();
+            requestAnimationFrame(syncFlowZoom);
+          });
+        };
+        if (mode === "beyond" || !inExitStage) runFadeTransition(goToStudio);
+        else goToStudio();
         return;
       }
 
@@ -755,7 +766,9 @@ export default function HomePage() {
           return;
         }
         setStudioMounted(true);
-        enterStoryEp(CLUSTER_STORY_EP.uxlb ?? 0.23);
+        const goToOrganizations = () => enterStoryEp(CLUSTER_STORY_EP.uxlb ?? 0.23);
+        if (mode === "beyond" || !inExitStage) runFadeTransition(goToOrganizations);
+        else goToOrganizations();
         return;
       }
 
@@ -768,7 +781,9 @@ export default function HomePage() {
           return;
         }
         setStudioMounted(true);
-        enterStoryEp(POETRY_STORY_EP);
+        const goToWriting = () => enterStoryEp(POETRY_STORY_EP);
+        if (mode === "beyond" || !inExitStage) runFadeTransition(goToWriting);
+        else goToWriting();
         return;
       }
 
@@ -780,40 +795,44 @@ export default function HomePage() {
             : "contact-stage";
 
       if (mode === "beyond") {
-        pendingNavTargetRef.current = target;
-        setMode("flow");
+        runFadeTransition(() => {
+          pendingNavTargetRef.current = target;
+          setMode("flow");
+        });
         return;
       }
 
       if (inExitStage) {
-        exitProgressRef.current = 0;
-        setInExitStage(false);
-        setStudioFinaleReached(false);
-        let y = 0;
-        if (target === "about" && pixelRevealWrapperRef.current) {
-          const w = pixelRevealWrapperRef.current;
-          const docTop = w.getBoundingClientRect().top + window.scrollY;
-          y = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.94;
-        } else {
-          const el = document.getElementById(targetId);
-          if (el) {
-            const docTop = el.getBoundingClientRect().top + window.scrollY;
-            y =
-              target === "contact"
-                ? docTop + Math.round(window.innerHeight * 0.52)
-                : docTop;
+        runFadeTransition(() => {
+          exitProgressRef.current = 0;
+          setInExitStage(false);
+          setStudioFinaleReached(false);
+          let y = 0;
+          if (target === "about" && pixelRevealWrapperRef.current) {
+            const w = pixelRevealWrapperRef.current;
+            const docTop = w.getBoundingClientRect().top + window.scrollY;
+            y = docTop + Math.max(0, w.offsetHeight - window.innerHeight) * 0.89;
+          } else {
+            const el = document.getElementById(targetId);
+            if (el) {
+              const docTop = el.getBoundingClientRect().top + window.scrollY;
+              y =
+                target === "contact"
+                  ? docTop + Math.round(window.innerHeight * 0.52)
+                  : docTop;
+            }
           }
-        }
-        if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
-        else window.scrollTo(0, y);
-        syncFlowZoom();
-        requestAnimationFrame(syncFlowZoom);
+          if (lenisRef.current) lenisRef.current.scrollTo(y, { immediate: true });
+          else window.scrollTo(0, y);
+          syncFlowZoom();
+          requestAnimationFrame(syncFlowZoom);
+        });
         return;
       }
 
       scrollToSection(targetId);
     },
-    [enterStoryEp, inExitStage, mode, scrollToSection, setCursorLabel, syncFlowZoom, use3D]
+    [enterStoryEp, inExitStage, mode, runFadeTransition, scrollToSection, setCursorLabel, syncFlowZoom, use3D]
   );
 
   const handleToggleLamp = useCallback(() => {
@@ -832,6 +851,19 @@ export default function HomePage() {
     }, 2000);
   }, [playFoley]);
 
+  const fadeVeilNode = (
+    <div
+      aria-hidden="true"
+      data-testid="section-fade-veil"
+      className="fixed inset-0 z-[200] transition-opacity duration-300 ease-out"
+      style={{
+        opacity: fadeVeil ? 1 : 0,
+        pointerEvents: fadeVeil ? "auto" : "none",
+        background: "var(--bg-wall)",
+      }}
+    />
+  );
+
   if (!isMounted) {
     return <div className="min-h-screen w-full bg-[var(--bg-wall)]" />;
   }
@@ -847,62 +879,68 @@ export default function HomePage() {
 
     if (!use3D) {
       return (
-        <main className="min-h-screen bg-[var(--bg-wall)] text-[var(--ink-primary)]">
-          <GlobalNav
-            activeSection={beyondActiveNav}
-            tone="auto"
-            onSelect={handleGlobalNavigate}
-          />
-          <div className="sticky top-0 z-40 flex items-center justify-end border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-5 py-3 backdrop-blur-md">
-            <button
-              type="button"
-              onClick={handleToggleLamp}
-              className="rounded-full border border-[var(--border-hairline)] px-3 py-1 font-mono-archival text-[10px]"
-            >
-              {theme === "daylight" ? "Day · L" : "Warm · L"}
-            </button>
-          </div>
-          <WallStage />
-          <DeskStage />
-          <MonitorFinale onBackToTop={returnToFlowScreen} />
-        </main>
+        <>
+          {fadeVeilNode}
+          <main className="min-h-screen bg-[var(--bg-wall)] text-[var(--ink-primary)]">
+            <GlobalNav
+              activeSection={beyondActiveNav}
+              tone="auto"
+              onSelect={handleGlobalNavigate}
+            />
+            <div className="sticky top-0 z-40 flex items-center justify-end border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-5 py-3 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={handleToggleLamp}
+                className="rounded-full border border-[var(--border-hairline)] px-3 py-1 font-mono-archival text-[10px]"
+              >
+                {theme === "daylight" ? "Day · L" : "Warm · L"}
+              </button>
+            </div>
+            <WallStage />
+            <DeskStage />
+            <MonitorFinale onBackToTop={returnToFlowScreen} />
+          </main>
+        </>
       );
     }
 
     return (
-      <main
-        className={`relative h-dvh w-screen overflow-hidden transition-opacity duration-300 ${
-          enteringScreen ? "opacity-90" : "opacity-100"
-        }`}
-      >
-        <StudioCanvas
-          mode="beyond"
-          activeView={beyondView}
-          screenVariant="beyond"
-          allowWheelReenter
-          enteringScreen={enteringScreen}
-          startFromScreen={true}
-          onEnterScreen={returnToFlowScreen}
-          onSelectView={setBeyondView}
-          onInspectObject={handleInspectObject}
-          fallback={
-            <div className="p-8">
-              <WallStage />
-              <DeskStage />
-            </div>
-          }
-        />
+      <>
+        {fadeVeilNode}
+        <main
+          className={`relative h-dvh w-screen overflow-hidden transition-opacity duration-300 ${
+            enteringScreen ? "opacity-90" : "opacity-100"
+          }`}
+        >
+          <StudioCanvas
+            mode="beyond"
+            activeView={beyondView}
+            screenVariant="beyond"
+            allowWheelReenter
+            enteringScreen={enteringScreen}
+            startFromScreen={true}
+            onEnterScreen={returnToFlowScreen}
+            onSelectView={setBeyondView}
+            onInspectObject={handleInspectObject}
+            fallback={
+              <div className="p-8">
+                <WallStage />
+                <DeskStage />
+              </div>
+            }
+          />
 
-        <GlobalNav
-          activeSection={beyondActiveNav}
-          tone="auto"
-          escHint="Inside Screen"
-          onEscAction={returnToFlowScreen}
-          onSelect={handleGlobalNavigate}
-        />
+          <GlobalNav
+            activeSection={beyondActiveNav}
+            tone="auto"
+            escHint="Inside Screen"
+            onEscAction={returnToFlowScreen}
+            onSelect={handleGlobalNavigate}
+          />
 
-        <StudioObjectModal target={inspectTarget} onClose={() => setInspectTarget(null)} />
-      </main>
+          <StudioObjectModal target={inspectTarget} onClose={() => setInspectTarget(null)} />
+        </main>
+      </>
     );
   }
 
@@ -942,7 +980,9 @@ export default function HomePage() {
 
   // MODE: FLOW (CRT Opening Hero -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Studio First/Last Phases)
   return (
-    <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-wall)] text-[var(--ink-primary)]">
+    <>
+      {fadeVeilNode}
+      <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-wall)] text-[var(--ink-primary)]">
       <GlobalNav
         activeSection={activeNavSection}
         tone={globalNavTone}
@@ -965,7 +1005,7 @@ export default function HomePage() {
           paused={canvasPaused}
           onEnterScreen={() => {
             if (inExitStage) reenterMonitorLoop();
-            else scrollToSection("about-stage");
+            else stepIntoDesktop();
           }}
           onOpenContact={openContactFromStudio}
           onSelectView={(view) => enterBeyond(view)}
@@ -1004,14 +1044,36 @@ export default function HomePage() {
           {/* Zoomed-Out Studio Bottom Cue (visible when scrolled up to y = 0) */}
           <div
             ref={studioCueWrapRef}
-            className="pointer-events-none fixed inset-0 z-[18]"
+            className="pointer-events-none fixed inset-0 z-[24]"
             style={{ opacity: 0, visibility: "hidden" }}
           >
-            <div className="fixed bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] text-[var(--ink-secondary)]">
-              <span className="scroll-cue-bob inline-block text-[var(--accent-ink)]" aria-hidden="true">
-                ↓
+            <div className="fixed bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5">
+              <div
+                className={`flex items-center gap-2.5 rounded-full px-5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.32)] ${
+                  theme === "darkroom" ? "bg-[#F2ECE2] text-[#171614]" : "bg-[#141312] text-[#F2ECE2]"
+                }`}
+              >
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-full ${
+                    theme === "darkroom"
+                      ? "bg-[#C26D3A]/16 text-[#9E5225]"
+                      : "bg-[#E59C68]/18 text-[#E59C68]"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span className="scroll-cue-bob inline-block text-[11px] font-semibold">↓</span>
+                </span>
+                <span className="font-mono-archival text-[12px] font-semibold uppercase tracking-[0.2em]">
+                  Scroll to enter
+                </span>
+              </div>
+              <span
+                className={`font-mono-archival text-[9.5px] uppercase tracking-[0.18em] ${
+                  theme === "darkroom" ? "text-[#F2ECE2]/60" : "text-[#F2ECE2]/72"
+                }`}
+              >
+                or click the monitor
               </span>
-              <span>Scroll to enter</span>
             </div>
           </div>
 
@@ -1019,7 +1081,7 @@ export default function HomePage() {
           <div
             ref={retroBridgeRef}
             aria-hidden="true"
-            className={`pointer-events-none fixed inset-0 z-[15] ${
+            className={`pointer-events-none fixed inset-0 z-[24] ${
               theme === "darkroom" ? "bg-[#CFC1A7]" : "bg-[#0E0D0C]"
             }`}
             style={{
@@ -1028,28 +1090,6 @@ export default function HomePage() {
             }}
           />
         </>
-      )}
-
-      {/* Opening CRT Hero Scroll Signifier */}
-      {use3D && insideDevice && !aboutRevealed && !inExitStage && !anyModalOpen && (
-        <div
-          ref={scrollCueRef}
-          data-testid="initial-scroll-cue"
-          className={`pointer-events-none fixed bottom-7 left-1/2 z-[35] flex -translate-x-1/2 items-center gap-2 font-mono-archival text-[11px] uppercase tracking-[0.18em] ${
-            theme === "darkroom" ? "text-[#1D1915]/75" : "text-[#F2ECE2]/65"
-          }`}
-          style={{ opacity: 1, visibility: "visible" }}
-        >
-          <span
-            className={`scroll-cue-bob inline-block ${
-              theme === "darkroom" ? "text-[#93471E]" : "text-[#E59C68]"
-            }`}
-            aria-hidden="true"
-          >
-            ↓
-          </span>
-          <span>Scroll to enter</span>
-        </div>
       )}
 
       {/* Inside-the-Screen Content Container (Starts directly on CRT Hero -> Pixel Dissolve -> Portfolio) */}
@@ -1171,5 +1211,6 @@ export default function HomePage() {
         onClose={() => setOpenCaseStudySlug(null)}
       />
     </main>
+    </>
   );
 }

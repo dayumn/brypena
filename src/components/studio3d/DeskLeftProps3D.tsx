@@ -85,7 +85,7 @@ export function DeskLeftProps3D({
     let cancelled = false;
     let loadedTex: THREE.Texture | null = null;
     const loader = new THREE.TextureLoader();
-    loader.load("/images/resume-sheet-render.png", (tex) => {
+    loader.load("/images/resume-sheet-render.png?v=2", (tex) => {
       if (cancelled) {
         tex.dispose();
         return;

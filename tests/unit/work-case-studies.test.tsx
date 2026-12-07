@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { flagshipProjects } from "@/data/projects";
 import { FlagshipGrid } from "@/components/work/FlagshipGrid";
 import { CraftIndex } from "@/components/work/CraftIndex";
 import { CaseStudySpine } from "@/components/work/CaseStudySpine";
+import { CaseStudyReaderOverlay } from "@/components/work/CaseStudyReaderOverlay";
+import { acquireScrollLock, getScrollLockCount } from "@/lib/scroll-lock";
 import { KuboTelemetryScrub } from "@/components/work/miniatures/KuboTelemetryScrub";
 import { TaraConstraintSwitcher } from "@/components/work/miniatures/TaraConstraintSwitcher";
 import { BinhiIterationStrip } from "@/components/work/miniatures/BinhiIterationStrip";
@@ -101,5 +103,47 @@ describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
     expect(screen.getByText(/Approved field-screening rounds stay locked/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Editable Plan/i }));
     expect(screen.getByText(/Draft municipal awareness-gap simulations/i)).toBeInTheDocument();
+  });
+
+  it("restores clean root overflow without body scroll-lock when overlapping parent and CaseStudyReaderOverlay Esc close", () => {
+    vi.useFakeTimers();
+    try {
+      const releaseParent = acquireScrollLock();
+      expect(getScrollLockCount()).toBe(1);
+      expect(document.documentElement.style.overflow).toBe("clip");
+      expect(document.body.style.overflow).toBe("");
+
+      const handleClose = vi.fn();
+      const { rerender } = render(
+        <CaseStudyReaderOverlay
+          slug="kubo"
+          onSelectSlug={() => {}}
+          onClose={handleClose}
+        />
+      );
+      expect(getScrollLockCount()).toBe(2);
+      expect(document.body.style.overflow).toBe("");
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      act(() => {
+        vi.advanceTimersByTime(220);
+      });
+      expect(handleClose).toHaveBeenCalledTimes(1);
+
+      rerender(
+        <CaseStudyReaderOverlay
+          slug={null}
+          onSelectSlug={() => {}}
+          onClose={handleClose}
+        />
+      );
+      expect(getScrollLockCount()).toBe(1);
+      releaseParent();
+      expect(getScrollLockCount()).toBe(0);
+      expect(document.documentElement.style.overflow).toBe("");
+      expect(document.body.style.overflow).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

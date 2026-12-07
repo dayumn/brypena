@@ -2,7 +2,6 @@
 
 import { Component, type MutableRefObject, type ReactNode, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { useStudioAudio } from "@/components/studio/AudioProvider";
@@ -74,7 +73,7 @@ export function StudioCanvas({
   const budget = TIER_BUDGETS[tier];
   const [dpr, setDpr] = useState(() =>
     typeof window !== "undefined"
-      ? Math.min(window.devicePixelRatio || 1, budget.dprMax)
+      ? Math.min(window.devicePixelRatio || 2, budget.dprMax)
       : budget.dprMax
   );
   const [contextLost, setContextLost] = useState(false);
@@ -84,7 +83,7 @@ export function StudioCanvas({
     const syncTier = () => {
       const next = getGraphicsTier();
       setTier(next);
-      setDpr(Math.min(window.devicePixelRatio || 1, TIER_BUDGETS[next].dprMax));
+      setDpr(Math.min(window.devicePixelRatio || 2, TIER_BUDGETS[next].dprMax));
     };
     window.addEventListener("resize", syncTier);
     return () => window.removeEventListener("resize", syncTier);
@@ -110,7 +109,7 @@ export function StudioCanvas({
         className={
           paused
             ? "pointer-events-none invisible fixed inset-0 z-0 h-dvh w-screen opacity-0"
-            : "fixed inset-0 z-0 h-dvh w-screen"
+            : "fixed inset-0 z-[22] h-dvh w-screen"
         }
       >
         <Canvas
@@ -130,14 +129,6 @@ export function StudioCanvas({
             toneMappingExposure: 0.96,
           }}
         >
-          <PerformanceMonitor
-            onDecline={() => {
-              if (!paused) setDpr(1);
-            }}
-            onIncline={() => {
-              if (!paused) setDpr(Math.min(window.devicePixelRatio || 1, budget.dprMax));
-            }}
-          />
           <StudioCameraController
             mode={mode}
             activeView={activeView}

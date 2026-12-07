@@ -128,7 +128,6 @@ export function ScrollStoryOverlay({
               type="button"
               onClick={onOpenWriting}
               data-testid="open-writing-cta"
-              data-cursor="READ POEMS"
               className="pointer-events-auto group inline-flex w-fit cursor-pointer items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.06] px-4 py-2 text-xs font-medium tracking-[-0.01em] text-[#F2ECE2] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E59C68]/65 hover:bg-white/[0.12]"
             >
               <Feather className="h-3.5 w-3.5 text-[#E59C68]" aria-hidden="true" />

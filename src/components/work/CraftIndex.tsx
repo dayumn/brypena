@@ -18,15 +18,12 @@ export function CraftIndex() {
         {craftIndexItems.map((item) => {
           const isOpen = openId === item.id;
           return (
-            <div
-              key={item.id}
-              className="-mx-3 rounded-lg px-3 py-4 transition-colors hover:bg-[var(--ink-primary)]/[0.028]"
-            >
+            <div key={item.id} className="-mx-3 transition-colors">
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpenId(isOpen ? null : item.id)}
-                className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-left transition-opacity hover:opacity-80"
+                onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
+                className="flex w-full cursor-pointer select-none flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-4 text-left transition-colors hover:bg-[var(--ink-primary)]/[0.028] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-brand)]"
               >
                 <span className="flex items-center gap-2.5 font-medium text-[var(--ink-primary)]">
                   {item.logoSrc && (
@@ -46,7 +43,7 @@ export function CraftIndex() {
                 </span>
               </button>
               {isOpen && (
-                <div className="mt-3 flex flex-col gap-2 pl-1 text-sm text-[var(--ink-secondary)]">
+                <div className="flex flex-col gap-2 px-3 pb-4 pl-4 text-sm text-[var(--ink-secondary)]">
                   <p className="font-mono-archival text-[11px] text-[var(--ink-muted)]">
                     {item.role}
                   </p>

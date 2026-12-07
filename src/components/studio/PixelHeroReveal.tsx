@@ -210,7 +210,6 @@ export function PixelHeroReveal({
             <button
               type="button"
               onClick={onScrollToWork}
-              data-cursor="SELECTED WORK"
               className="rounded-full bg-[#9E5225] px-4 py-1.5 font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[#FAF8F4] transition hover:opacity-90 [[data-theme='darkroom']_&]:bg-[#D98852] [[data-theme='darkroom']_&]:text-[#171614]"
             >
               Work ↓
@@ -218,7 +217,6 @@ export function PixelHeroReveal({
             <button
               type="button"
               onClick={onEnterBeyond}
-              data-cursor="STEP OUTSIDE"
               className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-popover)] px-4 py-1.5 font-mono-archival text-[10px] uppercase tracking-[0.12em] text-[var(--ink-secondary)] backdrop-blur-sm transition hover:border-[var(--accent-brand)] hover:text-[var(--ink-primary)]"
             >
               Life Beyond the Screen ↗

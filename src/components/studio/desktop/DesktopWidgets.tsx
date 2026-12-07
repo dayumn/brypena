@@ -65,7 +65,7 @@ export function AnalogClockWidget({
       data-testid="clock-widget"
       aria-label="Manila time clock widget"
       className={`liquid-glass-widget relative flex shrink-0 items-center justify-center rounded-[22px] ${
-        compact ? "h-[78px] w-[78px]" : "h-[96px] w-[96px]"
+        compact ? "h-[84px] w-[84px]" : "h-[100px] w-[100px]"
       }`}
     >
       <svg viewBox="0 0 100 100" className="h-[88%] w-[88%]">
@@ -87,16 +87,16 @@ export function AnalogClockWidget({
           );
         })}
 
-        <text x="50" y="25.5" textAnchor="middle" fill={inkStrong} fontSize="11.5" fontWeight="600">
+        <text x="50" y="26.5" textAnchor="middle" fill={inkStrong} fontSize="13" fontWeight="600">
           12
         </text>
-        <text x="77" y="54" textAnchor="middle" fill={inkStrong} fontSize="11.5" fontWeight="600">
+        <text x="77" y="54" textAnchor="middle" fill={inkStrong} fontSize="13" fontWeight="600">
           3
         </text>
-        <text x="50" y="82" textAnchor="middle" fill={inkStrong} fontSize="11.5" fontWeight="600">
+        <text x="50" y="82" textAnchor="middle" fill={inkStrong} fontSize="13" fontWeight="600">
           6
         </text>
-        <text x="23" y="54" textAnchor="middle" fill={inkStrong} fontSize="11.5" fontWeight="600">
+        <text x="23" y="54" textAnchor="middle" fill={inkStrong} fontSize="13" fontWeight="600">
           9
         </text>
 
@@ -257,12 +257,12 @@ export function WeatherWidget({
       data-testid="weather-widget"
       aria-label="Los Baños weather widget"
       className={`liquid-glass-widget flex flex-1 flex-col justify-between rounded-[22px] ${
-        compact ? "h-[78px] px-3 py-2" : "h-[96px] px-4 py-2.5"
+        compact ? "h-[84px] px-3 py-2" : "h-[100px] px-4 py-2.5"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 leading-none">
-          <p className={`truncate text-[10.5px] font-medium tracking-[-0.01em] ${secondaryText}`}>
+          <p className={`truncate text-[12px] font-medium tracking-[-0.01em] ${secondaryText}`}>
             Los Baños
           </p>
           <p
@@ -277,19 +277,21 @@ export function WeatherWidget({
         <div className="text-right leading-tight">
           <div className="flex items-center justify-end gap-1">
             <WeatherMiniGlyph kind={weather.kind} isDark={isDark} />
-            <span className={`text-[10px] font-medium ${primaryText}`}>{weather.label}</span>
+            <span className={`text-[11.5px] font-medium ${primaryText}`}>{weather.label}</span>
           </div>
-          <p className={`mt-0.5 font-mono-archival text-[9px] ${mutedText}`}>
+          <p className={`mt-0.5 font-mono-archival text-[11px] ${mutedText}`}>
             H:{weather.high}° L:{weather.low}°
           </p>
         </div>
       </div>
 
-      <div className={`grid grid-cols-4 gap-1 border-t ${hairlineClass} pt-1 text-center`}>
+      <div className={`grid grid-cols-4 gap-0.5 border-t ${hairlineClass} pt-1 text-center`}>
         {weather.hourly.map((slot) => (
-          <div key={slot.label} className="flex items-center justify-center gap-1">
-            <span className={`font-mono-archival text-[8px] ${mutedText}`}>{slot.label}</span>
-            <span className={`font-mono-archival text-[8.5px] font-medium ${primaryText}`}>
+          <div key={slot.label} className="flex items-center justify-center gap-0.5">
+            <span className={`font-mono-archival text-[10.5px] sm:text-[11px] ${mutedText}`}>
+              {slot.label}
+            </span>
+            <span className={`font-mono-archival text-[10.5px] font-medium sm:text-[11px] ${primaryText}`}>
               {slot.temp}°
             </span>
           </div>

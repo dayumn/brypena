@@ -18,7 +18,7 @@ describe("MonitorFinale", () => {
     }
   });
 
-  it("renders the closing line, Resume PDF download link, and theme toggle", () => {
+  it("renders the closing line, icon-only resume download link, and theme toggle", () => {
     render(
       <StudioThemeProvider>
         <MonitorFinale onBackToTop={vi.fn()} />
@@ -29,7 +29,7 @@ describe("MonitorFinale", () => {
       screen.getByRole("heading", { name: "Let's build a story, together" })
     ).toBeInTheDocument();
 
-    const pdfLink = screen.getByRole("link", { name: "Resume PDF" });
+    const pdfLink = screen.getByRole("link", { name: "Download resume (PDF)" });
     expect(pdfLink).toHaveAttribute("href", "/bryant-pena-resume.pdf");
     expect(pdfLink).toHaveAttribute("download");
 
