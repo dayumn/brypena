@@ -6,7 +6,7 @@ const require = createRequire(new URL("../../package.json", import.meta.url));
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
-const OUT_FILE = path.join(ROOT, "public", "og-card-2026.jpg");
+const OUT_FILE = path.join(ROOT, "public", "og-card-2027.jpg");
 
 function toDataUri(relPath, mime) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
@@ -38,7 +38,8 @@ const html = `<!doctype html>
     position: relative;
     display: flex;
     align-items: center;
-    padding: 58px 72px;
+    gap: 56px;
+    padding: 64px 80px;
   }
   .grain {
     position: absolute;
@@ -49,79 +50,45 @@ const html = `<!doctype html>
   .left {
     position: relative;
     z-index: 2;
-    width: 660px;
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
   }
   .wordmark {
-    height: 162px;
-    width: auto;
+    width: 500px;
+    max-width: 100%;
+    height: auto;
   }
   .headline {
-    margin-top: 26px;
-    font-size: 31px;
+    margin-top: 30px;
+    max-width: 560px;
+    font-size: 38px;
     font-weight: 500;
-    letter-spacing: -0.025em;
-    line-height: 1.24;
+    letter-spacing: -0.028em;
+    line-height: 1.26;
     color: #171614;
-  }
-  .proof {
-    margin-top: 14px;
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 0.005em;
-    color: #5E5A54;
-  }
-  .url-pill {
-    margin-top: 32px;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 20px;
-    border-radius: 8px;
-    background: #C26D3A;
-    color: #FAF8F4;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    box-shadow: 0 8px 22px -6px rgba(194, 109, 58, 0.45);
+    text-wrap: balance;
   }
   .right {
     position: relative;
     z-index: 2;
-    margin-left: auto;
-    width: 340px;
-    height: 450px;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
   }
-  .photo-card {
-    width: 300px;
-    height: 392px;
-    background: #FAF8F4;
-    border: 1px solid rgba(23, 22, 20, 0.14);
-    padding: 14px 14px 44px 14px;
-    transform: rotate(1.6deg);
-    box-shadow: 0 24px 48px -12px rgba(32, 26, 18, 0.22);
-    border-radius: 3px;
-  }
-  .photo-card img {
-    width: 100%;
-    height: 100%;
+  .portrait {
+    width: 212px;
+    height: 212px;
+    border-radius: 999px;
     object-fit: cover;
-    object-position: 56% 28%;
-    border-radius: 2px;
-  }
-  .photo-cap {
-    margin-top: 10px;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #5E5A54;
-    text-align: center;
+    object-position: 56% 24%;
+    border: 6px solid #FAF8F4;
+    box-shadow:
+      0 0 0 1px rgba(23, 22, 20, 0.14),
+      0 22px 44px -14px rgba(32, 26, 18, 0.28);
   }
 </style>
 </head>
@@ -129,15 +96,10 @@ const html = `<!doctype html>
   <div class="grain"></div>
   <div class="left">
     <img class="wordmark" src="${wordmarkUri}" alt="Bryant Peña" />
-    <p class="headline">Software, interfaces, and human-centered AI — built with a heart.</p>
-    <p class="proof">UP Los Baños · Kubo Community · Ten X Dev · DOST-SEI Scholar</p>
-    <div class="url-pill">BRYPENA.COM</div>
+    <p class="headline">Software, interfaces, and human-centered AI.</p>
   </div>
   <div class="right">
-    <div class="photo-card">
-      <img src="${portraitUri}" alt="Bryant Peña" />
-      <p class="photo-cap">Los Baños, PH</p>
-    </div>
+    <img class="portrait" src="${portraitUri}" alt="Bryant Peña" />
   </div>
 </body>
 </html>`;
@@ -146,6 +108,6 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 await page.setContent(html, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: OUT_FILE, type: "jpeg", quality: 86 });
+await page.screenshot({ path: OUT_FILE, type: "jpeg", quality: 88 });
 await browser.close();
 console.log("Generated 1200x630 social preview at", OUT_FILE);
