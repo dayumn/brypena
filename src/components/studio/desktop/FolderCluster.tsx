@@ -19,46 +19,48 @@ function FolderGlyph({
   const flapTilt = isOpen ? -24 : isHovered ? -11 : 0;
 
   return (
-    <div
-      className="relative h-[56px] w-[72px] select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
-      style={{ perspective: "420px" }}
-    >
+    <div className="relative h-[44px] w-[56px] select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]">
       <div
-        className="absolute inset-x-0 bottom-0 top-[9px] rounded-[9px] shadow-[0_7px_16px_-6px_rgba(23,20,16,0.32)]"
-        style={{
-          background: `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 82%, #171614) 100%)`,
-        }}
-      />
-      <div
-        className="absolute left-0 top-0 h-[15px] w-[30px] rounded-tl-[7px] rounded-tr-[5px]"
-        style={{ backgroundColor: accent }}
-      />
-
-      <div
-        className={`absolute left-[8px] right-[8px] top-[10px] h-[18px] rounded-[3px] bg-[#FAF8F4] shadow-2xs transition-transform duration-300 ${
-          isOpen ? "-translate-y-1.5 -rotate-2" : "-translate-y-0.5 -rotate-1 group-hover:-translate-y-1"
-        }`}
-      />
-      <div
-        className={`absolute left-[10px] right-[6px] top-[12px] h-[18px] rounded-[3px] bg-[#F4EFE4] shadow-2xs transition-transform duration-300 ${
-          isOpen ? "-translate-y-0.5 rotate-2" : "rotate-1 group-hover:-translate-y-0.5"
-        }`}
-      />
-
-      <div
-        className="absolute inset-x-0 bottom-0 top-[15px] origin-bottom rounded-[9px] border-t border-white/30 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{
-          background: `linear-gradient(165deg, color-mix(in srgb, ${accent} 90%, #ffffff 10%) 0%, ${accent} 56%, color-mix(in srgb, ${accent} 86%, #000000 14%) 100%)`,
-          transform: `rotateX(${flapTilt}deg)`,
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px -4px rgba(18,14,10,0.35)",
-        }}
+        className="absolute left-1/2 top-1/2 h-[56px] w-[72px] -translate-x-1/2 -translate-y-1/2"
+        style={{ perspective: "420px" }}
       >
-        <div className="flex h-full items-end justify-end p-1.5">
-          {!isOpen && (
-            <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-black/22 px-1.5 font-mono-archival text-[11px] font-medium text-white/95">
-              {count}
-            </span>
-          )}
+        <div
+          className="absolute inset-x-0 bottom-0 top-[9px] rounded-[9px] shadow-[0_7px_16px_-6px_rgba(23,20,16,0.32)]"
+          style={{
+            background: `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 82%, #171614) 100%)`,
+          }}
+        />
+        <div
+          className="absolute left-0 top-0 h-[15px] w-[30px] rounded-tl-[7px] rounded-tr-[5px]"
+          style={{ backgroundColor: accent }}
+        />
+
+        <div
+          className={`absolute left-[8px] right-[8px] top-[10px] h-[18px] rounded-[3px] bg-[#FAF8F4] shadow-2xs transition-transform duration-300 ${
+            isOpen ? "-translate-y-1.5 -rotate-2" : "-translate-y-0.5 -rotate-1 group-hover:-translate-y-1"
+          }`}
+        />
+        <div
+          className={`absolute left-[10px] right-[6px] top-[12px] h-[18px] rounded-[3px] bg-[#F4EFE4] shadow-2xs transition-transform duration-300 ${
+            isOpen ? "-translate-y-0.5 rotate-2" : "rotate-1 group-hover:-translate-y-0.5"
+          }`}
+        />
+
+        <div
+          className="absolute inset-x-0 bottom-0 top-[15px] origin-bottom rounded-[9px] border-t border-white/30 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            background: `linear-gradient(165deg, color-mix(in srgb, ${accent} 90%, #ffffff 10%) 0%, ${accent} 56%, color-mix(in srgb, ${accent} 86%, #000000 14%) 100%)`,
+            transform: `rotateX(${flapTilt}deg)`,
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px -4px rgba(18,14,10,0.35)",
+          }}
+        >
+          <div className="flex h-full items-end justify-end p-1.5">
+            {!isOpen && (
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-black/22 px-1.5 font-mono-archival text-[11px] font-medium text-white/95">
+                {count}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -319,7 +321,7 @@ export function MobileFolderRow({
         }}
         className="group flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-0.5 focus-visible:outline-none"
       >
-        <div className="origin-center scale-[0.66] -my-2.5">
+        <div className="origin-center scale-[0.84] -my-1.5">
           <FolderGlyph accent={cluster.accent} isOpen={isOpen} count={cluster.items.length} />
         </div>
         <span className="line-clamp-2 max-w-full text-center font-mono-archival text-[11px] font-medium leading-tight text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall)]">

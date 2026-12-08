@@ -305,35 +305,6 @@ function DaisyAccentSprigs({ isDark }: { isDark: boolean }) {
           <SoftBloomDaisy x={118} y={554} scale={0.76} rotate={-8} />
         </g>
 
-        {/* Upper-left quiet corner sprig */}
-        <g className="concrete-sway-b">
-          <path
-            d="M 46 36 C 84 64, 128 96, 158 134"
-            fill="none"
-            stroke="#6C856B"
-            strokeWidth="2.1"
-            strokeOpacity="0.45"
-            strokeLinecap="round"
-          />
-          <path d="M 96 76 C 110 56, 134 58, 136 78 C 120 86, 104 84, 96 76 Z" fill="#7D967B" fillOpacity="0.42" />
-          <SoftBloomDaisy x={158} y={134} scale={0.88} rotate={14} />
-          <SoftBloomDaisy x={96} y={96} scale={0.64} rotate={-16} />
-        </g>
-
-        {/* Upper-right companion daisies orbiting near top-right sunflowers */}
-        <g className="concrete-sway-b">
-          <path
-            d="M 1188 34 C 1138 78, 1084 114, 1036 132"
-            fill="none"
-            stroke="#6C856B"
-            strokeWidth="2.2"
-            strokeOpacity="0.48"
-            strokeLinecap="round"
-          />
-          <SoftBloomDaisy x={1036} y={132} scale={0.96} rotate={-14} />
-          <SoftBloomDaisy x={1110} y={84} scale={0.74} rotate={22} />
-        </g>
-
         {/* Lower-right corner blossom sprig balancing the bottom-right diagonal */}
         <g className="concrete-sway-a">
           <path
