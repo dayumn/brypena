@@ -143,7 +143,7 @@ export function FramelessResumePdf() {
       <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-sm border border-white/15 bg-[#EFEAE1] p-3 shadow-[0_32px_80px_rgba(0,0,0,0.65)] sm:p-5">
         <div className="mx-auto max-w-[640px] overflow-hidden rounded-xs bg-white shadow-sm">
           <Image
-            src="/images/resume-sheet-render.png?v=2"
+            src="/images/resume-sheet-render.webp?v=2"
             alt={`${publicResume.name} Resume Sheet`}
             width={1654}
             height={2339}

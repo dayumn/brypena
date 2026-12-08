@@ -6,7 +6,7 @@ const require = createRequire(new URL("../../package.json", import.meta.url));
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
-const OUT_FILE = path.join(ROOT, "public", "og-card-2026.png");
+const OUT_FILE = path.join(ROOT, "public", "og-card-2026.jpg");
 
 function toDataUri(relPath, mime) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
@@ -146,6 +146,6 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 await page.setContent(html, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: OUT_FILE });
+await page.screenshot({ path: OUT_FILE, type: "jpeg", quality: 86 });
 await browser.close();
 console.log("Generated 1200x630 social preview at", OUT_FILE);

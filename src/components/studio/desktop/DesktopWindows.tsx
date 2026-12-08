@@ -339,7 +339,7 @@ export function ResumePreviewWindow({
       <div className="max-h-[65vh] overflow-y-auto overscroll-contain bg-[var(--bg-desk-recess)] p-4 sm:p-6">
         <div className="mx-auto max-w-[540px] overflow-hidden rounded-sm border border-[var(--border-paper-edge)] bg-white shadow-[var(--shadow-lifted)]">
           <Image
-            src="/images/resume-sheet-render.png?v=2"
+            src="/images/resume-sheet-render.webp?v=2"
             alt="Bryant Peña Curriculum Vitae rendered sheet"
             width={1100}
             height={1420}

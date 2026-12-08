@@ -155,7 +155,7 @@ export const flagshipProjects: FlagshipProject[] = [
     hindsightLine: "Designing for ten-year-olds strips away every excuse for clever, confusing UI.",
     poeticClosing: "Children always notice first where a system's heart went missing.",
     images: [
-      { src: "/images/binhi-mockup.png", alt: "Binhi multi-screen mobile learning prototype", caption: "Story-driven agricultural learning interface." },
+      { src: "/images/binhi-mockup.webp", alt: "Binhi multi-screen mobile learning prototype", caption: "Story-driven agricultural learning interface." },
       { src: "/images/binhi-app-preview.webp", alt: "Binhi mobile learning prototype", caption: "Story-driven agricultural learning interface." },
       { src: "/images/binhi-pitch-presentation.webp", alt: "Bryant presenting Binhi", caption: "Presenting Binhi findings on stage." },
       { src: "/images/binhi-pitch-slide.webp", alt: "Binhi pitch summary slide", caption: "UX University 2025 finalist presentation." },
