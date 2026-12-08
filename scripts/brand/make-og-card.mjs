@@ -6,14 +6,13 @@ const require = createRequire(new URL("../../package.json", import.meta.url));
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
-const OUT_FILE = path.join(ROOT, "public", "og-card-2027.jpg");
+const OUT_FILE = path.join(ROOT, "public", "og-card-2028.jpg");
 
 function toDataUri(relPath, mime) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
   return `data:${mime};base64,${buf.toString("base64")}`;
 }
 
-const wordmarkUri = toDataUri("public/brand/bryant-pena-warm.svg", "image/svg+xml");
 const portraitUri = toDataUri("public/images/bry-portrait.jpg", "image/jpeg");
 
 const html = `<!doctype html>
@@ -57,12 +56,17 @@ const html = `<!doctype html>
     align-items: flex-start;
   }
   .wordmark {
-    width: 500px;
-    max-width: 100%;
-    height: auto;
+    display: flex;
+    flex-direction: column;
+    font-size: 124px;
+    font-weight: 600;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
   }
+  .wordmark .first { color: #C26D3A; }
+  .wordmark .last { color: #171614; padding-left: 0.14em; }
   .headline {
-    margin-top: 30px;
+    margin-top: 34px;
     max-width: 560px;
     font-size: 38px;
     font-weight: 500;
@@ -95,7 +99,7 @@ const html = `<!doctype html>
 <body>
   <div class="grain"></div>
   <div class="left">
-    <img class="wordmark" src="${wordmarkUri}" alt="Bryant Peña" />
+    <h1 class="wordmark"><span class="first">Bryant</span><span class="last">Peña</span></h1>
     <p class="headline">Software, interfaces, and human-centered AI.</p>
   </div>
   <div class="right">
