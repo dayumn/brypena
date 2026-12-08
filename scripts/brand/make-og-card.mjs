@@ -6,7 +6,7 @@ const require = createRequire(new URL("../../package.json", import.meta.url));
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
-const OUT_FILE = path.join(ROOT, "public", "og-card-2028.jpg");
+const OUT_FILE = path.join(ROOT, "public", "og-card-2029.jpg");
 
 function toDataUri(relPath, mime) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
@@ -39,12 +39,6 @@ const html = `<!doctype html>
     align-items: center;
     gap: 56px;
     padding: 64px 80px;
-  }
-  .grain {
-    position: absolute;
-    inset: 0;
-    opacity: 0.04;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .left {
     position: relative;
@@ -97,7 +91,6 @@ const html = `<!doctype html>
 </style>
 </head>
 <body>
-  <div class="grain"></div>
   <div class="left">
     <h1 class="wordmark"><span class="first">Bryant</span><span class="last">Peña</span></h1>
     <p class="headline">Software, interfaces, and human-centered AI.</p>
@@ -109,9 +102,9 @@ const html = `<!doctype html>
 </html>`;
 
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
 await page.setContent(html, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: OUT_FILE, type: "jpeg", quality: 88 });
+await page.screenshot({ path: OUT_FILE, type: "jpeg", quality: 94 });
 await browser.close();
 console.log("Generated 1200x630 social preview at", OUT_FILE);
