@@ -56,11 +56,15 @@ export function GlobalNav({
   const [open, setOpen] = useState(false);
   const [personalOpen, setPersonalOpen] = useState(true);
   const desktopWrapRef = useRef<HTMLDivElement>(null);
+  const desktopMenuRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (desktopWrapRef.current && !desktopWrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inTrigger = desktopWrapRef.current?.contains(target) ?? false;
+      const inMenu = desktopMenuRef.current?.contains(target) ?? false;
+      if (!inTrigger && !inMenu) {
         // Mobile full-screen overlay handles its own backdrop clicks cleanly
         if (window.matchMedia("(min-width: 768px)").matches) {
           setOpen(false);
@@ -141,10 +145,12 @@ export function GlobalNav({
 
   return (
     <>
-      {/* Desktop Top-Left: Frameless Minimalist Burger + Quiet Esc Signifier */}
+      {/* Desktop Top-Left: Dynamic Per-Pixel Contrast Burger + Quiet Esc Signifier */}
       <div
         ref={desktopWrapRef}
-        className="fixed left-6 top-5 z-[46] hidden select-none items-center gap-3 md:flex"
+        className={`fixed left-6 top-[calc(1.25rem+env(safe-area-inset-top))] z-[46] hidden select-none items-center gap-3 md:flex ${
+          open ? "" : "mix-blend-difference text-white"
+        }`}
       >
         <button
           type="button"
@@ -153,7 +159,9 @@ export function GlobalNav({
           aria-haspopup="menu"
           aria-label="Toggle global navigation menu"
           onClick={() => setOpen((prev) => !prev)}
-          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-transparent transition-opacity hover:opacity-75 ${iconToneClass}`}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-transparent transition-opacity hover:opacity-75 ${
+            open ? iconToneClass : "text-white"
+          }`}
         >
           {open ? (
             <X className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -167,29 +175,36 @@ export function GlobalNav({
             type="button"
             onClick={onEscAction}
             data-testid="desktop-esc-signifier"
-            className={`inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.04em] transition-opacity ${escToneClass}`}
+            className={`inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.04em] transition-opacity ${
+              open ? escToneClass : "text-white/75 hover:text-white"
+            }`}
           >
             <kbd
-              className={`inline-flex h-5 items-center rounded-[4px] border px-1.5 font-mono-archival text-[10px] ${kbdToneClass}`}
+              className={`inline-flex h-5 items-center rounded-[4px] border px-1.5 font-mono-archival text-[10px] ${
+                open ? kbdToneClass : "border-white/35 text-white"
+              }`}
             >
               Esc
             </kbd>
             <span>{escHint}</span>
           </button>
         )}
+      </div>
 
-        <AnimatePresence>
-          {open && (
-            <motion.nav
-              role="menu"
-              data-testid="global-nav-menu"
-              aria-label="Global portfolio navigation"
-              initial={{ opacity: 0, y: -6, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.97 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className={`absolute left-0 top-11 w-[212px] rounded-2xl border p-1.5 backdrop-blur-2xl ${dropdownSurfaceClass}`}
-            >
+      {/* Desktop Dropdown Menu (sibling outside mix-blend-difference so frosted surface stays legible) */}
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            ref={desktopMenuRef}
+            role="menu"
+            data-testid="global-nav-menu"
+            aria-label="Global portfolio navigation"
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className={`fixed left-6 top-[calc(4rem+env(safe-area-inset-top))] z-[46] hidden w-[212px] select-none rounded-2xl border p-1.5 backdrop-blur-2xl md:block ${dropdownSurfaceClass}`}
+          >
             {(["studio", "about", "work", "contact"] as const).map((id) => {
               const { label, Icon } = SECTION_META[id];
               const isActive = activeSection === id;
@@ -272,10 +287,9 @@ export function GlobalNav({
                 })}
               </div>
             )}
-            </motion.nav>
-          )}
-        </AnimatePresence>
-      </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Bottom-Right: Frameless Dynamic-Contrast Burger */}
       <button
@@ -284,7 +298,7 @@ export function GlobalNav({
         aria-expanded={open}
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
         onClick={() => setOpen((prev) => !prev)}
-        className={`fixed bottom-5 right-5 z-[54] flex h-11 w-11 cursor-pointer items-center justify-center bg-transparent transition-opacity active:opacity-70 md:hidden ${
+        className={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[calc(1.25rem+env(safe-area-inset-right))] z-[54] flex h-11 w-11 cursor-pointer items-center justify-center bg-transparent transition-opacity active:opacity-70 md:hidden ${
           open
             ? tone === "dark-surface"
               ? "text-[#F2ECE2]"
@@ -312,7 +326,7 @@ export function GlobalNav({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={() => setOpen(false)}
-            className={`fixed inset-0 z-[50] flex flex-col justify-center px-9 backdrop-blur-2xl md:hidden ${
+            className={`fixed inset-0 z-[50] flex min-h-lvh flex-col justify-center px-9 backdrop-blur-2xl md:hidden ${
               tone === "dark-surface"
                 ? "bg-[#0E0D0C]/86 text-[#F2ECE2]"
                 : "bg-[var(--bg-wall)]/88 text-[var(--ink-primary)]"

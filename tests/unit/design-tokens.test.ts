@@ -47,6 +47,12 @@ describe("Design system tokens, fonts, and security headers", () => {
     expect(headers).toContain("X-Content-Type-Options: nosniff");
   });
 
+  it("exports static viewportFit cover for edge-to-edge mobile Safari framing", () => {
+    const layout = fs.readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
+    expect(layout).toContain("export const viewport: Viewport");
+    expect(layout).toContain('viewportFit: "cover"');
+  });
+
   it("exports statically for Cloudflare Workers", () => {
     const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
     expect(nextConfig).toContain('output: "export"');

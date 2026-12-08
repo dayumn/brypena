@@ -63,6 +63,7 @@ function drawPixelDissolveBand(
     : ["#0E0D0C", "#221F1D", "#5F574E", "#B86432"];
 
   const buckets: number[][] = Array.from({ length: 16 }, () => []);
+  const solidStrips: number[] = [];
 
   const bandWidth = 0.4;
   const sweep = progress * (1 + bandWidth * 1.15) - 0.04;
@@ -72,6 +73,7 @@ function drawPixelDissolveBand(
   for (let c = 0; c < cols; c++) {
     const waveOffset = Math.sin(c * 0.18 + waveTime) * 0.062 + baseWave[c];
     const colBase = c * rows;
+    let solidRunStart = -1;
 
     for (let r = 0; r < rows; r++) {
       const normalizedFromBottom = (rows - 1 - r) * invRowsMinusOne;
@@ -79,13 +81,30 @@ function drawPixelDissolveBand(
       const cellThreshold = normalizedFromBottom + waveOffset + (jit - 0.5) * 0.24;
 
       const local = (sweep - cellThreshold) / bandWidth;
-      if (local <= 0 || local >= 1) continue;
+      if (local <= 0) {
+        if (solidRunStart === -1) solidRunStart = r;
+        continue;
+      }
+
+      if (solidRunStart !== -1) {
+        solidStrips.push(
+          c * cell,
+          solidRunStart * cell,
+          cell + 0.75,
+          (r - solidRunStart) * cell + 0.75
+        );
+        solidRunStart = -1;
+      }
+
+      if (local >= 1) continue;
 
       const alpha = 1 - smoothstep(0.18, 0.98, local);
       if (alpha <= 0.06) continue;
 
-      const shrink = 1 - smoothstep(0.28, 1, local) * 0.38;
-      const tileSize = (cell + 0.6) * shrink;
+      // Keep leading mosaic tiles welded flush to the solid upper curtain
+      const isWeldedEdge = local < 0.16;
+      const shrink = isWeldedEdge ? 1 : 1 - smoothstep(0.28, 1, local) * 0.38;
+      const tileSize = (cell + 0.75) * shrink;
       const inset = (cell - tileSize) * 0.5;
       const x = c * cell + inset;
       const y = r * cell + inset;
@@ -99,9 +118,60 @@ function drawPixelDissolveBand(
         colorIdx = jit < 0.16 ? 3 : 2;
       }
 
-      const alphaIdx = alpha < 0.36 ? 0 : alpha < 0.64 ? 1 : alpha < 0.88 ? 2 : 3;
+      const alphaIdx = isWeldedEdge
+        ? 3
+        : alpha < 0.36
+          ? 0
+          : alpha < 0.64
+            ? 1
+            : alpha < 0.88
+              ? 2
+              : 3;
       buckets[colorIdx * 4 + alphaIdx].push(x, y, tileSize);
     }
+
+    if (solidRunStart !== -1) {
+      solidStrips.push(
+        c * cell,
+        solidRunStart * cell,
+        cell + 0.75,
+        (rows - solidRunStart) * cell + 0.75
+      );
+    }
+  }
+
+  // Paint solid contiguous curtain above the jagged pixel frontier first
+  if (solidStrips.length > 0) {
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = colors[0];
+    for (let i = 0; i < solidStrips.length; i += 4) {
+      ctx.fillRect(
+        solidStrips[i],
+        solidStrips[i + 1],
+        solidStrips[i + 2],
+        solidStrips[i + 3]
+      );
+    }
+
+    // Subtle horizontal CRT raster scanlines confined strictly inside solid curtain strips
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < solidStrips.length; i += 4) {
+      ctx.rect(
+        solidStrips[i],
+        solidStrips[i + 1],
+        solidStrips[i + 2],
+        solidStrips[i + 3]
+      );
+    }
+    ctx.clip();
+    ctx.fillStyle = isDarkReality
+      ? "rgba(29, 25, 21, 0.028)"
+      : "rgba(255, 255, 255, 0.03)";
+    for (let y = 0; y < h; y += 4) {
+      ctx.fillRect(0, y, w, 1);
+    }
+    ctx.restore();
   }
 
   for (let cIdx = 0; cIdx < 4; cIdx++) {
@@ -158,7 +228,6 @@ export function PixelToAboutReveal({
       if (oldLayerRef.current) {
         oldLayerRef.current.style.opacity = "0";
         oldLayerRef.current.style.pointerEvents = "none";
-        oldLayerRef.current.style.clipPath = "inset(0 0 100% 0)";
       }
       if (canvasRef.current) {
         canvasRef.current.style.opacity = "0";
@@ -230,10 +299,11 @@ export function PixelToAboutReveal({
       lastDrawnPRef.current = p;
 
       if (p <= 0.005) {
-        oldLayer.style.clipPath = "none";
+        oldLayer.style.backgroundColor = "";
+        oldLayer.style.backgroundImage = "";
       } else {
-        const bottomClipPct = Math.min(100, p * 102).toFixed(2);
-        oldLayer.style.clipPath = `inset(0 0 ${bottomClipPct}% 0)`;
+        oldLayer.style.backgroundColor = "transparent";
+        oldLayer.style.backgroundImage = "none";
       }
 
       if (heroCopyRef.current) {
@@ -244,7 +314,7 @@ export function PixelToAboutReveal({
       oldLayer.style.pointerEvents = p >= 0.8 ? "none" : "auto";
       oldLayer.style.opacity = p >= 0.94 ? "0" : "1";
 
-      canvas.style.opacity = p >= 0.995 ? "0" : "1";
+      canvas.style.opacity = p <= 0.005 || p >= 0.995 ? "0" : "1";
       drawPixelDissolveBand(canvas, gridCacheRef.current, p, isDark);
     };
 
@@ -300,7 +370,7 @@ export function PixelToAboutReveal({
         className={
           initialHidden
             ? "relative min-h-dvh w-full"
-            : "sticky top-0 h-dvh w-full overflow-clip"
+            : "sticky top-0 h-lvh min-h-dvh w-full overflow-clip"
         }
       >
         {/* Bottom Reality Layer: Poetic Desktop OS Stage */}
@@ -353,11 +423,11 @@ export function PixelToAboutReveal({
           </div>
         </div>
 
-        {/* Full-Viewport Batched Mosaic Dissolve Canvas */}
+        {/* Full-Viewport Connected Pixel Curtain Canvas (sits directly behind CRT hero copy) */}
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[32]"
+          className="pointer-events-none absolute inset-0 z-[28]"
           style={{
             opacity: initialHidden ? 0 : 1,
           }}

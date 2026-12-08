@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Lenis from "lenis";
 import { DeviceNav } from "@/components/studio/DeviceNav";
+import { DesktopBootLoader, DesktopBootShell } from "@/components/studio/DesktopBootLoader";
 import { GlobalNav, type GlobalNavTarget } from "@/components/studio/GlobalNav";
 import { CommandPalette } from "@/components/studio/CommandPalette";
 import { PixelToAboutReveal } from "@/components/studio/PixelToAboutReveal";
@@ -41,7 +42,7 @@ const StudioCanvas = dynamic(
   () => import("@/components/studio3d/StudioCanvas").then((m) => m.StudioCanvas),
   {
     ssr: false,
-    loading: () => <div className="fixed inset-0 z-[22] bg-[var(--bg-wall)]" />,
+    loading: () => <div className="fixed inset-0 z-[22] min-h-lvh bg-[#0E0D0C]" />,
   }
 );
 
@@ -92,6 +93,7 @@ export default function HomePage() {
   const [openCaseStudySlug, setOpenCaseStudySlug] = useState<FlagshipProject["slug"] | null>(null);
   const [copied, setCopied] = useState(false);
   const [fadeVeil, setFadeVeil] = useState(false);
+  const [bootDone, setBootDone] = useState(false);
 
   const zoomRunwayRef = useRef<HTMLDivElement>(null);
   const studioCueWrapRef = useRef<HTMLDivElement>(null);
@@ -689,7 +691,8 @@ export default function HomePage() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (mode === "beyond" && inspectTarget === null) {
         if (beyondView !== "studio") setBeyondView("studio");
         else returnToFlowScreen();
@@ -851,11 +854,56 @@ export default function HomePage() {
     }, 2000);
   }, [playFoley]);
 
+  // Sync root document & browser chrome background with the active edge-to-edge scene
+  useEffect(() => {
+    if (!isMounted) return;
+    let edgeBg: string | null = null;
+    if (!bootDone) {
+      edgeBg = theme === "darkroom" ? "#CFC1A7" : "#0E0D0C";
+    } else if (mode === "flow" && use3D && insideDevice && !aboutRevealed && !inExitStage) {
+      edgeBg = theme === "darkroom" ? "#CFC1A7" : "#0E0D0C";
+    } else if (mode === "flow" && use3D && exitTransitioning && !inExitStage) {
+      edgeBg = theme === "darkroom" ? "#CFC1A7" : "#0E0D0C";
+    } else if (mode === "beyond" || (mode === "flow" && use3D && (!insideDevice || inExitStage))) {
+      edgeBg = activeStoryBeat !== null || theme === "darkroom" ? "#141312" : "#7E796F";
+    }
+
+    document.documentElement.style.backgroundColor = edgeBg ?? "";
+    document.body.style.backgroundColor = edgeBg ?? "";
+
+    const themeMetaContent = edgeBg ?? (theme === "darkroom" ? "#11100F" : "#F3EFE8");
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = themeMetaContent;
+  }, [
+    aboutRevealed,
+    activeStoryBeat,
+    bootDone,
+    exitTransitioning,
+    inExitStage,
+    insideDevice,
+    isMounted,
+    mode,
+    theme,
+    use3D,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      document.documentElement.style.backgroundColor = "";
+      document.body.style.backgroundColor = "";
+    };
+  }, []);
+
   const fadeVeilNode = (
     <div
       aria-hidden="true"
       data-testid="section-fade-veil"
-      className="fixed inset-0 z-[200] transition-opacity duration-300 ease-out"
+      className="fixed inset-0 z-[200] min-h-lvh transition-opacity duration-300 ease-out"
       style={{
         opacity: fadeVeil ? 1 : 0,
         pointerEvents: fadeVeil ? "auto" : "none",
@@ -865,7 +913,7 @@ export default function HomePage() {
   );
 
   if (!isMounted) {
-    return <div className="min-h-screen w-full bg-[var(--bg-wall)]" />;
+    return <DesktopBootShell theme="daylight" />;
   }
 
   // MODE: LIFE BEYOND THE SCREEN (2D / Reduced-motion Fallback or Free Exploration)
@@ -908,7 +956,7 @@ export default function HomePage() {
       <>
         {fadeVeilNode}
         <main
-          className={`relative h-dvh w-screen overflow-hidden transition-opacity duration-300 ${
+          className={`relative h-lvh min-h-dvh w-screen overflow-hidden transition-opacity duration-300 ${
             enteringScreen ? "opacity-90" : "opacity-100"
           }`}
         >
@@ -981,6 +1029,7 @@ export default function HomePage() {
   // MODE: FLOW (CRT Opening Hero -> Pixel Dissolve -> About Me -> Orbital Work -> Craft -> Studio First/Last Phases)
   return (
     <>
+      {!bootDone && <DesktopBootLoader theme={theme} onComplete={() => setBootDone(true)} />}
       {fadeVeilNode}
       <main className="relative min-h-screen w-full overflow-x-clip bg-[var(--bg-wall)] text-[var(--ink-primary)]">
       <GlobalNav
@@ -1044,17 +1093,17 @@ export default function HomePage() {
           {/* Zoomed-Out Studio Bottom Cue (visible when scrolled up to y = 0) */}
           <div
             ref={studioCueWrapRef}
-            className="pointer-events-none fixed inset-0 z-[24]"
+            className="pointer-events-none fixed inset-0 z-[24] min-h-lvh"
             style={{ opacity: 0, visibility: "hidden" }}
           >
-            <div className="fixed bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2.5">
+            <div className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] left-1/2 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col items-center gap-2.5">
               <div
-                className={`flex items-center gap-2.5 rounded-full px-5 py-2.5 shadow-[0_16px_40px_rgba(0,0,0,0.32)] ${
+                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.32)] sm:gap-2.5 sm:px-5 sm:py-2.5 ${
                   theme === "darkroom" ? "bg-[#F2ECE2] text-[#171614]" : "bg-[#141312] text-[#F2ECE2]"
                 }`}
               >
                 <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-full ${
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
                     theme === "darkroom"
                       ? "bg-[#C26D3A]/16 text-[#9E5225]"
                       : "bg-[#E59C68]/18 text-[#E59C68]"
@@ -1063,12 +1112,12 @@ export default function HomePage() {
                 >
                   <span className="scroll-cue-bob inline-block text-[11px] font-semibold">↓</span>
                 </span>
-                <span className="font-mono-archival text-[12px] font-semibold uppercase tracking-[0.2em]">
+                <span className="whitespace-nowrap font-mono-archival text-[11px] font-semibold uppercase tracking-[0.16em] sm:text-[12px] sm:tracking-[0.2em]">
                   Scroll to enter
                 </span>
               </div>
               <span
-                className={`font-mono-archival text-[9.5px] uppercase tracking-[0.18em] ${
+                className={`whitespace-nowrap font-mono-archival text-[9.5px] uppercase tracking-[0.18em] ${
                   theme === "darkroom" ? "text-[#F2ECE2]/60" : "text-[#F2ECE2]/72"
                 }`}
               >
@@ -1081,7 +1130,7 @@ export default function HomePage() {
           <div
             ref={retroBridgeRef}
             aria-hidden="true"
-            className={`pointer-events-none fixed inset-0 z-[24] ${
+            className={`pointer-events-none fixed inset-0 z-[24] min-h-lvh ${
               theme === "darkroom" ? "bg-[#CFC1A7]" : "bg-[#0E0D0C]"
             }`}
             style={{
@@ -1135,7 +1184,7 @@ export default function HomePage() {
             ref={exitVeilRef}
             data-testid="exit-transition-veil"
             aria-hidden="true"
-            className={`pointer-events-none fixed inset-0 z-[25] flex items-center justify-center px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)] sm:px-12 ${
+            className={`pointer-events-none fixed inset-0 z-[25] flex min-h-lvh items-center justify-center px-6 text-center will-change-transform shadow-[0_-24px_64px_rgba(0,0,0,0.45)] sm:px-12 ${
               theme === "darkroom" ? "bg-[#CFC1A7]" : "bg-[#0E0D0C]"
             }`}
             style={{
@@ -1180,7 +1229,7 @@ export default function HomePage() {
               type="button"
               onClick={reenterMonitorLoop}
               data-testid="finale-back-to-top"
-              className="fixed bottom-6 left-1/2 z-[35] inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-[#141312]/68 px-4 py-1.5 font-mono-archival text-[10.5px] uppercase tracking-[0.14em] text-[#F2ECE2]/90 backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
+              className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-[35] inline-flex -translate-x-1/2 cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-[#141312]/68 px-4 py-1.5 font-mono-archival text-[10.5px] uppercase tracking-[0.14em] text-[#F2ECE2]/90 backdrop-blur-md transition hover:border-[#E59C68] hover:text-[#E59C68]"
             >
               <span aria-hidden="true">↑</span>
               <span>Back to top</span>

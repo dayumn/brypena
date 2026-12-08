@@ -107,6 +107,8 @@
 
 html,
 body {
+  min-height: 100dvh;
+  min-height: 100lvh;
   background-color: var(--bg-wall);
   color: var(--ink-primary);
   font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;

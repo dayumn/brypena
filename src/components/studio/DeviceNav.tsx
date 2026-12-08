@@ -57,7 +57,7 @@ export function DeviceNav({
   return (
     <div aria-hidden={!visible}>
       <header
-        className={`pointer-events-none fixed inset-x-0 top-4 z-40 flex min-h-9 items-center justify-center px-4 transition-[opacity,transform] duration-200 sm:top-5 sm:px-6 ${
+        className={`pointer-events-none fixed inset-x-0 top-[calc(1rem+env(safe-area-inset-top))] z-40 flex min-h-9 items-center justify-center px-4 transition-[opacity,transform] duration-200 sm:top-[calc(1.25rem+env(safe-area-inset-top))] sm:px-6 ${
           visible ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"
         }`}
       >

@@ -761,7 +761,7 @@ export function AboutStage({
       </div>
 
       {/* MOBILE / TABLET FIRST-LAND CANVAS (< lg): Liquid Glass Widgets + 4 Inline Popped-Out Folder Rows */}
-      <div className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-start gap-2.5 px-3.5 pb-6 pt-[54px] lg:hidden">
+      <div className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-start gap-2.5 px-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(54px+env(safe-area-inset-top))] lg:hidden">
         <div className="flex w-full max-w-[366px] flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <AnalogClockWidget compact isDark={isDark} />

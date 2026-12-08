@@ -3,8 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioThemeProvider, useStudioTheme } from "@/components/studio/StudioThemeProvider";
 import { StudioLamp } from "@/components/studio/StudioLamp";
 import { BootSequence } from "@/components/studio/BootSequence";
+import { BOOT_STORY_LINES, DesktopBootLoader } from "@/components/studio/DesktopBootLoader";
 import { AudioProvider, useStudioAudio } from "@/components/studio/AudioProvider";
 import { RoomNav } from "@/components/studio/RoomNav";
+import { CommandPalette } from "@/components/studio/CommandPalette";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 function ThemeProbe() {
   const { theme } = useStudioTheme();
@@ -172,5 +178,111 @@ describe("Studio Core: Lamp, BootSequence, AudioProvider, RoomNav", () => {
     render(<RoomNav activeAct="work" onSelectAct={onSelect} />);
     fireEvent.click(screen.getByRole("button", { name: "Desk" }));
     expect(onSelect).toHaveBeenCalledWith("desk");
+  });
+
+  it("captures Escape inside CommandPalette so sibling window Escape handlers do not fire", () => {
+    const onClose = vi.fn();
+    const siblingEsc = vi.fn();
+    window.addEventListener("keydown", siblingEsc);
+
+    try {
+      render(
+        <AudioProvider>
+          <CommandPalette
+            open
+            onClose={onClose}
+            onScrollToSection={() => {}}
+            onEnterBeyond={() => {}}
+            onToggleLamp={() => {}}
+          />
+        </AudioProvider>
+      );
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(siblingEsc).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", siblingEsc);
+    }
+  });
+
+  it("renders iconless story-driven DesktopBootLoader matching transition copy, advances lines, and unmounts cleanly", async () => {
+    vi.useFakeTimers();
+    try {
+      let resolvePreload!: () => void;
+      let reportProgress: ((p: number) => void) | undefined;
+      const preloadMock = vi.fn(
+        (onProgress?: (p: number) => void) =>
+          new Promise<void>((resolve) => {
+            reportProgress = onProgress;
+            resolvePreload = resolve;
+          })
+      );
+      const onComplete = vi.fn();
+
+      render(
+        <DesktopBootLoader
+          theme="daylight"
+          preloadFn={preloadMock}
+          minDisplayMs={200}
+          maxWaitMs={1000}
+          onComplete={onComplete}
+        />
+      );
+
+      const loader = screen.getByTestId("desktop-boot-loader");
+      expect(loader).toHaveAttribute("role", "progressbar");
+      expect(loader.querySelector("svg")).toBeNull();
+      expect(loader.textContent).not.toContain("SETTING UP");
+      expect(loader.textContent).not.toContain("THE STUDIO.");
+      expect(loader).toHaveTextContent(BOOT_STORY_LINES[0]);
+      expect(loader.textContent).not.toContain("%");
+      expect(onComplete).not.toHaveBeenCalled();
+
+      await act(async () => {
+        reportProgress?.(0.6);
+        vi.advanceTimersByTime(220);
+      });
+      expect(loader).toHaveTextContent(BOOT_STORY_LINES[1]);
+      expect(onComplete).not.toHaveBeenCalled();
+
+      await act(async () => {
+        resolvePreload();
+        await Promise.resolve();
+      });
+      expect(loader).toHaveTextContent(BOOT_STORY_LINES[2]);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("desktop-boot-loader")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("bypasses DesktopBootLoader immediately when prefers-reduced-motion matches", () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      const onComplete = vi.fn();
+      render(<DesktopBootLoader onComplete={onComplete} />);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("desktop-boot-loader")).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

@@ -108,8 +108,8 @@ export function StudioCanvas({
         ref={containerRef}
         className={
           paused
-            ? "pointer-events-none invisible fixed inset-0 z-0 h-dvh w-screen opacity-0"
-            : "fixed inset-0 z-[22] h-dvh w-screen"
+            ? "pointer-events-none invisible fixed inset-0 z-0 h-lvh min-h-dvh w-screen opacity-0"
+            : "fixed inset-0 z-[22] h-lvh min-h-dvh w-screen"
         }
       >
         <Canvas

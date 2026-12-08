@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { StudioTheme } from "@/components/studio/StudioThemeProvider";
@@ -388,6 +389,20 @@ export function DeskFlowerBouquet3D({
   const vaseGeometry = useMemo(() => buildVaseGeometry(), []);
   const seedTexture = useMemo(() => createSunflowerSeedTexture(), []);
 
+  const rootRef = useRef<THREE.Group>(null);
+  const bouquetPivotRef = useRef<THREE.Group>(null);
+  const sunflowerPivotRef = useRef<THREE.Group>(null);
+  const springRef = useRef({
+    targetX: 0,
+    targetZ: 0,
+    rotX: 0,
+    rotZ: 0,
+    velX: 0,
+    velZ: 0,
+    lastHitX: null as number | null,
+    lastHitZ: null as number | null,
+  });
+
   useEffect(() => {
     return () => {
       Object.values(bouquet).forEach((geometry) => geometry.dispose());
@@ -396,8 +411,68 @@ export function DeskFlowerBouquet3D({
     };
   }, [bouquet, vaseGeometry, seedTexture]);
 
+  useFrame((state, rawDelta) => {
+    const dt = Math.min(0.033, Math.max(0.002, rawDelta));
+    const s = springRef.current;
+
+    const stiffness = 115;
+    const damping = 8.5;
+    const ax = (s.targetX - s.rotX) * stiffness - s.velX * damping;
+    const az = (s.targetZ - s.rotZ) * stiffness - s.velZ * damping;
+    s.velX += ax * dt;
+    s.velZ += az * dt;
+    s.rotX += s.velX * dt;
+    s.rotZ += s.velZ * dt;
+
+    // Gentle decay when pointer rests inside the bouquet
+    s.targetX *= Math.exp(-3.2 * dt);
+    s.targetZ *= Math.exp(-3.2 * dt);
+
+    const t = state.clock.elapsedTime;
+    const breezeX = Math.cos(t * 1.15) * 0.005;
+    const breezeZ = Math.sin(t * 0.9) * 0.007;
+
+    if (bouquetPivotRef.current) {
+      bouquetPivotRef.current.rotation.x = s.rotX + breezeX;
+      bouquetPivotRef.current.rotation.z = s.rotZ + breezeZ;
+    }
+    if (sunflowerPivotRef.current) {
+      sunflowerPivotRef.current.rotation.x = s.rotX * 0.36 + breezeX * 0.5;
+      sunflowerPivotRef.current.rotation.z = s.rotZ * 0.36 + breezeZ * 0.5;
+    }
+  });
+
+  const handleBouquetTouch = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    const root = rootRef.current;
+    if (!root) return;
+    const localPt = root.worldToLocal(e.point.clone());
+    const s = springRef.current;
+
+    const dx = localPt.x;
+    const dz = localPt.z;
+    const sweepX = s.lastHitX !== null ? (dx - s.lastHitX) * 5.2 : 0;
+    const sweepZ = s.lastHitZ !== null ? (dz - s.lastHitZ) * 5.2 : 0;
+    s.lastHitX = dx;
+    s.lastHitZ = dz;
+
+    // Brushing from left pushes bouquet right (negative Z rotation); brushing front pushes back (negative X rotation)
+    const rawZ = -dx * 1.65 + sweepX;
+    const rawX = dz * 1.45 + sweepZ;
+    s.targetZ = Math.max(-0.22, Math.min(0.22, rawZ));
+    s.targetX = Math.max(-0.18, Math.min(0.18, rawX));
+  };
+
+  const handleBouquetLeave = () => {
+    const s = springRef.current;
+    s.targetX = 0;
+    s.targetZ = 0;
+    s.lastHitX = null;
+    s.lastHitZ = null;
+  };
+
   return (
-    <group position={position}>
+    <group ref={rootRef} position={position}>
       <mesh geometry={vaseGeometry} castShadow receiveShadow>
         <meshStandardMaterial
           color={isDark ? "#DCD4C6" : "#EFE8DB"}
@@ -410,33 +485,52 @@ export function DeskFlowerBouquet3D({
         <meshStandardMaterial color="#C26D3A" roughness={0.42} />
       </mesh>
 
-      <mesh geometry={bouquet.stems} castShadow receiveShadow>
-        <meshStandardMaterial color="#4C6B45" roughness={0.8} />
+      {/* Invisible interactive bouquet canopy hover sphere */}
+      <mesh
+        position={[0, 0.19, 0]}
+        visible={false}
+        onPointerOver={handleBouquetTouch}
+        onPointerMove={handleBouquetTouch}
+        onPointerOut={handleBouquetLeave}
+      >
+        <sphereGeometry args={[0.105, 12, 12]} />
+        <meshBasicMaterial transparent opacity={0} />
       </mesh>
-      <mesh geometry={bouquet.leavesLight} castShadow receiveShadow>
-        <meshStandardMaterial color="#6D8A68" roughness={0.62} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={bouquet.leavesDark} castShadow receiveShadow>
-        <meshStandardMaterial color="#4F7053" roughness={0.66} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={bouquet.daisyPetals} castShadow receiveShadow>
-        <meshStandardMaterial color="#F8F4EB" roughness={0.54} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={bouquet.daisyCenters} castShadow receiveShadow>
-        <meshStandardMaterial color="#F2C230" roughness={0.6} />
-      </mesh>
-      <mesh geometry={bouquet.sunflowerPetals} castShadow receiveShadow>
-        <meshStandardMaterial color="#EAA81C" roughness={0.52} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={bouquet.sunflowerCenters} castShadow receiveShadow>
-        <meshStandardMaterial map={seedTexture} color="#FFFFFF" roughness={0.92} />
-      </mesh>
-      <mesh geometry={bouquet.buds} castShadow receiveShadow>
-        <meshStandardMaterial color="#DCE3C8" roughness={0.6} />
-      </mesh>
-      <mesh geometry={bouquet.babyBreath} castShadow receiveShadow>
-        <meshStandardMaterial color="#F5F1E6" roughness={0.58} />
-      </mesh>
+
+      {/* Directional spring pivot anchored at the vase mouth */}
+      <group ref={bouquetPivotRef} position={[0, VASE_MOUTH_Y, 0]}>
+        <group position={[0, -VASE_MOUTH_Y, 0]}>
+          <mesh geometry={bouquet.stems} castShadow receiveShadow>
+            <meshStandardMaterial color="#4C6B45" roughness={0.8} />
+          </mesh>
+          <mesh geometry={bouquet.leavesLight} castShadow receiveShadow>
+            <meshStandardMaterial color="#6D8A68" roughness={0.62} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={bouquet.leavesDark} castShadow receiveShadow>
+            <meshStandardMaterial color="#4F7053" roughness={0.66} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={bouquet.daisyPetals} castShadow receiveShadow>
+            <meshStandardMaterial color="#F8F4EB" roughness={0.54} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={bouquet.daisyCenters} castShadow receiveShadow>
+            <meshStandardMaterial color="#F2C230" roughness={0.6} />
+          </mesh>
+          <group ref={sunflowerPivotRef}>
+            <mesh geometry={bouquet.sunflowerPetals} castShadow receiveShadow>
+              <meshStandardMaterial color="#EAA81C" roughness={0.52} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh geometry={bouquet.sunflowerCenters} castShadow receiveShadow>
+              <meshStandardMaterial map={seedTexture} color="#FFFFFF" roughness={0.92} />
+            </mesh>
+          </group>
+          <mesh geometry={bouquet.buds} castShadow receiveShadow>
+            <meshStandardMaterial color="#DCE3C8" roughness={0.6} />
+          </mesh>
+          <mesh geometry={bouquet.babyBreath} castShadow receiveShadow>
+            <meshStandardMaterial color="#F5F1E6" roughness={0.58} />
+          </mesh>
+        </group>
+      </group>
     </group>
   );
 }

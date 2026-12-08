@@ -1,9 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Mono, Playwrite_DE_Grund } from "next/font/google";
 import { StudioThemeProvider } from "@/components/studio/StudioThemeProvider";
 import { AudioProvider } from "@/components/studio/AudioProvider";
 import { CursorProvider } from "@/components/studio/StudioCursor";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],

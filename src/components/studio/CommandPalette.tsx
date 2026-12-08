@@ -227,10 +227,25 @@ function CommandPaletteDialog({
     playFoley("open");
   }, [playFoley]);
 
+  // Capture-phase Escape guard so closing Cmd+K never leaks through to global Studio Escape handlers
+  useEffect(() => {
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        dismiss();
+      }
+    };
+    window.addEventListener("keydown", onWindowKeyDown, true);
+    return () => window.removeEventListener("keydown", onWindowKeyDown, true);
+  }, [dismiss]);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         dismiss();
         return;
       }

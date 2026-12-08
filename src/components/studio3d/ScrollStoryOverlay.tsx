@@ -58,7 +58,7 @@ export function ScrollStoryOverlay({
     <div
       ref={overlayRef}
       aria-live="polite"
-      className="pointer-events-none fixed inset-0 z-[32]"
+      className="pointer-events-none fixed inset-0 z-[32] min-h-lvh"
       style={{ visibility: "hidden" }}
     >
       {/* Focus veil: desktop horizontal left-spotlight vs mobile vertical top-spotlight */}
@@ -99,7 +99,7 @@ export function ScrollStoryOverlay({
       )}
 
       {isCork && cluster && (
-        <div className="absolute inset-x-0 bottom-0 flex h-[44%] items-center px-6 pb-8 md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[45%] md:pb-0 md:pl-16 md:pr-[6vw]">
+        <div className="absolute inset-x-0 bottom-0 flex h-[44%] items-center px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[45%] md:pb-0 md:pl-16 md:pr-[6vw]">
           <StoryWords
             key={cluster.id}
             text={cluster.storyLine}
@@ -110,7 +110,7 @@ export function ScrollStoryOverlay({
       )}
 
       {isPoetry && (
-        <div className="absolute inset-x-0 bottom-0 flex h-[44%] flex-col justify-center px-6 pb-8 md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[45%] md:pb-0 md:pl-16 md:pr-[6vw]">
+        <div className="absolute inset-x-0 bottom-0 flex h-[44%] flex-col justify-center px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[45%] md:pb-0 md:pl-16 md:pr-[6vw]">
           <StoryWords
             key="desk-poetry-prose"
             text={POETRY_COPY}

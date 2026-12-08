@@ -88,7 +88,7 @@ function FramelessPdfCanvas({
         <a
           href={pdfPath}
           download
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#171614]/85 px-4 py-1.5 font-mono-archival text-[11px] text-[#F2ECE2] backdrop-blur-md transition hover:border-[#D98852]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/38 bg-[#171614]/92 px-4 py-1.5 font-mono-archival text-[11px] text-[#FAF6EE] backdrop-blur-md transition hover:border-[#D98852]"
         >
           <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Download PDF</span>
@@ -97,7 +97,7 @@ function FramelessPdfCanvas({
           href={pdfPath}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#171614]/85 px-4 py-1.5 font-mono-archival text-[11px] text-[#ABA397] backdrop-blur-md transition hover:border-[#D98852] hover:text-[#F2ECE2]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/38 bg-[#171614]/92 px-4 py-1.5 font-mono-archival text-[11px] text-[#E6DFD3] backdrop-blur-md transition hover:border-[#D98852] hover:text-[#FAF6EE]"
         >
           <span>Open Original PDF</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -115,11 +115,44 @@ function FramelessPdfCanvas({
 
 export function FramelessResumePdf() {
   return (
-    <FramelessPdfCanvas
-      pdfPath={publicResume.pdfPath}
-      title="Bryant Peña Resume PDF"
-      maxWidthClass="max-w-[740px]"
-    />
+    <div
+      data-lenis-prevent
+      onWheel={(e) => e.stopPropagation()}
+      className="relative flex h-[84dvh] w-full max-w-[740px] flex-col items-center"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+        <a
+          href={publicResume.pdfPath}
+          download
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/38 bg-[#171614]/92 px-4 py-1.5 font-mono-archival text-[11px] text-[#FAF6EE] backdrop-blur-md transition hover:border-[#D98852]"
+        >
+          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Download PDF</span>
+        </a>
+        <a
+          href={publicResume.pdfPath}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/38 bg-[#171614]/92 px-4 py-1.5 font-mono-archival text-[11px] text-[#E6DFD3] backdrop-blur-md transition hover:border-[#D98852] hover:text-[#FAF6EE]"
+        >
+          <span>Open Original PDF</span>
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      </div>
+
+      <div className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain rounded-sm border border-white/15 bg-[#EFEAE1] p-3 shadow-[0_32px_80px_rgba(0,0,0,0.65)] sm:p-5">
+        <div className="mx-auto max-w-[640px] overflow-hidden rounded-xs bg-white shadow-sm">
+          <Image
+            src="/images/resume-sheet-render.png?v=2"
+            alt={`${publicResume.name} Resume Sheet`}
+            width={1654}
+            height={2339}
+            unoptimized
+            className="h-auto w-full object-contain"
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 

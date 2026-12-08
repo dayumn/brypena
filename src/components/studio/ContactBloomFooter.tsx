@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 import { Check, Copy, FileDown, Mail } from "lucide-react";
 import { publicResume } from "@/data/resume";
 
@@ -29,53 +29,87 @@ function DaisyFlower({
   cy,
   scale = 1,
   assignRef,
+  assignTouchRef,
 }: {
   cx: number;
   cy: number;
   scale?: number;
   assignRef: (el: SVGGElement | null) => void;
+  assignTouchRef?: (el: SVGGElement | null) => void;
 }) {
   return (
     <g transform={`translate(${cx}, ${cy})`}>
       <g
-        ref={assignRef}
-        style={{
-          transformOrigin: "0px 0px",
-          transform: "scale(0)",
-          opacity: 0,
-          willChange: "transform, opacity",
-        }}
+        ref={assignTouchRef}
+        style={{ transformOrigin: "0px 0px", willChange: "transform" }}
       >
-        <g transform={`scale(${scale})`}>
-          {DAISY_PETALS.map((deg) => (
-            <g key={deg} transform={`rotate(${deg})`}>
-              <ellipse
-                cx="0"
-                cy="-7.6"
-                rx="2.35"
-                ry="5.4"
-                fill="url(#daisy-petal-grad)"
-                stroke="rgba(42,36,28,0.18)"
-                strokeWidth="0.45"
-              />
-              <line
-                x1="0"
-                y1="-3.4"
-                x2="0"
-                y2="-10.8"
-                stroke="rgba(164,150,126,0.22)"
-                strokeWidth="0.35"
-                strokeLinecap="round"
-              />
-            </g>
-          ))}
-          <circle cx="0" cy="0" r="3.45" fill="url(#daisy-center-grad)" stroke="rgba(155,102,14,0.35)" strokeWidth="0.4" />
-          <circle cx="-0.7" cy="-0.8" r="1.05" fill="#FBE37D" opacity="0.72" />
+        <g
+          ref={assignRef}
+          style={{
+            transformOrigin: "0px 0px",
+            transform: "scale(0)",
+            opacity: 0,
+            willChange: "transform, opacity",
+          }}
+        >
+          <g transform={`scale(${scale})`}>
+            {DAISY_PETALS.map((deg) => (
+              <g key={deg} transform={`rotate(${deg})`}>
+                <ellipse
+                  cx="0"
+                  cy="-7.6"
+                  rx="2.35"
+                  ry="5.4"
+                  fill="url(#daisy-petal-grad)"
+                  stroke="rgba(42,36,28,0.18)"
+                  strokeWidth="0.45"
+                />
+                <line
+                  x1="0"
+                  y1="-3.4"
+                  x2="0"
+                  y2="-10.8"
+                  stroke="rgba(164,150,126,0.22)"
+                  strokeWidth="0.35"
+                  strokeLinecap="round"
+                />
+              </g>
+            ))}
+            <circle cx="0" cy="0" r="3.45" fill="url(#daisy-center-grad)" stroke="rgba(155,102,14,0.35)" strokeWidth="0.4" />
+            <circle cx="-0.7" cy="-0.8" r="1.05" fill="#FBE37D" opacity="0.72" />
+          </g>
         </g>
       </g>
     </g>
   );
 }
+
+interface TouchNodeSpring {
+  x: number;
+  y: number;
+  radius: number;
+  tx: number;
+  ty: number;
+  rot: number;
+  vx: number;
+  vy: number;
+  vRot: number;
+}
+
+const LEAF_ANCHORS: ReadonlyArray<[number, number]> = [
+  [88, 76],
+  [174, 52],
+  [248, 56],
+  [66, 88],
+  [212, 98],
+  [260, 66],
+];
+
+const DAISY_ANCHORS: ReadonlyArray<[number, number]> = [
+  [58, 91],
+  [118, 91],
+  [232, 96],
+];
 
 /**
  * Contact sign-off section featuring real-time scroll-scrubbed botanical growth:
@@ -92,14 +126,242 @@ export function ContactBloomFooter({
   onEnterBeyond: () => void;
 }) {
   const runwayRef = useRef<HTMLElement>(null);
+  const frontSvgRef = useRef<SVGSVGElement | null>(null);
   const backStemRefs = useRef<Array<SVGPathElement | null>>([]);
   const frontStemRefs = useRef<Array<SVGPathElement | null>>([]);
+  const backVineTouchRef = useRef<SVGGElement | null>(null);
+  const frontVineTouchRef = useRef<SVGGElement | null>(null);
   const leafRefs = useRef<Array<SVGGElement | null>>([]);
+  const leafTouchRefs = useRef<Array<SVGGElement | null>>([]);
   const daisyRefs = useRef<Array<SVGGElement | null>>([]);
+  const daisyTouchRefs = useRef<Array<SVGGElement | null>>([]);
+  const sunflowerTouchRef = useRef<SVGGElement | null>(null);
+  const sunflowerRingLagRef = useRef<SVGGElement | null>(null);
   const sunflowerOuterRef = useRef<SVGGElement | null>(null);
   const sunflowerInnerRef = useRef<SVGGElement | null>(null);
   const sunflowerCenterRef = useRef<SVGGElement | null>(null);
-  const [plantHovered, setPlantHovered] = useState(false);
+
+  const touchStateRef = useRef<{
+    active: boolean;
+    px: number;
+    py: number;
+    vx: number;
+    vy: number;
+    lastPx: number | null;
+    lastPy: number | null;
+    rafId: number | null;
+    lastTs: number;
+    vineRot: number;
+    vineVRot: number;
+    ringLagRot: number;
+    ringLagVRot: number;
+    sunflower: TouchNodeSpring;
+    daisies: TouchNodeSpring[];
+    leaves: TouchNodeSpring[];
+  }>({
+    active: false,
+    px: 160,
+    py: 70,
+    vx: 0,
+    vy: 0,
+    lastPx: null,
+    lastPy: null,
+    rafId: null,
+    lastTs: 0,
+    vineRot: 0,
+    vineVRot: 0,
+    ringLagRot: 0,
+    ringLagVRot: 0,
+    sunflower: { x: 256, y: 35, radius: 98, tx: 0, ty: 0, rot: 0, vx: 0, vy: 0, vRot: 0 },
+    daisies: DAISY_ANCHORS.map(([x, y]) => ({
+      x,
+      y,
+      radius: 74,
+      tx: 0,
+      ty: 0,
+      rot: 0,
+      vx: 0,
+      vy: 0,
+      vRot: 0,
+    })),
+    leaves: LEAF_ANCHORS.map(([x, y]) => ({
+      x,
+      y,
+      radius: 62,
+      tx: 0,
+      ty: 0,
+      rot: 0,
+      vx: 0,
+      vy: 0,
+      vRot: 0,
+    })),
+  });
+
+  useEffect(() => {
+    const ref = touchStateRef.current;
+    return () => {
+      if (ref.rafId !== null) cancelAnimationFrame(ref.rafId);
+    };
+  }, []);
+
+  const startTouchLoop = () => {
+    const s = touchStateRef.current;
+    if (s.rafId !== null) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    s.lastTs = performance.now();
+    const stepSpring = (
+      node: TouchNodeSpring,
+      stiffness: number,
+      damping: number,
+      pushScale: number,
+      rotScale: number,
+      dt: number
+    ): number => {
+      let targetTx = 0;
+      let targetTy = 0;
+      let targetRot = 0;
+
+      if (s.active) {
+        const dx = node.x - s.px;
+        const dy = node.y - s.py;
+        const dist = Math.hypot(dx, dy);
+        if (dist < node.radius) {
+          const proximity = Math.pow(1 - dist / node.radius, 1.35);
+          const nx = dist > 0.5 ? dx / dist : 0;
+          const ny = dist > 0.5 ? dy / dist : -1;
+          targetTx = nx * proximity * pushScale + Math.max(-4, Math.min(4, s.vx * 0.24 * proximity));
+          targetTy = ny * proximity * pushScale * 0.72 + Math.max(-3.5, Math.min(3.5, s.vy * 0.2 * proximity));
+          targetRot = (nx * 0.85 + Math.max(-1.4, Math.min(1.4, s.vx * 0.08))) * proximity * rotScale;
+        }
+      }
+
+      const ax = (targetTx - node.tx) * stiffness - node.vx * damping;
+      const ay = (targetTy - node.ty) * stiffness - node.vy * damping;
+      const aRot = (targetRot - node.rot) * stiffness - node.vRot * damping;
+
+      node.vx += ax * dt;
+      node.vy += ay * dt;
+      node.vRot += aRot * dt;
+      node.tx += node.vx * dt;
+      node.ty += node.vy * dt;
+      node.rot += node.vRot * dt;
+
+      return (
+        Math.abs(node.tx) +
+        Math.abs(node.ty) +
+        Math.abs(node.rot) +
+        Math.abs(node.vx) +
+        Math.abs(node.vy) +
+        Math.abs(node.vRot)
+      );
+    };
+
+    const tickTouch = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0.004, (now - s.lastTs) / 1000));
+      s.lastTs = now;
+
+      let energy = 0;
+      energy += stepSpring(s.sunflower, 165, 11, 6.2, 15, dt);
+      s.daisies.forEach((d) => {
+        energy += stepSpring(d, 195, 12.5, 4.6, 17, dt);
+      });
+      s.leaves.forEach((l) => {
+        energy += stepSpring(l, 220, 14, 3.2, 14, dt);
+      });
+
+      // Secondary petal ring follow lag & subtle vine bend
+      const ringTarget = s.sunflower.rot * 0.45;
+      const ringA = (ringTarget - s.ringLagRot) * 120 - s.ringLagVRot * 9;
+      s.ringLagVRot += ringA * dt;
+      s.ringLagRot += s.ringLagVRot * dt;
+
+      const vineTarget = s.active ? ((s.px - 160) / 160) * 1.4 : 0;
+      const vineA = (vineTarget - s.vineRot) * 90 - s.vineVRot * 10;
+      s.vineVRot += vineA * dt;
+      s.vineRot += s.vineVRot * dt;
+
+      energy +=
+        Math.abs(s.ringLagRot) +
+        Math.abs(s.ringLagVRot) +
+        Math.abs(s.vineRot) +
+        Math.abs(s.vineVRot);
+
+      // Decay pointer impulse smoothly
+      s.vx *= Math.exp(-10 * dt);
+      s.vy *= Math.exp(-10 * dt);
+
+      if (sunflowerTouchRef.current) {
+        const sf = s.sunflower;
+        sunflowerTouchRef.current.style.transform = `translate(${sf.tx.toFixed(2)}px, ${sf.ty.toFixed(
+          2
+        )}px) rotate(${sf.rot.toFixed(2)}deg)`;
+      }
+      if (sunflowerRingLagRef.current) {
+        sunflowerRingLagRef.current.style.transform = `rotate(${s.ringLagRot.toFixed(2)}deg)`;
+      }
+      daisyTouchRefs.current.forEach((el, idx) => {
+        const d = s.daisies[idx];
+        if (el && d) {
+          el.style.transform = `translate(${d.tx.toFixed(2)}px, ${d.ty.toFixed(2)}px) rotate(${d.rot.toFixed(2)}deg)`;
+        }
+      });
+      leafTouchRefs.current.forEach((el, idx) => {
+        const l = s.leaves[idx];
+        if (el && l) {
+          el.style.transform = `translate(${l.tx.toFixed(2)}px, ${l.ty.toFixed(2)}px) rotate(${l.rot.toFixed(2)}deg)`;
+        }
+      });
+      if (backVineTouchRef.current) {
+        backVineTouchRef.current.style.transform = `rotate(${(-s.vineRot * 0.65).toFixed(2)}deg) translateY(${(-Math.abs(s.vineRot) * 0.5).toFixed(2)}px)`;
+      }
+      if (frontVineTouchRef.current) {
+        frontVineTouchRef.current.style.transform = `rotate(${s.vineRot.toFixed(2)}deg) translateY(${(-Math.abs(s.vineRot) * 0.7).toFixed(2)}px)`;
+      }
+
+      if (!s.active && energy < 0.03) {
+        s.rafId = null;
+        return;
+      }
+      s.rafId = requestAnimationFrame(tickTouch);
+    };
+
+    s.rafId = requestAnimationFrame(tickTouch);
+  };
+
+  const handlePlantPointerMove = (e: ReactPointerEvent<HTMLSpanElement>) => {
+    const svg = frontSvgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const px = ((e.clientX - rect.left) / rect.width) * 320;
+    const py = ((e.clientY - rect.top) / rect.height) * 140;
+    const s = touchStateRef.current;
+    if (s.lastPx !== null && s.lastPy !== null) {
+      s.vx = (px - s.lastPx) * 1.4;
+      s.vy = (py - s.lastPy) * 1.4;
+    }
+    s.lastPx = px;
+    s.lastPy = py;
+    s.px = px;
+    s.py = py;
+    s.active = true;
+    startTouchLoop();
+  };
+
+  const handlePlantPointerLeave = () => {
+    const s = touchStateRef.current;
+    s.active = false;
+    s.lastPx = null;
+    s.lastPy = null;
+    startTouchLoop();
+  };
 
   useEffect(() => {
     const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -236,8 +498,8 @@ export function ContactBloomFooter({
             <span
               data-testid="together-flower-wrap"
               className="relative inline-block cursor-default px-1"
-              onMouseEnter={() => setPlantHovered(true)}
-              onMouseLeave={() => setPlantHovered(false)}
+              onPointerMove={handlePlantPointerMove}
+              onPointerLeave={handlePlantPointerLeave}
             >
               {/* BACK LAYER (z-0): Olive-sage stems & foliage passing BEHIND "together" */}
               <svg
@@ -261,13 +523,11 @@ export function ContactBloomFooter({
                   </linearGradient>
                 </defs>
                 <g
+                  ref={backVineTouchRef}
                   filter="url(#botanical-shadow-back)"
                   style={{
                     transformOrigin: "170px 72px",
-                    transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
-                    transform: plantHovered
-                      ? "rotate(-1.2deg) translateY(-1px) scale(1.015)"
-                      : "rotate(0deg) translateY(0px) scale(1)",
+                    willChange: "transform",
                   }}
                 >
                   <path
@@ -301,34 +561,55 @@ export function ContactBloomFooter({
                   <g transform="translate(88, 76) rotate(-32)">
                     <g
                       ref={(el) => {
-                        leafRefs.current[0] = el;
+                        leafTouchRefs.current[0] = el;
                       }}
-                      style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
                     >
-                      <path d="M0 0 C 4 -9, 13 -11, 15 -2 C 10 2, 4 2, 0 0 Z" fill="url(#leaf-grad-back)" />
-                      <path d="M1 0 C 6 -4, 10 -4, 14 -1" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      <g
+                        ref={(el) => {
+                          leafRefs.current[0] = el;
+                        }}
+                        style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      >
+                        <path d="M0 0 C 4 -9, 13 -11, 15 -2 C 10 2, 4 2, 0 0 Z" fill="url(#leaf-grad-back)" />
+                        <path d="M1 0 C 6 -4, 10 -4, 14 -1" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      </g>
                     </g>
                   </g>
                   <g transform="translate(174, 52) rotate(24)">
                     <g
                       ref={(el) => {
-                        leafRefs.current[1] = el;
+                        leafTouchRefs.current[1] = el;
                       }}
-                      style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
                     >
-                      <path d="M0 0 C 4.5 -10, 14 -10, 16 0 C 10 3.5, 4 2.5, 0 0 Z" fill="#527055" />
-                      <path d="M1 0 C 6 -4, 10 -4, 14 -1" stroke="rgba(255,252,240,0.3)" strokeWidth="0.45" fill="none" />
+                      <g
+                        ref={(el) => {
+                          leafRefs.current[1] = el;
+                        }}
+                        style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      >
+                        <path d="M0 0 C 4.5 -10, 14 -10, 16 0 C 10 3.5, 4 2.5, 0 0 Z" fill="#527055" />
+                        <path d="M1 0 C 6 -4, 10 -4, 14 -1" stroke="rgba(255,252,240,0.3)" strokeWidth="0.45" fill="none" />
+                      </g>
                     </g>
                   </g>
                   <g transform="translate(248, 56) rotate(-52)">
                     <g
                       ref={(el) => {
-                        leafRefs.current[2] = el;
+                        leafTouchRefs.current[2] = el;
                       }}
-                      style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
                     >
-                      <path d="M0 0 C 4 -11, 15 -12.5, 17 -3 C 11 2.5, 4.5 2.5, 0 0 Z" fill="url(#leaf-grad-back)" />
-                      <path d="M1 0 C 6 -4, 11 -4, 15 -2" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      <g
+                        ref={(el) => {
+                          leafRefs.current[2] = el;
+                        }}
+                        style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      >
+                        <path d="M0 0 C 4 -11, 15 -12.5, 17 -3 C 11 2.5, 4.5 2.5, 0 0 Z" fill="url(#leaf-grad-back)" />
+                        <path d="M1 0 C 6 -4, 11 -4, 15 -2" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      </g>
                     </g>
                   </g>
                 </g>
@@ -339,6 +620,7 @@ export function ContactBloomFooter({
 
               {/* FRONT LAYER (z-20): Crossing stems, filler leaves, white daisies & crowning golden sunflower */}
               <svg
+                ref={frontSvgRef}
                 aria-hidden="true"
                 viewBox="0 0 320 140"
                 fill="none"
@@ -383,13 +665,11 @@ export function ContactBloomFooter({
                   </radialGradient>
                 </defs>
                 <g
+                  ref={frontVineTouchRef}
                   filter="url(#botanical-shadow-front)"
                   style={{
                     transformOrigin: "175px 72px",
-                    transition: "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)",
-                    transform: plantHovered
-                      ? "rotate(1.4deg) translateY(-2px) scale(1.028)"
-                      : "rotate(0deg) translateY(0px) scale(1)",
+                    willChange: "transform",
                   }}
                 >
                   {/* Front Weaving Vines Crossing In Front of Letterforms */}
@@ -437,34 +717,55 @@ export function ContactBloomFooter({
                   <g transform="translate(66, 88) rotate(-135)">
                     <g
                       ref={(el) => {
-                        leafRefs.current[3] = el;
+                        leafTouchRefs.current[3] = el;
                       }}
-                      style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
                     >
-                      <path d="M0 0 C 3.5 -8.5, 12 -9.5, 13 -1 C 8.5 2.5, 3.5 2, 0 0 Z" fill="url(#leaf-grad-front)" />
-                      <path d="M1 0 C 5 -3.5, 9 -3.5, 12 -1" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      <g
+                        ref={(el) => {
+                          leafRefs.current[3] = el;
+                        }}
+                        style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      >
+                        <path d="M0 0 C 3.5 -8.5, 12 -9.5, 13 -1 C 8.5 2.5, 3.5 2, 0 0 Z" fill="url(#leaf-grad-front)" />
+                        <path d="M1 0 C 5 -3.5, 9 -3.5, 12 -1" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      </g>
                     </g>
                   </g>
                   <g transform="translate(212, 98) rotate(38)">
                     <g
                       ref={(el) => {
-                        leafRefs.current[4] = el;
+                        leafTouchRefs.current[4] = el;
                       }}
-                      style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
                     >
-                      <path d="M0 0 C 3 -7.5, 10 -8.5, 12 -1 C 7.5 2, 3 2, 0 0 Z" fill="#719271" />
-                      <path d="M1 0 C 4.5 -3, 8 -3, 11 -1" stroke="rgba(255,252,240,0.3)" strokeWidth="0.4" fill="none" />
+                      <g
+                        ref={(el) => {
+                          leafRefs.current[4] = el;
+                        }}
+                        style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      >
+                        <path d="M0 0 C 3 -7.5, 10 -8.5, 12 -1 C 7.5 2, 3 2, 0 0 Z" fill="#719271" />
+                        <path d="M1 0 C 4.5 -3, 8 -3, 11 -1" stroke="rgba(255,252,240,0.3)" strokeWidth="0.4" fill="none" />
+                      </g>
                     </g>
                   </g>
                   <g transform="translate(260, 66) rotate(-18)">
                     <g
                       ref={(el) => {
-                        leafRefs.current[5] = el;
+                        leafTouchRefs.current[5] = el;
                       }}
-                      style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
                     >
-                      <path d="M0 0 C 4.5 -10, 14 -10, 16 -2 C 10 3.5, 4 2.5, 0 0 Z" fill="url(#leaf-grad-front)" />
-                      <path d="M1 0 C 6 -4, 10 -4, 14 -1.5" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      <g
+                        ref={(el) => {
+                          leafRefs.current[5] = el;
+                        }}
+                        style={{ transformOrigin: "0px 0px", transform: "scale(0)", opacity: 0 }}
+                      >
+                        <path d="M0 0 C 4.5 -10, 14 -10, 16 -2 C 10 3.5, 4 2.5, 0 0 Z" fill="url(#leaf-grad-front)" />
+                        <path d="M1 0 C 6 -4, 10 -4, 14 -1.5" stroke="rgba(255,252,240,0.32)" strokeWidth="0.45" fill="none" />
+                      </g>
                     </g>
                   </g>
 
@@ -476,6 +777,9 @@ export function ContactBloomFooter({
                     assignRef={(el) => {
                       daisyRefs.current[0] = el;
                     }}
+                    assignTouchRef={(el) => {
+                      daisyTouchRefs.current[0] = el;
+                    }}
                   />
                   <DaisyFlower
                     cx={118}
@@ -483,6 +787,9 @@ export function ContactBloomFooter({
                     scale={0.80}
                     assignRef={(el) => {
                       daisyRefs.current[1] = el;
+                    }}
+                    assignTouchRef={(el) => {
+                      daisyTouchRefs.current[1] = el;
                     }}
                   />
                   <DaisyFlower
@@ -492,18 +799,25 @@ export function ContactBloomFooter({
                     assignRef={(el) => {
                       daisyRefs.current[2] = el;
                     }}
+                    assignTouchRef={(el) => {
+                      daisyTouchRefs.current[2] = el;
+                    }}
                   />
 
                   {/* Crowning Multi-Layer Golden Sunflower above "er" of "together" */}
                   <g transform="translate(256, 35)">
                     <g
+                      ref={sunflowerTouchRef}
                       style={{
                         transformOrigin: "0px 0px",
-                        transition: "transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
-                        transform: plantHovered ? "rotate(6deg) scale(1.06)" : "rotate(0deg) scale(1)",
+                        willChange: "transform",
                       }}
                     >
-                      {/* Outer Amber-Ochre Petal Ring */}
+                      {/* Outer Amber-Ochre Petal Ring with secondary touch lag */}
+                    <g
+                      ref={sunflowerRingLagRef}
+                      style={{ transformOrigin: "0px 0px", willChange: "transform" }}
+                    >
                     <g
                       ref={sunflowerOuterRef}
                       data-testid="contact-sunflower-outer"
@@ -530,6 +844,7 @@ export function ContactBloomFooter({
                           />
                         </g>
                       ))}
+                    </g>
                     </g>
 
                     {/* Inner Bright Saffron Petal Ring */}
