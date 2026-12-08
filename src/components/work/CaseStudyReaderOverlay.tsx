@@ -9,10 +9,9 @@ import { flagshipProjects } from "@/data/projects";
 import type { FlagshipProject } from "@/data/types";
 import { useStudioCursor } from "@/components/studio/StudioCursor";
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { consumeSwipeHint } from "@/lib/swipe-hint";
 import { ProjectAppEmblem } from "./ProjectBrandMarks";
 import { CaseStudyReaderBody } from "./CaseStudyReaderBody";
-
-let hasShownCaseStudySwipeHint = false;
 
 export function CaseStudyReaderOverlay({
   slug,
@@ -29,11 +28,7 @@ export function CaseStudyReaderOverlay({
   const scrollPaneRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [nudgeSwipe] = useState(() => {
-    if (hasShownCaseStudySwipeHint) return false;
-    hasShownCaseStudySwipeHint = true;
-    return true;
-  });
+  const [nudgeSwipe] = useState(consumeSwipeHint);
 
   const currentIdx = slug ? flagshipProjects.findIndex((p) => p.slug === slug) : -1;
   const project = currentIdx >= 0 ? flagshipProjects[currentIdx] : null;

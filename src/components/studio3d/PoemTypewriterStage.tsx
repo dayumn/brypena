@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { deskPoems } from "@/data/poetry";
 import type { ConcretePoem } from "@/data/types";
+import { consumeSwipeHint } from "@/lib/swipe-hint";
 
 const INTRO_CHARS_PER_SECOND = 65;
 
@@ -146,8 +147,6 @@ export function PoemStackStage({ poemIndex }: { poemIndex: number }) {
   );
 }
 
-let hasShownPoetrySwipeHint = false;
-
 /**
  * Interactive minimalist poem stack modal content (opened on click from the
  * optional Writing showcase CTA or direct desk poetry inspection).
@@ -156,11 +155,7 @@ export function InteractivePoemDeck() {
   const [index, setIndex] = useState(0);
   const count = deskPoems.length;
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [nudgeSwipe] = useState(() => {
-    if (hasShownPoetrySwipeHint) return false;
-    hasShownPoetrySwipeHint = true;
-    return true;
-  });
+  const [nudgeSwipe] = useState(consumeSwipeHint);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

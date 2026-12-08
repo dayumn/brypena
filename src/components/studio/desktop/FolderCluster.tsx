@@ -19,9 +19,9 @@ function FolderGlyph({
   const flapTilt = isOpen ? -24 : isHovered ? -11 : 0;
 
   return (
-    <div className="relative h-[44px] w-[56px] select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]">
+    <div className="relative h-[32px] w-[42px] select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]">
       <div
-        className="absolute left-1/2 top-1/2 h-[56px] w-[72px] -translate-x-1/2 -translate-y-1/2"
+        className="absolute left-1/2 top-1/2 h-[56px] w-[72px] -translate-x-1/2 -translate-y-1/2 scale-[0.571]"
         style={{ perspective: "420px" }}
       >
         <div
@@ -53,16 +53,13 @@ function FolderGlyph({
             transform: `rotateX(${flapTilt}deg)`,
             boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 6px 14px -4px rgba(18,14,10,0.35)",
           }}
-        >
-          <div className="flex h-full items-end justify-end p-1.5">
-            {!isOpen && (
-              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-black/22 px-1.5 font-mono-archival text-[11px] font-medium text-white/95">
-                {count}
-              </span>
-            )}
-          </div>
-        </div>
+        />
       </div>
+      {!isOpen && (
+        <span className="absolute -bottom-1 -right-1 z-10 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-[#171614]/80 px-1 font-mono-archival text-[8.5px] font-medium text-white/95">
+          {count}
+        </span>
+      )}
     </div>
   );
 }
@@ -74,9 +71,9 @@ function StickerThumb({
   item: ClusterFileItem;
   compact?: boolean;
 }) {
-  const diecutDim = compact ? "h-[36px] w-[36px]" : "h-[54px] w-[54px]";
-  const badgeDim = compact ? "h-[34px] w-[34px]" : "h-[50px] w-[50px]";
-  const pxSize = compact ? 38 : 56;
+  const diecutDim = compact ? "h-[30px] w-[30px]" : "h-[34px] w-[34px]";
+  const badgeDim = compact ? "h-[28px] w-[28px]" : "h-[32px] w-[32px]";
+  const pxSize = compact ? 30 : 34;
 
   if (item.visual === "diecut") {
     return (
@@ -321,7 +318,7 @@ export function MobileFolderRow({
         }}
         className="group flex w-[78px] shrink-0 cursor-pointer flex-col items-center gap-0.5 focus-visible:outline-none"
       >
-        <div className="origin-center scale-[0.84] -my-1.5">
+        <div className="origin-center scale-95">
           <FolderGlyph accent={cluster.accent} isOpen={isOpen} count={cluster.items.length} />
         </div>
         <span className="line-clamp-2 max-w-full text-center font-mono-archival text-[11px] font-medium leading-tight text-[var(--ink-primary)] [text-shadow:0_1px_6px_var(--bg-wall)]">

@@ -17,9 +17,8 @@ import { type ReactNode, type TouchEventHandler, useEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { publicResume } from "@/data/resume";
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { consumeSwipeHint } from "@/lib/swipe-hint";
 import type { ClusterFileItem } from "./types";
-
-let hasShownQuickLookSwipeHint = false;
 
 function MacWindowShell({
   ariaLabel,
@@ -154,11 +153,7 @@ export function ItemQuickLookWindow({
   );
   const hasMultiple = list.length > 1 && Boolean(onSelectItem);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [nudgeSwipe] = useState(() => {
-    if (hasShownQuickLookSwipeHint || !hasMultiple) return false;
-    hasShownQuickLookSwipeHint = true;
-    return true;
-  });
+  const [nudgeSwipe] = useState(() => hasMultiple && consumeSwipeHint());
 
   const stepItem = (dir: -1 | 1) => {
     if (!onSelectItem || list.length <= 1) return;
