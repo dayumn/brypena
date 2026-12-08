@@ -95,9 +95,9 @@ export function GlobalNav({
 
   const escToneClass =
     tone === "dark-surface"
-      ? "text-[#F2ECE2]/65 hover:text-[#F2ECE2]"
+      ? "text-[#F2ECE2]/80 hover:text-[#F2ECE2]"
       : tone === "light-surface"
-        ? "text-[#171614]/65 hover:text-[#171614]"
+        ? "text-[#171614]/80 hover:text-[#171614]"
         : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]";
 
   const kbdToneClass =
@@ -149,7 +149,7 @@ export function GlobalNav({
       <div
         ref={desktopWrapRef}
         className={`fixed left-6 top-[calc(1.25rem+env(safe-area-inset-top))] z-[46] hidden select-none items-center gap-3 md:flex ${
-          open ? "" : "mix-blend-difference text-white"
+          open || tone !== "auto" ? "" : "mix-blend-difference text-white"
         }`}
       >
         <button
@@ -160,7 +160,7 @@ export function GlobalNav({
           aria-label="Toggle global navigation menu"
           onClick={() => setOpen((prev) => !prev)}
           className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-transparent transition-opacity hover:opacity-75 ${
-            open ? iconToneClass : "text-white"
+            open || tone !== "auto" ? iconToneClass : "text-white"
           }`}
         >
           {open ? (
@@ -176,12 +176,12 @@ export function GlobalNav({
             onClick={onEscAction}
             data-testid="desktop-esc-signifier"
             className={`inline-flex cursor-pointer items-center gap-2 font-mono-archival text-[11px] tracking-[0.04em] transition-opacity ${
-              open ? escToneClass : "text-white/75 hover:text-white"
+              open || tone !== "auto" ? escToneClass : "text-white/75 hover:text-white"
             }`}
           >
             <kbd
               className={`inline-flex h-5 items-center rounded-[4px] border px-1.5 font-mono-archival text-[10px] ${
-                open ? kbdToneClass : "border-white/35 text-white"
+                open || tone !== "auto" ? kbdToneClass : "border-white/35 text-white"
               }`}
             >
               Esc
@@ -299,10 +299,12 @@ export function GlobalNav({
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
         onClick={() => setOpen((prev) => !prev)}
         className={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[calc(1.25rem+env(safe-area-inset-right))] z-[54] flex h-11 w-11 cursor-pointer items-center justify-center bg-transparent transition-opacity active:opacity-70 md:hidden ${
-          open
+          open || tone !== "auto"
             ? tone === "dark-surface"
               ? "text-[#F2ECE2]"
-              : "text-[var(--ink-primary)]"
+              : tone === "light-surface"
+                ? "text-[#171614]"
+                : "text-[var(--ink-primary)]"
             : "mix-blend-difference text-white"
         }`}
       >

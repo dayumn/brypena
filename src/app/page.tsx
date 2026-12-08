@@ -932,7 +932,7 @@ export default function HomePage() {
           <main className="min-h-screen bg-[var(--bg-wall)] text-[var(--ink-primary)]">
             <GlobalNav
               activeSection={beyondActiveNav}
-              tone="auto"
+              tone={theme === "darkroom" ? "dark-surface" : "light-surface"}
               onSelect={handleGlobalNavigate}
             />
             <div className="sticky top-0 z-40 flex items-center justify-end border-b border-[var(--border-hairline)] bg-[var(--surface-popover)] px-5 py-3 backdrop-blur-md">
@@ -980,7 +980,7 @@ export default function HomePage() {
 
           <GlobalNav
             activeSection={beyondActiveNav}
-            tone="auto"
+            tone={theme === "darkroom" ? "dark-surface" : "light-surface"}
             escHint="Inside Screen"
             onEscAction={returnToFlowScreen}
             onSelect={handleGlobalNavigate}
@@ -992,14 +992,21 @@ export default function HomePage() {
     );
   }
 
+  // The 3D studio backdrop is light in daylight and dark in the darkroom, so the
+  // nav follows the scene tone instead of difference-blending into mid-tones.
+  const studioSceneTone: "dark-surface" | "light-surface" =
+    theme === "darkroom" ? "dark-surface" : "light-surface";
+
   const globalNavTone: "auto" | "dark-surface" | "light-surface" =
     inExitStage && activeStoryBeat !== null
       ? "dark-surface"
-      : use3D && insideDevice && !aboutRevealed && !inExitStage
-        ? theme === "darkroom"
-          ? "light-surface"
-          : "dark-surface"
-        : "auto";
+      : use3D && !inExitStage && !insideDevice
+        ? studioSceneTone
+        : use3D && insideDevice && !aboutRevealed && !inExitStage
+          ? theme === "darkroom"
+            ? "light-surface"
+            : "dark-surface"
+          : "auto";
 
   const desktopEscHint: string | null =
     exitTransitioning && !inExitStage
