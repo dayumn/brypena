@@ -10,7 +10,7 @@ const steps = [
   {
     label: "Lolo Bayani Loop",
     detail:
-      "Story-led visual cues raised engagement 90% and hit 100% quiz accuracy across 10 tests.",
+      "Story-led visual cues hit 100% quiz accuracy and full farm-task completion in moderated tests.",
   },
 ];
 

@@ -4,13 +4,15 @@ import { CaseStudyReaderBody } from "./CaseStudyReaderBody";
 
 export function CaseStudySpine({
   project,
+  prevProject,
   nextProject,
 }: {
   project: FlagshipProject;
+  prevProject?: FlagshipProject;
   nextProject: FlagshipProject;
 }) {
   return (
-    <main className="min-h-screen bg-[var(--bg-wall)] px-6 py-12 text-[var(--ink-primary)]">
+    <main className="min-h-dvh bg-[var(--bg-wall)] pb-[calc(3rem+env(safe-area-inset-bottom))] pl-[calc(1.5rem+env(safe-area-inset-left))] pr-[calc(1.5rem+env(safe-area-inset-right))] pt-[calc(3rem+env(safe-area-inset-top))] text-[var(--ink-primary)]">
       <article className="mx-auto max-w-3xl space-y-12">
         <div className="flex items-center justify-between gap-4">
           <Link
@@ -26,13 +28,17 @@ export function CaseStudySpine({
 
         <CaseStudyReaderBody project={project} />
 
-        <footer className="flex items-center justify-between border-t border-[var(--border-hairline)] pt-6 text-xs font-medium">
-          <Link
-            href="/#act-work"
-            className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-          >
-            ← Back to Studio
-          </Link>
+        <footer className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-[var(--border-hairline)] pt-6 text-xs font-medium">
+          {prevProject ? (
+            <Link
+              href={`/work/${prevProject.slug}`}
+              className="text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+            >
+              ← Previous: {prevProject.title}
+            </Link>
+          ) : (
+            <span />
+          )}
           <Link
             href={`/work/${nextProject.slug}`}
             className="text-[var(--accent-ink)] underline underline-offset-4"

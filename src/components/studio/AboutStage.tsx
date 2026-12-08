@@ -30,7 +30,7 @@ const CLUSTERS: ClusterSpec[] = [
         role: "Student Housing Platform · Co-Founder & Product Lead",
         period: "Sept 2025 – Present",
         summary:
-          "Scaled an organic student-housing marketplace to 1,943+ users and 2,844+ telemetry sessions with a 97.2% engagement depth while cutting discovery latency by 80%.",
+          "Scaled an organic student-housing marketplace to 1,943+ users and 2,844+ telemetry sessions, diagnosing mobile WebView and upload faults from Clarity telemetry.",
         highlights: [
           "Directed 3-wave mixed-methods usability testing (75.5 SUS, 9.3/10 LTR).",
           "Authored an accepted ICHEC 2026 Short Paper selected in the top 13.5% of 126 submissions.",

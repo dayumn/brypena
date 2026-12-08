@@ -115,7 +115,7 @@ export function CaseStudyReaderOverlay({
         e.stopPropagation();
       }}
       onClick={triggerClose}
-      className={`fixed inset-0 z-[90] flex touch-none flex-col items-center justify-center bg-[#0E0D0C]/72 px-3 pb-24 pt-4 backdrop-blur-md transition-opacity duration-200 sm:px-5 ${
+      className={`fixed inset-0 z-[90] flex touch-none flex-col items-center justify-center bg-[#0E0D0C]/72 pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-md transition-opacity duration-200 sm:pl-[calc(1.25rem+env(safe-area-inset-left))] sm:pr-[calc(1.25rem+env(safe-area-inset-right))] ${
         closing ? "opacity-0" : "opacity-100"
       }`}
     >

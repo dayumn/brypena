@@ -13,13 +13,17 @@ export const BOOT_STORY_LINES = [
 
 const BYPASS_HASHES = new Set(["#work-showcase", "#contact-stage", "#about-stage"]);
 
+// The boot story belongs to a fresh page load, not every return to the studio.
+// A module-level flag survives client-side navigation but resets on a hard load.
+let bootHasRunThisRuntime = false;
+
 function shouldBypassBoot(): boolean {
   if (typeof window === "undefined") return false;
   const reduced =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const deepHash = BYPASS_HASHES.has(window.location.hash);
-  return reduced || deepHash;
+  return reduced || deepHash || bootHasRunThisRuntime;
 }
 
 function getBootSurfaceTokens(theme: StudioTheme) {
@@ -125,6 +129,7 @@ export function DesktopBootLoader({
 
   useEffect(() => {
     if (!bypassed) return;
+    bootHasRunThisRuntime = true;
     onCompleteRef.current?.();
   }, [bypassed]);
 
@@ -162,6 +167,7 @@ export function DesktopBootLoader({
       }, 140);
       const tDone = window.setTimeout(() => {
         if (cancelled) return;
+        bootHasRunThisRuntime = true;
         setPhase("done");
         onCompleteRef.current?.();
       }, 440);

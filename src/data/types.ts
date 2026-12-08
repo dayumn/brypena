@@ -1,6 +1,7 @@
 export type ProjectStatus =
   | "LIVE · DEPLOYED"
   | "UX CASE STUDY · VALIDATED"
+  | "UX CASE STUDY · TESTED"
   | "RESEARCH PoC · IN PROGRESS"
   | "SYSTEMS CONCEPT · PJDSC 2026";
 

@@ -31,7 +31,7 @@ export const publicResume: ResumeData = {
       org: "Kubo Community",
       period: "September 2025 – Present",
       highlights: [
-        "Scaled student-housing marketplace organically to 1,943+ users and 2,844+ telemetry sessions (97.2% engagement depth), cutting discovery latency by 80%.",
+        "Scaled student-housing marketplace organically to 1,943+ users and 2,844+ telemetry sessions, diagnosing mobile WebView and upload faults from Clarity.",
         "Directed 3-wave mixed-methods usability testing (75.5 SUS, 9.3/10 LTR), authoring an accepted ICHEC 2026 Short Paper (13.5% of 126 submissions).",
       ],
     },
@@ -57,7 +57,7 @@ export const publicResume: ResumeData = {
       org: "UX Society, Ateneo de Manila University",
       period: "March 2025 – April 2025",
       highlights: [
-        "Delivered a 6-week solo UX case study for Binhi (ages 10–12), lifting engagement by 90% with 100% task completion and quiz accuracy across 10 moderated tests.",
+        "Delivered a 6-week solo UX case study for Binhi (ages 10–12), achieving 100% quiz accuracy and full farm-task completion in moderated tests.",
       ],
     },
     {

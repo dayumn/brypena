@@ -41,7 +41,7 @@ export function KuboTelemetryScrub() {
       <p className="mt-3 text-sm text-[var(--ink-primary)]">
         {phase === "before"
           ? "Desktop lab review showed 75.5 SUS, hiding LCP 4.07s, INP 360ms, and Android WebView FileReader stalls."
-          : "Clarity-driven component triage cut accommodation discovery latency by 80% across 1,943+ users and 2,844+ sessions."}
+          : "Clarity-driven component triage across 1,943+ users and 2,844+ sessions surfaced LCP 4.07s, INP 360ms, and Android WebView FileReader stalls."}
       </p>
     </div>
   );

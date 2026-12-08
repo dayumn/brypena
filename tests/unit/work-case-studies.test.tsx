@@ -22,7 +22,8 @@ describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
     expect(screen.getByText("AGAP-CKD")).toBeInTheDocument();
 
     expect(screen.getByText("LIVE · DEPLOYED")).toBeInTheDocument();
-    expect(screen.getAllByText("UX CASE STUDY · VALIDATED")).toHaveLength(2);
+    expect(screen.getByText("UX CASE STUDY · VALIDATED")).toBeInTheDocument();
+    expect(screen.getByText("UX CASE STUDY · TESTED")).toBeInTheDocument();
     expect(screen.getByText("RESEARCH PoC · IN PROGRESS")).toBeInTheDocument();
     expect(screen.getByText("SYSTEMS CONCEPT · PJDSC 2026")).toBeInTheDocument();
 
@@ -47,21 +48,22 @@ describe("Act 1 Work Showcase, Craft Index, and CaseStudySpine", () => {
     expect(screen.queryByText(/buddy similarity-search algorithm/i)).not.toBeInTheDocument();
   });
 
-  it("renders interactive JustifUI citation contrast miniature and Back to Studio link inside CaseStudySpine", () => {
+  it("renders Back to Studio plus previous and next navigation inside CaseStudySpine", () => {
     const justifui = flagshipProjects.find((p) => p.slug === "justifui")!;
-    const kubo = flagshipProjects[0];
-    render(<CaseStudySpine project={justifui} nextProject={kubo} />);
+    const binhi = flagshipProjects.find((p) => p.slug === "binhi")!;
+    const agap = flagshipProjects.find((p) => p.slug === "agap-ckd")!;
+    render(<CaseStudySpine project={justifui} prevProject={binhi} nextProject={agap} />);
 
     const backLinks = screen.getAllByRole("link", { name: /Back to Studio/i });
     expect(backLinks[0]).toHaveAttribute("href", "/#act-work");
-    expect(screen.getByRole("link", { name: /Next: Kubo/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Previous: Binhi/i })).toHaveAttribute(
       "href",
-      "/work/kubo"
+      "/work/binhi"
     );
-
-    const toggle = screen.getByRole("button", { name: /DOM-Grounded/i });
-    fireEvent.click(toggle);
-    expect(screen.getByText(/button#cart-remove-btn/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Next: AGAP-CKD/i })).toHaveAttribute(
+      "href",
+      "/work/agap-ckd"
+    );
   });
 
   it("toggles interactive states across all 5 case-study miniatures", () => {

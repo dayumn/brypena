@@ -9,7 +9,7 @@ export function JustifUiCitationContrast() {
     <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-popover)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono-archival text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">
-          Neuro-Symbolic Citation Miniature
+          Evidence quality
         </span>
         <div className="flex gap-1.5">
           <button
@@ -40,8 +40,11 @@ export function JustifUiCitationContrast() {
       </div>
       <p className="mt-3 text-sm text-[var(--ink-primary)]">
         {grounded
-          ? "button#cart-remove-btn is 18×18px (2px gap from #qty-plus) — violates WCAG 2.2 SC 2.5.8 (min 24×24px). Fix: add >=4px padding."
+          ? "Illustrative: button#cart-remove-btn is 18×18px (2px gap from #qty-plus) — violates WCAG 2.2 SC 2.5.8 (min 24×24px). Fix: add >=4px padding."
           : '"Your checkout card looks slightly cramped. Consider making the icons cleaner and improving contrast." (Unverifiable guess.)'}
+      </p>
+      <p className="mt-2 font-mono-archival text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+        Toggle to compare a screenshot-only guess with a finding tied to the real DOM node.
       </p>
     </div>
   );

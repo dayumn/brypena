@@ -30,6 +30,10 @@ export default async function WorkCaseStudyPage({
   const idx = flagshipProjects.findIndex((p) => p.slug === slug);
   if (idx === -1) notFound();
   const project = flagshipProjects[idx];
+  const prevProject =
+    flagshipProjects[(idx - 1 + flagshipProjects.length) % flagshipProjects.length];
   const nextProject = flagshipProjects[(idx + 1) % flagshipProjects.length];
-  return <CaseStudySpine project={project} nextProject={nextProject} />;
+  return (
+    <CaseStudySpine project={project} prevProject={prevProject} nextProject={nextProject} />
+  );
 }
