@@ -6,7 +6,7 @@ const require = createRequire(new URL("../../package.json", import.meta.url));
 const { chromium } = require("playwright");
 
 const ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
-const OUT_FILE = path.join(ROOT, "public", "og-card.png");
+const OUT_FILE = path.join(ROOT, "public", "og-card-2026.png");
 
 function toDataUri(relPath, mime) {
   const buf = fs.readFileSync(path.join(ROOT, relPath));
@@ -15,22 +15,21 @@ function toDataUri(relPath, mime) {
 
 const wordmarkUri = toDataUri("public/brand/bryant-pena-warm.svg", "image/svg+xml");
 const portraitUri = toDataUri("public/images/bry-portrait.jpg", "image/jpeg");
-const uplbUri = toDataUri("public/images/stickers/uplb.png", "image/png");
-const dostUri = toDataUri("public/images/stickers/dost.png", "image/png");
-const ysesUri = toDataUri("public/images/stickers/yses.png", "image/png");
-const uxlbUri = toDataUri("public/images/stickers/uxlb.jpg", "image/jpeg");
 
 const html = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     width: 1200px;
     height: 630px;
     overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Inter", sans-serif;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
     background-color: #F3EFE8;
     background-image:
       radial-gradient(ellipse 72% 58% at 16% 18%, rgba(255, 250, 240, 0.92) 0%, transparent 66%),
@@ -69,9 +68,9 @@ const html = `<!doctype html>
   }
   .proof {
     margin-top: 14px;
-    font-family: ui-monospace, "SF Mono", "IBM Plex Mono", monospace;
     font-size: 16px;
-    letter-spacing: 0.03em;
+    font-weight: 500;
+    letter-spacing: 0.005em;
     color: #5E5A54;
   }
   .url-pill {
@@ -83,10 +82,9 @@ const html = `<!doctype html>
     border-radius: 8px;
     background: #C26D3A;
     color: #FAF8F4;
-    font-family: ui-monospace, "SF Mono", monospace;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.12em;
     box-shadow: 0 8px 22px -6px rgba(194, 109, 58, 0.45);
   }
   .right {
@@ -105,7 +103,7 @@ const html = `<!doctype html>
     background: #FAF8F4;
     border: 1px solid rgba(23, 22, 20, 0.14);
     padding: 14px 14px 44px 14px;
-    transform: rotate(2.6deg);
+    transform: rotate(1.6deg);
     box-shadow: 0 24px 48px -12px rgba(32, 26, 18, 0.22);
     border-radius: 3px;
   }
@@ -118,38 +116,12 @@ const html = `<!doctype html>
   }
   .photo-cap {
     margin-top: 10px;
-    font-family: ui-monospace, monospace;
     font-size: 12px;
-    letter-spacing: 0.12em;
+    font-weight: 500;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #5E5A54;
     text-align: center;
-  }
-  .sticker {
-    position: absolute;
-    width: 66px;
-    height: 66px;
-    object-fit: contain;
-    filter:
-      drop-shadow(2px 0 0 #FAF8F4)
-      drop-shadow(-2px 0 0 #FAF8F4)
-      drop-shadow(0 2px 0 #FAF8F4)
-      drop-shadow(0 -2px 0 #FAF8F4)
-      drop-shadow(0 6px 12px rgba(23,20,16,0.22));
-  }
-  .s-uplb { top: 4px; left: -10px; transform: rotate(-10deg); }
-  .s-dost { top: 18px; right: -12px; transform: rotate(9deg); }
-  .s-yses { bottom: 0px; left: -24px; transform: rotate(-6deg); }
-  .s-uxlb {
-    bottom: -6px;
-    right: -18px;
-    width: 60px;
-    height: 60px;
-    border-radius: 11px;
-    border: 3px solid #FAF8F4;
-    box-shadow: 0 6px 14px rgba(23,20,16,0.25);
-    object-fit: cover;
-    transform: rotate(8deg);
   }
 </style>
 </head>
@@ -166,10 +138,6 @@ const html = `<!doctype html>
       <img src="${portraitUri}" alt="Bryant Peña" />
       <p class="photo-cap">Los Baños, PH</p>
     </div>
-    <img class="sticker s-uplb" src="${uplbUri}" alt="" />
-    <img class="sticker s-dost" src="${dostUri}" alt="" />
-    <img class="sticker s-yses" src="${ysesUri}" alt="" />
-    <img class="s-uxlb sticker" src="${uxlbUri}" alt="" />
   </div>
 </body>
 </html>`;
@@ -177,6 +145,7 @@ const html = `<!doctype html>
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 await page.setContent(html, { waitUntil: "load" });
+await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: OUT_FILE });
 await browser.close();
 console.log("Generated 1200x630 social preview at", OUT_FILE);
